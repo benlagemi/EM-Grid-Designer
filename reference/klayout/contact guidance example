@@ -1,0 +1,829 @@
+# ======================================================================
+#  EM GRID WAFER MASK 1  -  v2 (rewrite of the original mask-1 script)
+#  KLayout Ruby script  (GUI: Macros > Run,  or batch: klayout -b -r EM_Grid_Mask1_v2.rb)
+#
+#  Layer 1/0 HOLES (red)    -> becomes holes
+#  Layer 2/0 MESH  (teal)   -> becomes material (plated mesh)
+#  No layer (white)         -> also material
+#  Layer 3/0                -> documentation only (sector guide lines)
+#
+#  Same wafer as the original mask 1: 3440 um grid lattice, three designs
+#  (hex mesh + round holes, hex mesh + 2x6 slots, square mesh + 2x8 slots),
+#  Voronoi hull + 1000 um moat, diagonal bridges, perimeter spokes.
+#
+#  Changes from the original
+#    - Perimeter spokes stop where they first reach material and only the
+#      piece connected to their own grid is kept.  The old 6000 um spokes,
+#      clipped with a plain AND, left white dead ends past the teal notches.
+#    - Alignment marks are the 3000 x 3000 windows from mask 2, placed right
+#      next to the array at mid height.
+#    - Holes are placed as row arrays instead of single shapes.
+#    - Lattice is snapped to the 1 nm grid, so the hull has no hairline gaps.
+#    - Connectivity and vertex checks run before the file is written.
+# ======================================================================
+include RBA
+
+SQ3 = Math.sqrt(3.0)
+SCRIPT_VERSION = "mask1 v2.9  (compact alignment marks, 400 um from the grids)"
+
+# ======================================================================
+#  1. CONFIG
+# ======================================================================
+OUTPUT_GDS       = "C:/Users/benla/EM_Grid_Wafer_Mask1.gds"
+OUTPUT_CSV       = OUTPUT_GDS.sub(/\.gds\z/i, "") + "_grids.csv"
+SHOW_IN_VIEWER   = true
+DBU              = 0.001
+GDS_MAX_VERTICES = 4000
+TOP_CELL         = "EM_GRID_WAFER_MASK1"
+
+GRID = {
+  outer_r:       1504.5,     # layer-2 disc radius
+  rim:            260.0,     # solid rim width
+  hole_field_r:  1525.0,     # holes cover the whole disc out to 3050 um, as in
+                             # mask 2: under the rim the gold covers them, and the
+                             # ~20 um perforated ring outside the rim is where the
+                             # bridges tear off during release
+  disc_vertices:  256,
+  logo_text:     "TECHNION",
+  logo_width:     470.0
+}
+IN_R  = GRID[:outer_r] - GRID[:rim]                 # 1244.5, mesh radius
+H_R   = 4.0 * SQ3 / 2.0                             # D1 hole row spacing
+
+# Three designs.  mesh :hex windows are flat-topped hexagons on a honeycomb
+# (pitch_w x pitch_h), :square windows are squares.  clear_center > 0 leaves
+# a hexagon of that height free of holes in the middle of each mesh window.
+# Hole shape :circle (w = diameter) or :slot (w x len, long axis vertical).
+# Hole lattice :rows = rows offset by half a pitch, :cols = columns offset.
+DESIGNS = [
+  { name: "D1", sector_start: 330.0,
+    # bar 9 um (was 7).  Pitch unchanged so every window still lines up with
+    # the hole lattice; the window shrinks from 48.4 to 46.4 um across flats,
+    # so the clear centre shrinks from 35 to 31 um to keep ~2 rows of holes.
+    mesh:  { type: :hex, pitch_w: 48.0, pitch_h: 16.0 * H_R, bar: 9.0, cy_offset: 0.5 * H_R },
+    holes: { shape: :circle, w: 2.0, len: 2.0, lattice: :rows, px: 4.0, py: H_R, vertices: 16 },
+    clear_center: 31.0, id_dots: 1 },
+  { name: "D2", sector_start: 90.0,
+    mesh:  { type: :hex, pitch_w: 1.5 * 60.0 / SQ3, pitch_h: 60.0, bar: 9.0, cy_offset: 0.0 },
+    holes: { shape: :slot, w: 2.0, len: 6.0, lattice: :cols, px: 5.0, py: 9.0, vertices: 32 },
+    clear_center: 35.0, id_dots: 2 },
+  { name: "D3", sector_start: 210.0,
+    # 200 mesh: standard commercial spec, 125 um pitch, 90 um window, 35 um bar
+    # (25.4 mm / 125 um = 203 lines per inch).
+    mesh:  { type: :square, pitch: 125.0, window: 90.0 },
+    holes: { shape: :slot, w: 2.0, len: 8.0, lattice: :cols, px: 5.0, py: 11.0, vertices: 32 },
+    clear_center: 0.0, id_dots: 0 }      # square mesh, recognisable without dots
+]
+
+# Design ID, same as mask 2: round through-holes in the rim (drawn on layer 1,
+# cut from layer 2).  A dot count reads the same from both sides and in any
+# rotation.  Here 1 dot = D1 (round holes), 2 dots = D2 (ovals), D3 has none.
+GRID_ID = { enabled: true, dot_dia: 70.0, dot_gap: 40.0, angles_deg: [270.0, 30.0, 150.0], vertices: 64 }
+
+LATTICE = { pitch: 3440.0, index_range: 20 }
+
+BRIDGE = {
+  width:           285.0,
+  half_length:     365.0,    # from the midpoint between two grids, ~150 um into each rim
+  skip_horizontal: true,     # original pattern: diagonal bridges only
+  spoke_start:    1355.0,    # perimeter spokes start inside the rim
+  spoke_max:      6000.0,    # longer spokes are skipped (grid is carried by others)
+  probe_lines:       5,
+  step:             10.0     # refinement step until the spoke end is fully clear
+}
+
+FIELD = {
+  moat:        1000.0,       # layer-1 band around the Voronoi hull
+  pad:         3000.0,       # hull bbox -> inner edge of the outer frame
+  ring:        1000.0,       # outer layer-1 frame width
+  anti_sliver:    1.0        # remove layer-1 slivers narrower than 2x this
+}
+
+MARK = {
+  win:       3000.0, y_center: 0.0, search_from: 60000.0,
+  grid_gap:   100.0,         # the window is cut this far around each grid
+  feature_gap: 400.0,        # no mark feature comes closer than this to a grid
+  big_len:    750.0, big_w:   200.0, big_gap:   50.0, big_y:   -700.0,
+  small_len:  100.0, small_w:  40.0, small_gap: 60.0, small_y:  450.0,
+  plus_len:   380.0, plus_w:   40.0
+}
+
+# Fine alignment marks, added to each window next to the coarse ones.
+# Needed for D1 and D2, where the hole-free centre must sit in the middle
+# of each window to about +-1 um.  In the aligner, red (layer 1) features
+# show grey through the clear layer-2 window and white (cut from layer 2)
+# features are the mask chrome, so every mark compares grey against white.
+#
+#   Box-in-box: a grey square inside a white frame, with a thin strip of bright
+#   foil between them.  Equal strips on all four sides = centred.
+#
+#   Verniers (one for x, one for y): grey bars at 10 um pitch on the wafer,
+#   white bars at 10.5 um pitch on the mask.  The pair that lines up gives
+#   the error in 0.5 um steps.  The zero bars are longer.  Reading rule
+#   (layout orientation, both windows): if the pair that lines up is k bars
+#   to the right of zero, layer 1 is 0.5*k um too far right; k bars up means
+#   0.5*k um too high.  Check once how the aligner's image is oriented.
+#   Range +-5 um, so use the coarse marks first.
+# Where the marks go.  Each mark is moved in along its direction until it is
+# MARK[:grid_gap] from the nearest grid.  The four corner marks are there to
+# check the alignment away from the two main marks; they are mirrored so
+# their fine marks face the wafer centre, away from the edge bead.
+MARK_SITES = [
+  { name: "right",       angle:   0.0, sx:  1.0 },
+  { name: "left",        angle: 180.0, sx: -1.0 },
+  { name: "upper right", angle:  45.0, sx: -1.0 },
+  { name: "upper left",  angle: 135.0, sx:  1.0 },
+  { name: "lower left",  angle: 225.0, sx:  1.0 },
+  { name: "lower right", angle: 315.0, sx: -1.0 }
+]
+
+# Plate labels (see label_region).  The layer-1 line is drawn in red, the
+# layer-2 line is cut out of the teal field.
+LABEL = { enabled: true, height: 1000.0, line_gap: 500.0, margin: 500.0,
+          layer1: "Mask1 - Layer1 - Holes - Ben Lagemi",
+          layer2: "Mask1 - Layer2 - Mesh - Ben Lagemi" }
+
+FINE_MARK = {
+  enabled:   true,
+  box:        40.0,  box_gap:  2.0, frame_w: 18.0, box_at: [450.0, 250.0],
+  bar_w:       4.0,  bar_len: 40.0, zero_len: 60.0,
+  pitch_wafer: 10.0, pitch_mask: 10.5, vern_n: 10,
+  vx_at: [450.0, -150.0],                           # x vernier (vertical bars)
+  vy_at: [700.0,    0.0]                            # y vernier (horizontal bars)
+}
+
+ARROW = { center_x: 58500.0, top_y: -14800.0, shaft_w: 600.0, head_w: 1500.0,
+          total_h: 2025.0, shaft_h: 1125.0 }
+
+GUIDE = { length: 75000.0, width: 100.0 }
+
+LAYERS = {
+  holes:   [1, 0, "HOLES"],
+  mesh:    [2, 0, "MESH"],
+  sectors: [3, 0, "DOC_SECTORS"]
+}
+
+WAFER_PTS = [
+  [-6253.875, 45780.875], [-7698.375, 44980.0], [-8391.0, 44596.0], [-8396.0, 44593.25], [-8506.437, 44532.0],
+  [-10444.0, 43457.813], [-10468.875, 43444.0], [-12485.062, 42326.188], [-20207.062, 42326.188], [-20207.062, 40571.688],
+  [-23230.375, 40571.688], [-23230.375, 38895.563], [-26086.0, 38895.563], [-26086.0, 34004.25], [-27494.812, 34004.25],
+  [-28361.437, 33524.0], [-28938.937, 33204.0], [-29746.937, 32756.0], [-30491.187, 32343.375], [-32078.75, 32343.375],
+  [-32078.75, 27166.0], [-35068.437, 27166.0], [-35068.437, 22144.375], [-38045.312, 22144.375], [-38045.312, 20464.188],
+  [-41137.937, 20464.188], [-41137.937, 12136.75], [-44155.312, 12136.75], [-44155.312, -11731.0], [-41035.437, -11731.0],
+  [-41035.437, -20071.937], [-38038.625, -20071.937], [-38038.625, -25081.812], [-35096.437, -25081.812], [-35096.437, -29549.5],
+  [-34965.125, -29549.5], [-32972.0, -30654.5], [-32947.687, -30668.0], [-30924.0, -31789.937], [-30869.812, -31820.0],
+  [-28876.0, -32925.375], [-28791.937, -32972.0], [-26829.5, -34060.0], [-26828.0, -34060.812], [-26714.062, -34124.0],
+  [-24780.0, -35196.25], [-24751.625, -35212.0], [-22732.0, -36331.687], [-22673.75, -36364.0], [-20684.0, -37467.125],
+  [-9602.812, -43610.687], [9408.188, -43610.687], [34616.188, -29635.062], [34616.188, -25147.125], [37498.688, -25147.125],
+  [37498.688, -20150.75], [40553.188, -20150.75], [40553.188, -11839.125], [43511.313, -11839.125], [43511.313, 12178.813],
+  [40480.875, 12178.813], [40480.875, 20479.875], [37438.375, 20479.875], [37438.375, 25481.063], [34365.75, 25481.063],
+  [34365.75, 30520.75], [31473.438, 30520.75], [31473.438, 32281.438], [30255.938, 32281.438], [30092.563, 32372.0],
+  [28476.5, 33268.0], [28012.313, 33524.0], [27084.0, 34036.0], [26503.813, 34356.0], [25807.563, 34740.0],
+  [25584.688, 34862.938], [25504.875, 34862.938], [25504.875, 38922.375], [22465.25, 38922.375], [22465.25, 40565.75],
+  [19455.125, 40565.75], [19455.125, 42232.375], [12100.875, 42232.375], [12084.0, 42241.75], [10146.313, 43316.0],
+  [10036.0, 43377.188], [10030.875, 43380.0], [8068.438, 44468.0], [7988.0, 44512.563], [7953.0, 44532.0],
+  [5990.563, 45620.0], [5940.0, 45648.0], [5875.125, 45684.0], [5700.375, 45780.875]
+]
+
+# Lattice, snapped so every Voronoi hexagon vertex lands exactly on the
+# 1 nm grid and neighbouring hexagons share their edges exactly.
+P       = LATTICE[:pitch]
+RC_HALF = ((P / SQ3 / 2.0) / DBU).round * DBU       # half the hexagon circumradius
+PY      = 3.0 * RC_HALF                             # row spacing (2979.126 um)
+
+# Centre of the three sector lines.  The lines run along the directions
+# (90, 210, 330 deg) in which grids sit in straight rows, so a centre on a
+# grid puts a whole row of grids exactly on each line.  Those grids were all
+# given to whichever design floating-point rounding favoured, and the
+# 200 mesh (D3) got none of them.  From this point every line runs between rows,
+# at least P/6 = 573 um from any grid centre, so each grid is clearly on one
+# side.  Split: D1 201, D2 195, D3 200 (an exact 199/199/198 would need lines
+# passing within ~150 um of grid centres).
+SECTOR_CENTER = [-P / 6.0, RC_HALF]
+OUTLINE_EDGES = WAFER_PTS.each_index.map { |k| [WAFER_PTS[k], WAFER_PTS[(k + 1) % WAFER_PTS.size]] }
+
+# ======================================================================
+#  2. GEOMETRY  (micrometres)
+# ======================================================================
+def um(v)
+  (v / DBU).round
+end
+
+def to_region(dshape)
+  Region.new(dshape.to_itype(DBU))
+end
+
+def dpoly(pts)
+  DPolygon.new(pts.map { |x, y| DPoint.new(x, y) })
+end
+
+def circle(cx, cy, r, n)
+  DPolygon.ellipse(DBox.new(cx - r, cy - r, cx + r, cy + r), n)
+end
+
+def dbox(x1, y1, x2, y2)
+  DBox.new([x1, x2].min, [y1, y2].min, [x1, x2].max, [y1, y2].max)
+end
+
+# Flat-topped hexagon (points left and right), circumradius r.
+def hexagon_flat(cx, cy, r)
+  dpoly((0..5).map { |k| a = k * Math::PI / 3.0; [cx + r * Math.cos(a), cy + r * Math.sin(a)] })
+end
+
+# Vertical slot: width w, total length len, semicircular ends.
+def slot(w, len, n)
+  r, c = w / 2.0, len / 2.0 - w / 2.0
+  half = n / 2
+  top = (0..half).map { |k| a = Math::PI * k / half; [r * Math.cos(a), c + r * Math.sin(a)] }
+  bot = (0..half).map { |k| a = Math::PI + Math::PI * k / half; [r * Math.cos(a), -c + r * Math.sin(a)] }
+  dpoly(top + bot)
+end
+
+def strut(cx, cy, ux, uy, t0, t1, hw)
+  px, py = -uy, ux
+  dpoly([[cx + t0 * ux + hw * px, cy + t0 * uy + hw * py],
+         [cx + t1 * ux + hw * px, cy + t1 * uy + hw * py],
+         [cx + t1 * ux - hw * px, cy + t1 * uy - hw * py],
+         [cx + t0 * ux - hw * px, cy + t0 * uy - hw * py]])
+end
+
+def point_in_outline?(x, y)
+  inside = false
+  OUTLINE_EDGES.each do |(xi, yi), (xj, yj)|
+    inside = !inside if (yi > y) != (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi
+  end
+  inside
+end
+
+def seg_dist(px, py, ax, ay, bx, by)
+  vx, vy = bx - ax, by - ay
+  l2 = vx * vx + vy * vy
+  t = l2 == 0 ? 0.0 : [[((px - ax) * vx + (py - ay) * vy) / l2, 0.0].max, 1.0].min
+  Math.hypot(px - ax - t * vx, py - ay - t * vy)
+end
+
+# First t > t0 where the ray crosses any of the edges [x1, y1, x2, y2].
+def ray_exit(x, y, ux, uy, t0, edges)
+  best = nil
+  edges.each do |ax, ay, bx, by|
+    ex, ey = bx - ax, by - ay
+    den = ux * ey - uy * ex
+    next if den.abs < 1e-12
+    t = ((ax - x) * ey - (ay - y) * ex) / den
+    s = ((ax - x) * uy - (ay - y) * ux) / den
+    best = t if t > t0 && s >= -1e-9 && s <= 1.0 + 1e-9 && (best.nil? || t < best)
+  end
+  best
+end
+
+# Grid lattice: horizontal rows, odd rows shifted by half a pitch.
+def site_xy(i, j)
+  [i * P + (j.odd? ? P / 2.0 : 0.0), j * PY]
+end
+
+# Six neighbours; the first two are the horizontal pair.
+def neighbours(i, j)
+  s = j.even? ? -1 : 1
+  [[i + 1, j], [i - 1, j], [i, j + 1], [i + s, j + 1], [i, j - 1], [i + s, j - 1]]
+end
+
+# Pointy-topped Voronoi hexagon of one site.
+def voronoi_hex(cx, cy)
+  rc = 2.0 * RC_HALF
+  dpoly([[cx, cy + rc], [cx + P / 2.0, cy + RC_HALF], [cx + P / 2.0, cy - RC_HALF],
+         [cx, cy - rc], [cx - P / 2.0, cy - RC_HALF], [cx - P / 2.0, cy + RC_HALF]])
+end
+
+def design_for(x, y)
+  span = 360.0 / DESIGNS.size
+  ang  = (Math.atan2(y - SECTOR_CENTER[1], x - SECTOR_CENTER[0]) * 180.0 / Math::PI) % 360.0
+  DESIGNS.index { |d| (ang - d[:sector_start]) % 360.0 < span }
+end
+
+# ======================================================================
+#  3. GRID CELLS
+# ======================================================================
+def logo_region
+  reg = TextGenerator.default_generator.text(GRID[:logo_text], DBU)
+  reg.transform(ICplxTrans.new(um(GRID[:logo_width]) / reg.bbox.width.to_f, 0.0, false, 0, 0))
+  bb = reg.bbox
+  reg.move(-bb.center.x, -bb.center.y)
+  reg
+end
+
+def mesh_windows(m)
+  win = Region.new
+  if m[:type] == :hex
+    r    = (m[:pitch_h] - m[:bar]) / SQ3
+    cols = (IN_R / m[:pitch_w]).ceil + 1
+    rows = (IN_R / m[:pitch_h]).ceil + 1
+    (-cols..cols).each do |i|
+      (-rows..rows).each do |j|
+        cx = i * m[:pitch_w]
+        cy = j * m[:pitch_h] + (i.even? ? 0.0 : m[:pitch_h] / 2.0) + m[:cy_offset]
+        win.insert(hexagon_flat(cx, cy, r).to_itype(DBU)) if Math.hypot(cx, cy) + r <= IN_R
+      end
+    end
+  else
+    h    = m[:window] / 2.0
+    cols = (IN_R / m[:pitch]).ceil + 1
+    (-cols..cols).each do |i|
+      (-cols..cols).each do |j|
+        cx, cy = i * m[:pitch], j * m[:pitch]
+        win.insert(dbox(cx - h, cy - h, cx + h, cy + h).to_itype(DBU)) if Math.hypot(cx, cy) + h * Math.sqrt(2) <= IN_R
+      end
+    end
+  end
+  win
+end
+
+# A hole is left out where it falls in the clear centre of a mesh window
+# (same nearest-window test as the original script).
+def hole_allowed?(hx, hy, d, search_r)
+  return false if Math.hypot(hx, hy) > search_r
+  m = d[:mesh]
+  return true if d[:clear_center] <= 0 || m[:type] != :hex
+  pw, ph, cyo = m[:pitch_w], m[:pitch_h], m[:cy_offset]
+  r  = (ph - m[:bar]) / SQ3
+  i1 = (hx / pw).floor
+  i2 = i1 + 1
+  b1 = (i1.even? ? 0.0 : ph / 2.0) + cyo
+  b2 = (i2.even? ? 0.0 : ph / 2.0) + cyo
+  c1 = ((hy - b1) / ph).round * ph + b1
+  c2 = ((hy - b2) / ph).round * ph + b2
+  cx, cy = ((hx - i1 * pw)**2 + (hy - c1)**2) < ((hx - i2 * pw)**2 + (hy - c2)**2) ? [i1 * pw, c1] : [i2 * pw, c2]
+  dx, dy = (hx - cx).abs, (hy - cy).abs
+  h = d[:clear_center]
+  in_mesh  = Math.hypot(cx, cy) + r <= IN_R
+  in_clear = dy <= h / 2.0 && SQ3 * dx + dy <= h
+  !(in_mesh && in_clear)
+end
+
+def hole_cell(layout, h, l1)
+  name = "HOLE_#{h[:shape]}_#{h[:w]}x#{h[:len]}".gsub(".", "p")
+  existing = layout.cell(name)
+  return existing.cell_index if existing
+  c = layout.create_cell(name)
+  shape = h[:shape] == :circle ? circle(0.0, 0.0, h[:w] / 2.0, h[:vertices]) : slot(h[:w], h[:len], h[:vertices])
+  c.shapes(l1).insert(to_region(shape))
+  c.cell_index
+end
+
+def hole_xy(h, a, b)
+  if h[:lattice] == :rows
+    [b * h[:px] + (a.odd? ? h[:px] / 2.0 : 0.0), a * h[:py]]
+  else
+    [a * h[:px], b * h[:py] + (a.odd? ? h[:py] / 2.0 : 0.0)]
+  end
+end
+
+# Walk the hole lattice line by line and place every unbroken run of
+# allowed holes as one array instance.
+def place_holes(cell, hole_idx, d)
+  h      = d[:holes]
+  search = GRID[:hole_field_r] - [h[:w], h[:len]].max / 2.0   # whole hole inside the 3050 um disc
+  rows   = h[:lattice] == :rows
+  n_a    = (search / (rows ? h[:py] : h[:px])).ceil
+  n_b    = (search / (rows ? h[:px] : h[:py])).ceil
+  step   = rows ? Vector.new(um(h[:px]), 0) : Vector.new(0, um(h[:py]))
+  perp   = rows ? Vector.new(0, um(h[:py])) : Vector.new(um(h[:px]), 0)
+  n_holes = n_runs = 0
+  (-n_a..n_a).each do |a|
+    run_b, run_n = nil, 0
+    (-n_b..n_b + 1).each do |b|
+      ok = b <= n_b && hole_allowed?(*hole_xy(h, a, b), d, search)
+      if ok
+        run_b ||= b
+        run_n += 1
+      elsif run_b
+        x, y = hole_xy(h, a, run_b)
+        cell.insert(CellInstArray.new(hole_idx, Trans.new(0, false, um(x), um(y)), step, perp, run_n, 1))
+        n_holes += run_n
+        n_runs  += 1
+        run_b, run_n = nil, 0
+      end
+    end
+  end
+  [n_holes, n_runs]
+end
+
+# Design-ID dots, centred in the rim and spaced along the arc.
+def design_id_dots(d)
+  dots = Region.new
+  return dots unless GRID_ID[:enabled] && d[:id_dots].to_i > 0
+  rm   = GRID[:outer_r] - GRID[:rim] / 2.0
+  r    = GRID_ID[:dot_dia] / 2.0
+  step = (GRID_ID[:dot_dia] + GRID_ID[:dot_gap]) / rm
+  n    = d[:id_dots]
+  GRID_ID[:angles_deg].each do |deg|
+    a0 = deg * Math::PI / 180.0
+    n.times do |k|
+      a = a0 + (k - (n - 1) / 2.0) * step
+      dots.insert(circle(rm * Math.cos(a), rm * Math.sin(a), r, GRID_ID[:vertices]).to_itype(DBU))
+    end
+  end
+  dots
+end
+
+def build_grid_cell(layout, d, l1, l2, logo, disc_poly)
+  cell = layout.create_cell("GRID_#{d[:name]}")
+  windows = mesh_windows(d[:mesh])
+  logo_c  = logo.dup
+  logo_c.move(0, um(GRID[:outer_r] - GRID[:rim] / 2.0))
+
+  id_dots = design_id_dots(d)
+  mesh = Region.new(disc_poly) - windows - logo_c - id_dots
+  cell.shapes(l2).insert(mesh)
+  n_holes, n_runs = place_holes(cell, hole_cell(layout, d[:holes], l1), d)
+  cell.shapes(l1).insert(logo_c)
+  cell.shapes(l1).insert(id_dots)
+
+  max_v = 0
+  mesh.each { |p| max_v = [max_v, p.num_points].max }
+  puts format("         %-3s %4d mesh windows, %6d holes in %5d arrays, %d ID dots, mesh polygon %d vertices",
+              d[:name], windows.count, n_holes, n_runs, id_dots.count, max_v)
+  { idx: cell.cell_index, windows: windows.count, holes: n_holes, max_vertices: max_v }
+end
+
+# ======================================================================
+#  ALIGNMENT MARK (same as mask 2)
+#  Inside the window layer 1 is removed and layer 2 is laid down, so
+#  "red" = add layer 1, "white" = cut layer 2.  sx = -1 mirrors it.
+# ======================================================================
+# Local geometry of one mark (um, before mirroring and placing), as three
+# lists of rectangles: red (add layer 1), white (cut from layer 2) and cut
+# (openings inside white shapes, used for the box-in-box frame).
+def mark_rects
+  red, white, cut = [], [], []
+  [-1, 0, 1].each do |k|
+    y0 = MARK[:big_y] + k * (MARK[:big_w] + MARK[:big_gap]) - MARK[:big_w] / 2.0
+    white << [-MARK[:big_len], y0, 0.0, y0 + MARK[:big_w]]
+    red   << [0.0, y0, MARK[:big_len], y0 + MARK[:big_w]]
+  end
+  [-1, 0, 1].each do |k|
+    x0 = k * (MARK[:small_w] + MARK[:small_gap]) - MARK[:small_w] / 2.0
+    red   << [x0, MARK[:small_y], x0 + MARK[:small_w], MARK[:small_y] + MARK[:small_len]]
+    white << [x0, MARK[:small_y] - MARK[:small_len], x0 + MARK[:small_w], MARK[:small_y]]
+  end
+  h, w, q = MARK[:plus_len] / 2.0, MARK[:plus_w] / 2.0, MARK[:plus_w]
+  red   << [-h, -w, h, w] << [-w, -h, w, h]
+  white << [h, -w, h + q, w] << [-h - q, -w, -h, w] << [-w, h, w, h + q] << [-w, -h - q, w, -h]
+
+  if FINE_MARK[:enabled]
+    f  = FINE_MARK
+    bw = f[:bar_w] / 2.0
+    bx, by = f[:box_at]                                   # box-in-box
+    s0 = f[:box] / 2.0
+    s1 = s0 + f[:box_gap]
+    s2 = s1 + f[:frame_w]
+    red   << [bx - s0, by - s0, bx + s0, by + s0]
+    white << [bx - s2, by - s2, bx + s2, by + s2]
+    cut   << [bx - s1, by - s1, bx + s1, by + s1]
+    vx, vy = f[:vx_at]                                    # x vernier
+    hx, hy = f[:vy_at]                                    # y vernier
+    (-f[:vern_n]..f[:vern_n]).each do |k|
+      len = k == 0 ? f[:zero_len] : f[:bar_len]
+      xw, xm = vx + k * f[:pitch_wafer], vx + k * f[:pitch_mask]
+      red   << [xw - bw, vy, xw + bw, vy + len]
+      white << [xm - bw, vy - len, xm + bw, vy]
+      yw, ym = hy + k * f[:pitch_wafer], hy + k * f[:pitch_mask]
+      red   << [hx, yw - bw, hx + len, yw + bw]
+      white << [hx - len, ym - bw, hx, ym + bw]
+    end
+  end
+  [red, white, cut]
+end
+
+# Rectangles of one mark placed at (cx, cy), mirrored in x when sx = -1.
+def place_rects(list, cx, cy, sx)
+  list.map { |x1, y1, x2, y2| a, b = [cx + sx * x1, cx + sx * x2].minmax; [a, cy + y1, b, cy + y2] }
+end
+
+def align_mark(cx, cy, sx)
+  red_r, white_r, cut_r = mark_rects
+  reg = lambda { |list| r = Region.new; place_rects(list, cx, cy, sx).each { |b| r.insert(dbox(*b).to_itype(DBU)) }; r }
+  [reg.call(red_r), reg.call(white_r) - reg.call(cut_r)]
+end
+
+def point_box_dist(px, py, b)
+  x1, y1, x2, y2 = b
+  Math.hypot([x1 - px, 0.0, px - x2].max, [y1 - py, 0.0, py - y2].max)
+end
+
+# Is every feature of a mark at (cx, cy) at least `need` from every grid centre?
+def mark_clear?(cx, cy, sx, sites, need)
+  r_win = MARK[:win] / 2.0 * Math.sqrt(2.0) + need
+  near  = sites.select { |p| Math.hypot(p[:x] - cx, p[:y] - cy) < r_win }
+  red_r, white_r, _ = mark_rects
+  place_rects(red_r + white_r, cx, cy, sx).all? { |b| near.all? { |p| point_box_dist(p[:x], p[:y], b) >= need } }
+end
+
+# Walk a mark in from far outside along its direction and stop just before
+# any of its features would come closer than MARK[:feature_gap] to a grid's
+# hole field.  The grids are never moved; the window is cut around them.
+def place_mark(sites, m)
+  need = GRID[:hole_field_r] + MARK[:feature_gap]
+  a = m[:angle] * Math::PI / 180.0
+  ux, uy = Math.cos(a), Math.sin(a)
+  ox, oy = 0.0, MARK[:y_center]
+  t = MARK[:search_from]
+  [100.0, 5.0].each do |step|
+    t -= step while t > step && mark_clear?(ox + ux * (t - step), oy + uy * (t - step), m[:sx], sites, need)
+  end
+  [ox + ux * t, oy + uy * t]
+end
+
+# Plate label, in the bottom-left corner inside the frame, where the teal
+# layer-2 field is.  One line on layer 1 (red text) and one line cut out of
+# layer 2 (white text).  Plate 1 is chrome there, so its red line shows as
+# clear letters; plate 2 is clear there, so its white line shows as chrome
+# letters.  Each plate therefore shows only its own line.  Reading the
+# text also tells you whether a plate is mirrored.
+def label_region(text, x, y, height)
+  gen = TextGenerator.default_generator
+  cap = gen.text("H", DBU).bbox.height.to_f              # capital-letter height of the font
+  reg = gen.text(text, DBU, um(height) / cap)
+  bb  = reg.bbox
+  reg.move(um(x) - bb.left, um(y) - bb.bottom)
+  reg
+end
+
+# ======================================================================
+#  4. WAFER
+# ======================================================================
+t_start = Time.now
+puts "EM_Grid_Mask1 #{SCRIPT_VERSION}"
+layout = Layout.new
+layout.dbu = DBU
+top = layout.create_cell(TOP_CELL)
+L = Hash[LAYERS.map { |key, (n, dt, name)| [key, layout.layer(LayerInfo.new(n, dt, name))] }]
+
+puts "Step 1/7: Grid cells..."
+disc_poly  = circle(0.0, 0.0, GRID[:outer_r], GRID[:disc_vertices]).to_itype(DBU)       # layer-2 disc
+field_disc = circle(0.0, 0.0, GRID[:hole_field_r], GRID[:disc_vertices]).to_itype(DBU)   # hole field, kept clear of the layer-1 field
+logo  = logo_region
+cells = DESIGNS.map { |d| build_grid_cell(layout, d, L[:holes], L[:mesh], logo, disc_poly) }
+
+puts "Step 2/7: Grid sites..."
+n = LATTICE[:index_range]
+sites = []
+(-n..n).each do |i|
+  (-n..n).each do |j|
+    x, y = site_xy(i, j)
+    next unless point_in_outline?(x, y)
+    sites << { i: i, j: j, x: x, y: y, design: design_for(x, y), bridges: 0, spokes: 0 }
+  end
+end
+sites.sort_by! { |p| [-p[:y].round(3), p[:x]] }
+sites.each_with_index { |p, k| p[:id] = format("G%03d", k + 1) }
+occupied = {}
+sites.each { |p| occupied[[p[:i], p[:j]]] = p }
+counts = DESIGNS.each_index.map { |k| sites.count { |p| p[:design] == k } }
+puts "         #{sites.size} grids  (" + DESIGNS.each_with_index.map { |d, k| "#{d[:name]}: #{counts[k]}" }.join(", ") + ")"
+
+sites.each do |p|
+  top.insert(CellInstArray.new(cells[p[:design]][:idx], Trans.new(0, false, um(p[:x]), um(p[:y]))))
+end
+
+puts "Step 3/7: Hull, moat, frame and alignment windows..."
+hull = Region.new
+sites.each { |p| hull.insert(voronoi_hex(p[:x], p[:y]).to_itype(DBU)) }
+hull.merge
+field = hull.sized(um(FIELD[:moat]))                # layer-1 area: web + moat
+
+hb  = hull.bbox
+pad = um(FIELD[:pad])
+frame_box = Box.new(hb.left - pad, hb.bottom - pad, hb.right + pad, hb.top + pad)
+ring = um(FIELD[:ring])
+frame_reg = Region.new(frame_box)
+ring_reg  = Region.new(Box.new(frame_box.left - ring, frame_box.bottom - ring,
+                               frame_box.right + ring, frame_box.top + ring)) - frame_reg
+
+discs = Region.new
+sites.each { |p| discs.insert(field_disc.moved(um(p[:x]), um(p[:y]))) }
+keep_out = discs.sized(um(MARK[:grid_gap]))          # windows are cut around the grids
+
+hw = MARK[:win] / 2.0
+teal = frame_reg - field
+mr = mark_rects
+mr = mr[0] + mr[1]
+mark_mid = [(mr.map { |b| b[0] }.min + mr.map { |b| b[2] }.max) / 2.0,     # centre of the mark's features
+            (mr.map { |b| b[1] }.min + mr.map { |b| b[3] }.max) / 2.0]
+windows = MARK_SITES.map do |m|
+  cx, cy = place_mark(sites, m)
+  wx, wy = cx + m[:sx] * mark_mid[0], cy + mark_mid[1]                  # window centred on the features
+  reg = to_region(dbox(wx - hw, wy - hw, wx + hw, wy + hw)) - keep_out
+  puts format("         %-12s mark at (%.0f, %.0f) um", m[:name], cx, cy)
+  puts "         !!! the #{m[:name]} window runs past the frame" unless (reg - frame_reg).is_empty?
+  puts "         !!! the #{m[:name]} window does not reach the teal field" if (reg & teal).is_empty?
+  { cx: cx, cy: cy, sx: m[:sx], reg: reg }
+end
+win_reg = Region.new
+windows.each { |w| win_reg += w[:reg] }
+
+puts "Step 4/7: Bridges and perimeter spokes..."
+hbw     = BRIDGE[:width] / 2.0
+t0      = BRIDGE[:spoke_start]
+red_tgt = field - win_reg                           # spokes must get out of this
+red_edges = []
+red_tgt.edges.each { |e| red_edges << [e.p1.x * DBU, e.p1.y * DBU, e.p2.x * DBU, e.p2.y * DBU] }
+
+bridges = Region.new
+spokes  = Region.new
+n_bridges = n_spokes = n_skipped = n_dropped = 0
+spoke_len = []
+
+# Width-wise cross-section of a spoke at distance t: is it entirely out of red?
+clear_at = lambda do |x, y, ux, uy, t|
+  px, py = -uy, ux
+  e = Edge.new(Point.new(um(x + t * ux + hbw * px), um(y + t * uy + hbw * py)),
+               Point.new(um(x + t * ux - hbw * px), um(y + t * uy - hbw * py)))
+  Edges.new(e).inside_part(red_tgt).is_empty?
+end
+
+reach = lambda do |x, y, ux, uy|
+  px, py = -uy, ux
+  k = BRIDGE[:probe_lines]
+  ts = (0...k).map do |m|
+    o = hbw * (2.0 * m / (k - 1) - 1.0)
+    ray_exit(x + o * px, y + o * py, ux, uy, t0, red_edges)
+  end
+  return nil if ts.include?(nil)
+  t = ts.max
+  t += BRIDGE[:step] until clear_at.call(x, y, ux, uy, t) || t > BRIDGE[:spoke_max]
+  t
+end
+
+sites.each do |p|
+  neighbours(p[:i], p[:j]).each_with_index do |(ni, nj), k|
+    nx, ny = site_xy(ni, nj)
+    ux, uy = (nx - p[:x]) / P, (ny - p[:y]) / P
+    if (q = occupied[[ni, nj]])
+      next if BRIDGE[:skip_horizontal] && k < 2
+      next if ([p[:i], p[:j]] <=> [ni, nj]) > 0
+      mx, my = (p[:x] + q[:x]) / 2.0, (p[:y] + q[:y]) / 2.0
+      bridges.insert(strut(mx, my, ux, uy, -BRIDGE[:half_length], BRIDGE[:half_length], hbw).to_itype(DBU))
+      p[:bridges] += 1
+      q[:bridges] += 1
+      n_bridges += 1
+      next
+    end
+
+    t = reach.call(p[:x], p[:y], ux, uy)
+    crosses = t && sites.any? { |o|
+      !o.equal?(p) && seg_dist(o[:x], o[:y], p[:x] + t0 * ux, p[:y] + t0 * uy,
+                               p[:x] + t * ux, p[:y] + t * uy) < GRID[:hole_field_r] + hbw
+    }
+    if t.nil? || t > BRIDGE[:spoke_max] || crosses
+      n_skipped += 1
+      next
+    end
+    # Keep only the part of the spoke that is connected to its own grid.
+    piece = to_region(strut(p[:x], p[:y], ux, uy, t0, t, hbw)) & red_tgt
+    sx, sy = um(p[:x] + (t0 + 1.0) * ux), um(p[:y] + (t0 + 1.0) * uy)
+    kept = piece.interacting(Region.new(Box.new(sx - 2, sy - 2, sx + 2, sy + 2)))
+    n_dropped += piece.count - kept.count
+    spokes += kept
+    p[:spokes] += 1
+    n_spokes += 1
+    spoke_len << t
+  end
+end
+puts format("         %d bridges, %d spokes (%.0f - %.0f um from centre), %d skipped, %d stray pieces removed",
+            n_bridges, n_spokes, spoke_len.min || 0, spoke_len.max || 0, n_skipped, n_dropped)
+
+puts "Step 5/7: Layer-1 and layer-2 fields, marks, arrow, guides..."
+l1_field = field - discs - bridges - spokes - win_reg
+s = um(FIELD[:anti_sliver])
+l1_field = l1_field.sized(-s).sized(s)
+
+red_marks, white_marks = Region.new, Region.new
+windows.each do |w|
+  r, wh = align_mark(w[:cx], w[:cy], w[:sx])
+  red_marks   += r
+  white_marks += wh
+end
+
+label_red, label_white = Region.new, Region.new
+if LABEL[:enabled]
+  lines = [[:red, LABEL[:layer1]], [:white, LABEL[:layer2]]]
+  h, g = LABEL[:height], LABEL[:line_gap]
+  lx = frame_box.left * DBU + LABEL[:margin]
+  y  = frame_box.bottom * DBU + LABEL[:margin] + (lines.size - 1) * (h + g)     # top line first
+  lines.each do |kind, text|
+    reg = label_region(text, lx, y, h)
+    if kind == :red
+      label_red += reg
+    else
+      label_white += reg
+    end
+    y -= h + g
+  end
+  block = (label_red + label_white).bbox
+  clear_zone = field.sized(um(LABEL[:margin])) + win_reg
+  puts format("         label: %.1f x %.1f mm in the bottom-left corner", block.width * DBU / 1000.0, block.height * DBU / 1000.0)
+  puts "         !!! the label touches the grid field, shorten it or lower LABEL[:height]" unless (Region.new(block) & clear_zone).is_empty?
+end
+
+top.shapes(L[:holes]).insert(l1_field + red_marks + ring_reg + label_red)
+top.shapes(L[:mesh]).insert((frame_reg - field) + win_reg - white_marks - label_white)
+
+ax, ay = ARROW[:center_x], ARROW[:top_y]
+sw, hdw = ARROW[:shaft_w] / 2.0, ARROW[:head_w] / 2.0
+arrow = to_region(dpoly([[ax - sw, ay], [ax + sw, ay], [ax + sw, ay - ARROW[:shaft_h]],
+                         [ax + hdw, ay - ARROW[:shaft_h]], [ax, ay - ARROW[:total_h]],
+                         [ax - hdw, ay - ARROW[:shaft_h]], [ax - sw, ay - ARROW[:shaft_h]]]))
+top.shapes(L[:holes]).insert(arrow)
+top.shapes(L[:mesh]).insert(arrow)
+
+DESIGNS.each do |d|
+  a = d[:sector_start] * Math::PI / 180.0
+  path = DPath.new([DPoint.new(*SECTOR_CENTER),
+                    DPoint.new(SECTOR_CENTER[0] + GUIDE[:length] * Math.cos(a),
+                               SECTOR_CENTER[1] + GUIDE[:length] * Math.sin(a))], GUIDE[:width])
+  top.shapes(L[:sectors]).insert(path.polygon.to_itype(DBU))
+end
+
+# ======================================================================
+#  5. CHECKS
+# ======================================================================
+puts "Step 6/7: Checks..."
+ok = true
+
+# How close does any grid centre come to a sector line?
+line_gap = DESIGNS.map do |d|
+  a  = d[:sector_start] * Math::PI / 180.0
+  ux, uy = Math.cos(a), Math.sin(a)
+  sites.map { |p|
+    rx, ry = p[:x] - SECTOR_CENTER[0], p[:y] - SECTOR_CENTER[1]
+    rx * ux + ry * uy > 0 ? (rx * uy - ry * ux).abs : Math.hypot(rx, ry)
+  }.min
+end.min
+puts format("         sector lines: closest grid centre %.0f um from a line", line_gap)
+if line_gap < 50.0
+  puts "         !!! a grid sits on a sector line, its design is ambiguous"
+end
+material = (frame_reg - l1_field).merged
+if material.count == 1
+  puts "         connectivity: OK - all #{sites.size} grids are tied to the material network"
+else
+  ok = false
+  main = nil
+  material.each { |poly| main = poly if main.nil? || poly.area > main.area }
+  islands = Region.new
+  material.each { |poly| islands.insert(poly) unless poly == main }
+  lost = sites.select { |p|
+    islands.interacting(Region.new(Box.new(um(p[:x]) - 1, um(p[:y]) - 1, um(p[:x]) + 1, um(p[:y]) + 1))).count > 0
+  }
+  puts "         !!! CONNECTIVITY FAILED: #{material.count - 1} island(s), grids: " + lost.map { |p| p[:id] }.join(" ")
+end
+
+worst = cells.map { |c| c[:max_vertices] }.max
+puts "         vertices: largest mesh polygon has #{worst}" +
+     (worst > GDS_MAX_VERTICES ? "; the GDS writer will split it at #{GDS_MAX_VERTICES}" : " (limit #{GDS_MAX_VERTICES})")
+
+# ======================================================================
+#  6. OUTPUT
+# ======================================================================
+puts "Step 7/7: Writing..."
+opt = SaveLayoutOptions.new
+opt.format = "GDS2"
+opt.gds2_max_vertex_count = GDS_MAX_VERTICES
+layout.write(OUTPUT_GDS, opt)
+
+begin
+  File.open(OUTPUT_CSV, "w") do |f|
+    f.puts "id,design,x_um,y_um,lattice_i,lattice_j,bridges,spokes"
+    sites.each do |p|
+      f.puts [p[:id], DESIGNS[p[:design]][:name], format("%.3f", p[:x]), format("%.3f", p[:y]),
+              p[:i], p[:j], p[:bridges], p[:spokes]].join(",")
+    end
+  end
+  puts "         report: #{OUTPUT_CSV}"
+rescue => e
+  puts "         (CSV not written: #{e.message})"
+end
+
+puts format("%s %d grids written to %s in %.1f s",
+            ok ? "DONE." : "DONE WITH ERRORS - see above.", sites.size, OUTPUT_GDS, Time.now - t_start)
+
+# Viewer: layer 1 #AA0000, layer 2 #51A6A3, dense-dot stipple.  Skipped in batch mode.
+app = Application.instance rescue nil
+mw  = app && app.main_window
+if SHOW_IN_VIEWER && mw
+  mw.load_layout(OUTPUT_GDS, 0)
+  view = mw.current_view
+  view.zoom_fit
+  colours = { 1 => 0xAA0000, 2 => 0x51A6A3, 3 => 0x7070FF }
+  it = view.begin_layers
+  until it.at_end?
+    lp = it.current.dup
+    if (c = colours[lp.source_layer])
+      lp.fill_color = c
+      lp.frame_color = c
+      lp.dither_pattern = [1, 2].include?(lp.source_layer) ? 2 : 1
+    end
+    view.set_layer_properties(it, lp)
+    it.next
+  end
+end
