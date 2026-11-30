@@ -1,0 +1,80 @@
+# EM Grid Designer — project context
+
+## Goal
+A free, static website that lets structural biologists design custom EM grids and
+download a fabrication-ready GDS file for maskless photolithography (MLA). It
+accompanies a technical paper on lowering the barrier to custom EM grid fabrication.
+Author: Ben Lagemi (master's thesis work on fabricated EM grids).
+
+## Core architecture (do not change without asking)
+- **Static site, no server, no backend, no API keys.** Everything runs in the browser.
+  Deployed to GitHub Pages via GitHub Actions.
+- **Stack:** Vite + TypeScript + React. Plain CSS (variables, light + dark theme).
+- **One geometry engine** in `src/engine/` — pure TypeScript, no DOM. The UI, the
+  preview, the GDS export and (later) a Claude skill / CLI all call this same code.
+- **Design spec** = a JSON object (grid type + film type + parameters + wafer layout).
+  It is the single input to the engine, is downloadable, and can be loaded back.
+- Ben's existing KLayout Python scripts (in `reference/klayout/`) are the reference
+  implementation and an independent validator. Read them for geometry conventions.
+  Do not port them line by line; reimplement cleanly in the engine.
+
+## Domain model
+- A design has two layers:
+  - **Layer 1 — film/foil holes** (perforated support film: regular round holes like
+    Quantifoil "R2/1" = 2 µm holes with 1 µm spacing, square holes, slots, seeded
+    random "holey" pattern, or none).
+  - **Layer 2 — grid/mesh** (gold support structure: square mesh 75–400 defined as
+    pitch/hole/bar in µm, hexagonal, radial, parallel bars, single hole, slot, finder).
+- Standard grid outer diameter: 3.05 mm, with a solid rim.
+- Every grid gets an asymmetric orientation mark.
+- Wafer: 2", 4", 6". Grids are tiled on the wafer; the wafer can be split into
+  sectors holding different designs so labs can test variants in one run.
+- Alignment marks between the two layers must be large enough to find on the MLA.
+
+## Hard engineering rules
+- **GDS must use hierarchy**: define a hole once, place it with arrays (AREF/SREF);
+  define a grid once, place it per wafer position. A wafer can hold millions of
+  holes — flattening is not acceptable.
+- Write our own minimal GDSII binary writer in `src/engine/gds/` (BOUNDARY, SREF,
+  AREF, units in µm with 1 nm database unit). Unit-test it.
+- **Preview uses level of detail**: wafer view draws grid outlines only; holes are
+  drawn only when zoomed in enough to see them. Canvas 2D.
+- **Design checks** (in `src/engine/checks/`) run on every change and show pass/fail:
+  min feature and min spacing vs the process profile, mesh connected to rim (no
+  floating islands), slivers, grid count, open-area fraction.
+
+## Lessons from the KLayout work (avoid repeating these bugs)
+- Clipping spokes/bars with a plain boolean AND left thin white slivers. Clip with a
+  margin and check for slivers below the min feature size.
+- Count grids by placed instances, never by counting polygons (gave 596 vs 594).
+- Alignment marks were too small to use — size them from the process profile.
+
+## Process profile
+Fabrication limits live in `src/config/process-profile.json`, never hardcoded.
+**Current values are placeholders** until Ben supplies the real MLA limits:
+min feature, min spacing, wafer sizes, which grid types the process supports.
+Mark placeholder values visibly in the UI ("provisional").
+
+## Pages
+1. Home — two entries: "I know what I want" → Designer; "Help me choose" → Questionnaire.
+2. Help me choose — questions about the experiment (sample type, cryo or RT,
+   cells grown on grid, tomography vs single particle, correlative LM) → 2–3
+   recommended designs with reasons → opens Designer prefilled.
+3. Designer — grid catalog cards (with an (i) info popover each), film catalog cards
+   (with (i)), parameter controls limited by the process profile, wafer setup,
+   live preview (wafer / grid / close-up, layer toggles), checks panel, download.
+4. Fabrication protocol — two-layer process, steps from Ben (placeholder for now).
+5. About / Cite — paper, DOI, GitHub, how to cite.
+
+Download bundle: `.gds`, manifest `.csv` (grid positions + parameters), spec `.json`,
+and an auto-generated methods paragraph `.txt`.
+
+## Content
+Info (i) texts, recommendation rules and the protocol are drafts until Ben reviews
+them. Keep them in `src/content/` as data files, separate from code, so he can edit
+them without touching components. Mark unverified statements with `// REVIEW`.
+
+## Working style
+- Small, reviewable steps; commit after each working step with a clear message.
+- Unit tests (Vitest) for the engine: geometry, GDS writer, checks.
+- Ask before adding dependencies beyond Vite, React, TypeScript, Vitest.
