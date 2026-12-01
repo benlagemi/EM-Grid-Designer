@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "name": "Ruby mask 2, design X2 (2 x area hexagon, 9 um bar, R2/2 triangular foil)",
+  "grid": {
+    "diameter": 3009,
+    "rimWidth": 215,
+    "mesh": { "type": "hex", "window": 70.71067811865476, "bar": 9 },
+    "orientationMark": { "enabled": false }
+  },
+  "film": { "type": "round", "diameter": 2, "spacing": 2, "lattice": "triangular", "fieldDiameter": 3050 },
+  "wafer": { "size": "4in", "pitch": 3440 }
+}

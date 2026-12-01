@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "name": "Ruby mask 1, design D3 (200 mesh: 125 um pitch, 90 um window). Ruby uses 2x8 um slots; compare layer 2 only.",
+  "grid": {
+    "diameter": 3009,
+    "rimWidth": 260,
+    "mesh": { "type": "square", "pitch": 125, "bar": 35 },
+    "orientationMark": { "enabled": false }
+  },
+  "film": { "type": "round", "diameter": 2, "spacing": 2, "lattice": "triangular", "fieldDiameter": 3050 },
+  "wafer": { "size": "4in", "pitch": 3440 }
+}
