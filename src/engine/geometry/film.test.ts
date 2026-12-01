@@ -3,12 +3,14 @@ import type { RoundHoleFilm } from '../spec.ts';
 import { filmLattice, filmRows, holePolygon, holeXY, placeFilm } from './film.ts';
 import { maxRadius } from './polygon.ts';
 
+/** Ruby hole field: 2 x 1525 um. */
+const FIELD = 3050;
+
 const film = (lattice: 'triangular' | 'square', diameter = 2, spacing = 1): RoundHoleFilm => ({
   type: 'round',
   diameter,
   spacing,
   lattice,
-  fieldDiameter: 3050,
 });
 
 describe('film holes', () => {
@@ -33,8 +35,8 @@ describe('film holes', () => {
   it.each(['triangular', 'square'] as const)('%s: every whole hole lies inside the field, and all such holes are placed', (lattice) => {
     const f = film(lattice);
     const lat = filmLattice(f);
-    const search = f.fieldDiameter / 2 - f.diameter / 2;
-    const rows = filmRows(f);
+    const search = FIELD / 2 - f.diameter / 2;
+    const rows = filmRows(f, FIELD);
     let placed = 0;
     for (const row of rows) {
       for (const b of [row.bFirst, row.bLast]) {
@@ -58,15 +60,15 @@ describe('film holes', () => {
       }
     }
     expect(placed).toBe(brute);
-    expect(placeFilm(f, 'HOLE').holeCount).toBe(placed);
+    expect(placeFilm(f, FIELD, 'HOLE').holeCount).toBe(placed);
     // hole polygon + furthest centre stays inside the field
-    expect(search + maxRadius(holePolygon(f))).toBeLessThanOrEqual(f.fieldDiameter / 2 + 1e-9);
+    expect(search + maxRadius(holePolygon(f))).toBeLessThanOrEqual(FIELD / 2 + 1e-9);
   });
 
   it('places each row as one array', () => {
     const f = film('triangular');
-    const p = placeFilm(f, 'HOLE');
-    expect(p.arrays.length + p.refs.length).toBe(filmRows(f).length);
+    const p = placeFilm(f, FIELD, 'HOLE');
+    expect(p.arrays.length + p.refs.length).toBe(filmRows(f, FIELD).length);
     for (const a of p.arrays) expect(a.rows).toBe(1);
   });
 });

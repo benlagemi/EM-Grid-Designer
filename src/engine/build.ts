@@ -7,7 +7,7 @@
 import type { Boundary, Cell, Library, Pt } from './types.ts';
 import { emptyCell } from './types.ts';
 import type { DesignSpec } from './spec.ts';
-import { validateSpec } from './spec.ts';
+import { filmFieldDiameter, validateSpec } from './spec.ts';
 import type { ProcessProfile } from './profile.ts';
 import { buildMesh } from './geometry/mesh.ts';
 import { ORIENTATION_MARK, rimPieces } from './geometry/rim.ts';
@@ -95,7 +95,7 @@ export function buildDesign(spec: DesignSpec, profile: ProcessProfile, opt: Buil
   let holesPerGrid = 0;
   if (spec.film.type === 'round') {
     cells.push({ ...emptyCell(CELL.hole), boundaries: [{ layer: 'holes', pts: holePolygon(spec.film) }] });
-    const film = placeFilm(spec.film, CELL.hole);
+    const film = placeFilm(spec.film, filmFieldDiameter(spec, profile), CELL.hole);
     cells.push({ ...emptyCell(CELL.film), refs: film.refs, arrays: film.arrays });
     grid.refs.push({ cell: CELL.film, at: [0, 0] });
     holesPerGrid = film.holeCount;

@@ -78,5 +78,7 @@ layers.each do |ln|
     ok &&= real.is_empty?
   end
 end
-xor_out.write(out)
+opt = SaveLayoutOptions.new
+opt.gds2_max_vertex_count = 4000
+xor_out.write(out, opt)
 puts ok ? "MATCH (within tolerance#{split ? ' inside r_split' : ''})" : "DIFFERENCES FOUND - open #{out} in KLayout"

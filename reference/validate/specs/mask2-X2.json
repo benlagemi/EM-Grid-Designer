@@ -7,6 +7,6 @@
     "mesh": { "type": "hex", "window": 70.71067811865476, "bar": 9 },
     "orientationMark": { "enabled": false }
   },
-  "film": { "type": "round", "diameter": 2, "spacing": 2, "lattice": "triangular", "fieldDiameter": 3050 },
+  "film": { "type": "round", "diameter": 2, "spacing": 2, "lattice": "triangular" },
   "wafer": { "size": "4in", "pitch": 3440 }
 }

@@ -38,7 +38,14 @@ function materialOf(s: DesignSpec) {
 /** What the Ruby script draws: disc (256-gon) minus the windows fully inside the mesh radius. */
 function rubyMaterial(s: DesignSpec, windows: Pt[][]) {
   const disc = circle(0, 0, s.grid.diameter / 2, DISC_VERTICES);
-  return (x: number, y: number) => pointInPolygon(x, y, disc) && !windows.some((w) => pointInPolygon(x, y, w));
+  const boxed = windows.map((pts) => {
+    const xs = pts.map((p) => p[0]);
+    const ys = pts.map((p) => p[1]);
+    return { pts, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+  });
+  return (x: number, y: number) =>
+    pointInPolygon(x, y, disc) &&
+    !boxed.some((w) => x >= w.x0 && x <= w.x1 && y >= w.y0 && y <= w.y1 && pointInPolygon(x, y, w.pts));
 }
 
 // Deterministic pseudo-random points.

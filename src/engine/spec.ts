@@ -21,7 +21,7 @@ export interface HexMesh {
 export type Mesh = SquareMesh | HexMesh;
 
 export interface GridSpec {
-  /** Diameter of the gold disc (layer 2). Ruby scripts: 2 x 1504.5 = 3009 µm. */
+  /** Grid diameter = the physical gold disc (layer 2). Ruby scripts: 2 x 1504.5 = 3009 µm. */
   diameter: number;
   /** Width of the solid rim. */
   rimWidth: number;
@@ -39,12 +39,8 @@ export interface RoundHoleFilm {
   /** Edge-to-edge spacing between holes ("R2/1": 1). Pitch = diameter + spacing. */
   spacing: number;
   lattice: FilmLattice;
-  /**
-   * Diameter of the perforated area. The Ruby scripts use 3050 µm: larger than
-   * the gold disc, so a ~20 µm perforated ring outside the rim is where the
-   * bridges tear off during release.
-   */
-  fieldDiameter: number;
+  // The hole field is not a user parameter: it is the grid diameter plus the
+  // process profile's holeFieldMargin (see filmFieldDiameter()).
 }
 
 export interface NoFilm {
@@ -86,7 +82,6 @@ export function defaultSpec(): DesignSpec {
       // REVIEW: triangular matches the Ruby scripts (lattice :rows). Check
       // whether commercial R2/1 foils use a square or a triangular array.
       lattice: 'triangular',
-      fieldDiameter: 3050,
     },
     wafer: { size: '4in', pitch: 3440 },
   };
@@ -136,7 +131,6 @@ export function validateSpec(spec: DesignSpec, profile: ProcessProfile): SpecIss
   if (f.type === 'round') {
     checkRange(issues, 'film.diameter', f.diameter, L.holeDiameter);
     checkRange(issues, 'film.spacing', f.spacing, L.holeSpacing);
-    checkRange(issues, 'film.fieldDiameter', f.fieldDiameter, L.filmFieldDiameter);
     if (f.lattice !== 'triangular' && f.lattice !== 'square') {
       issues.push({ path: 'film.lattice', message: 'lattice must be "triangular" or "square"' });
     }
@@ -147,13 +141,23 @@ export function validateSpec(spec: DesignSpec, profile: ProcessProfile): SpecIss
     issues.push({ path: 'wafer.size', message: `unknown wafer size "${w.size}"` });
   }
   checkRange(issues, 'wafer.pitch', w.pitch, L.waferPitch);
-  if (w.pitch < gridFootprintDiameter(spec)) {
-    issues.push({ path: 'wafer.pitch', message: `grids overlap: pitch must be at least ${gridFootprintDiameter(spec)} µm` });
+  const foot = gridFootprintDiameter(spec, profile);
+  if (w.pitch < foot) {
+    issues.push({ path: 'wafer.pitch', message: `grids overlap: pitch must be at least ${foot} µm` });
   }
   return issues;
 }
 
-/** Diameter of everything drawn for one grid (gold disc or perforated field). */
-export function gridFootprintDiameter(spec: DesignSpec): number {
-  return Math.max(spec.grid.diameter, spec.film.type === 'round' ? spec.film.fieldDiameter : 0);
+/**
+ * Diameter of the perforated hole field: the grid diameter plus the process
+ * margin on each side. Holes overshoot the gold disc so they still reach the
+ * rim when the two layers are misaligned (Ruby: 3009 + 2 x 20.5 = 3050 µm).
+ */
+export function filmFieldDiameter(spec: DesignSpec, profile: ProcessProfile): number {
+  return spec.grid.diameter + 2 * profile.holeFieldMargin;
+}
+
+/** Diameter of everything drawn for one grid (gold disc, or the hole field if larger). */
+export function gridFootprintDiameter(spec: DesignSpec, profile: ProcessProfile): number {
+  return spec.film.type === 'round' ? Math.max(spec.grid.diameter, filmFieldDiameter(spec, profile)) : spec.grid.diameter;
 }

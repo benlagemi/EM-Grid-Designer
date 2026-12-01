@@ -14,7 +14,7 @@ reports any differences larger than the 1 nm rounding noise.
    ```
 3. Compare:
    ```
-   klayout -b -r reference/validate/compare_grid.rb -rd ours=x2_ours.gds -rd ref=C:/Users/benla/EM_Grid_Wafer_Mask2.gds -rd ref_cell=GRID_X2 -rd r_split=1295
+   C:/Klayout/klayout_app.exe -b -r reference/validate/compare_grid.rb -rd ours=x2_ours.gds -rd ref=C:/Users/benla/EM_Grid_Wafer_Mask2.gds -rd ref_cell=GRID_X2 -rd r_split=1295
    ```
 
 `r_split = 1295` is just outside the mesh radius (1289.5). Inside it the two
@@ -28,7 +28,7 @@ differences.
 D3 uses 2 × 8 µm slots, which our engine doesn't make yet, so compare only the mesh:
 ```
 node scripts/export-gds.ts reference/validate/specs/mask1-D3.json d3_ours.gds --grid-only
-klayout -b -r reference/validate/compare_grid.rb -rd ours=d3_ours.gds -rd ref=C:/Users/benla/EM_Grid_Wafer_Mask1.gds -rd ref_cell=GRID_D3 -rd layers=2 -rd r_split=1250
+C:/Klayout/klayout_app.exe -b -r reference/validate/compare_grid.rb -rd ours=d3_ours.gds -rd ref=C:/Users/benla/EM_Grid_Wafer_Mask1.gds -rd ref_cell=GRID_D3 -rd layers=2 -rd r_split=1250
 ```
 
 ## Expected small differences
@@ -36,7 +36,19 @@ klayout -b -r reference/validate/compare_grid.rb -rd ours=d3_ours.gds -rd ref=C:
 - Our mesh lattice steps are snapped to 1 nm, so positions can be a few nm
   away from the Ruby positions near the edge. `tol=0.01` (the default) removes XOR
   slivers narrower than 20 nm.
-- We assume KLayout's `DPolygon.ellipse` puts its vertices at angles 2πk/n,
-  with no radius correction. If the rim edge or the holes show a uniform thin
-  ring in the XOR, that assumption is wrong. Tell Claude and the engine's
-  `circle()` will be adjusted.
+- Circles: the engine puts n vertices at angles 2πk/n on the radius, like
+  KLayout's `DPolygon.ellipse`. Confirmed: the holes and the rim edge XOR to
+  zero at 2 nm.
+
+## Results (2026-12-01, KLayout 0.30.5, fresh Ruby output)
+
+| Comparison | Inside mesh radius | Outside (rim) |
+|---|---|---|
+| Mask 2 X2, layer 1 (holes) | identical, even at 2 nm tolerance | 14 pieces = logo (8 letters) + 6 ID dots |
+| Mask 2 X2, layer 2 (mesh) | identical after the 20 nm filter (4–10 nm slivers from the 1 nm-snapped hex lattice) | the same 14 pieces |
+| Mask 1 D3, layer 2 (mesh) | identical, even at 2 nm (rim edge too) | 8 pieces = logo |
+| Wafer sites, mask 1 and 2 | 596 = 596, every id and position identical to the Ruby `_grids.csv` | |
+
+To regenerate the Ruby references without overwriting the files in
+`C:/Users/benla/`, copy a script, change `OUTPUT_GDS` and set
+`SHOW_IN_VIEWER = false`, then run it with `klayout_app.exe -b -r`.

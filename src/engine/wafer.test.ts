@@ -9,12 +9,32 @@ import profileJson from '../config/process-profile.json';
 const profile = profileJson as ProcessProfile;
 
 describe('wafer layout', () => {
-  it.each(['2in', '4in', '6in'])('%s: every grid footprint lies inside the usable radius', (size) => {
+  it.each(['2in', '6in'])('%s (no outline): every grid footprint lies inside the usable radius', (size) => {
     const spec = defaultSpec();
     spec.wafer.size = size;
     const w = waferLayout(spec, profile);
+    expect(w.placementRule).toBe('footprint-in-radius');
     expect(w.sites.length).toBeGreaterThan(0);
     for (const s of w.sites) expect(Math.hypot(s.x, s.y) + 1525).toBeLessThanOrEqual(w.usableRadius);
+  });
+
+  it('4": uses the Ruby outline and gives the real mask\'s 596 grids', () => {
+    const w = waferLayout(defaultSpec(), profile);
+    expect(w.placementRule).toBe('centre-in-outline');
+    expect(w.sites).toHaveLength(596);
+    // Spot checks against the Ruby script's grid CSV (EM_Grid_Wafer_Mask2_grids.csv).
+    const byId = new Map(w.sites.map((s) => [s.id, s]));
+    for (const [id, x, y, i, j] of [
+      ['G001', -5160, 44686.89, -2, 15],
+      ['G002', -1720, 44686.89, -1, 15],
+      ['G299', -27520, 0, -8, 0],
+      ['G596', 10320, -41707.764, 3, -14],
+    ] as const) {
+      const s = byId.get(id)!;
+      expect([s.i, s.j]).toEqual([i, j]);
+      expect(s.x).toBeCloseTo(x, 3);
+      expect(s.y).toBeCloseTo(y, 3);
+    }
   });
 
   it('uses the Ruby hexagonal lattice (3440 µm, rows 3·RC_HALF apart, odd rows shifted)', () => {

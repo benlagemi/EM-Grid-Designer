@@ -32,6 +32,15 @@ Author: Ben Lagemi (master's thesis work on fabricated EM grids).
    Ruby scripts (`lattice: :rows` = triangular: rows offset by half a pitch, row
    spacing pitch·√3/2). Keep the `// REVIEW` marker on the default.
 4. Vite base path is `/EM-Grid-Designer/` (exact repo name).
+6. **Grid diameter = the physical gold disc (3009 µm)**; the UI calls it "grid
+   diameter". The film hole field (3050 µm) is NOT a user parameter: it is grid
+   diameter + 2 × `holeFieldMargin` (20.5 µm) from the process profile, so holes
+   reach the rim despite layer misalignment.
+7. **4" wafer uses the Ruby scripts' usable outline** (`WAFER_PTS`, stored as
+   `usableOutline` in the process profile) with the Ruby rule "grid centre inside
+   the outline" → 596 grids, identical to the real masks. Wafer sizes without an
+   outline use footprint inside (radius − `edgeExclusion`).
+- KLayout is at `C:\Klayout\klayout_app.exe` (batch: `-b -r script.rb -rd name=value`).
 5. **Alignment marks are the first item after the first version.**
 
 ## Domain model

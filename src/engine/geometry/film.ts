@@ -45,9 +45,9 @@ export interface FilmRow {
  * Rows of holes whose centre lies within fieldR - d/2 of the grid centre, so
  * every whole hole is inside the field (Ruby: search = hole_field_r - w/2).
  */
-export function filmRows(film: RoundHoleFilm): FilmRow[] {
+export function filmRows(film: RoundHoleFilm, fieldDiameter: number): FilmRow[] {
   const lat = filmLattice(film);
-  const search = film.fieldDiameter / 2 - film.diameter / 2;
+  const search = fieldDiameter / 2 - film.diameter / 2;
   const nA = Math.ceil(search / lat.py);
   const nB = Math.ceil(search / lat.px);
   const inside = (a: number, b: number) => {
@@ -78,12 +78,12 @@ export interface FilmPlacement {
   holeCount: number;
 }
 
-export function placeFilm(film: RoundHoleFilm, holeCell: string): FilmPlacement {
+export function placeFilm(film: RoundHoleFilm, fieldDiameter: number, holeCell: string): FilmPlacement {
   const lat = filmLattice(film);
   const refs: CellRef[] = [];
   const arrays: CellArray[] = [];
   let holeCount = 0;
-  for (const row of filmRows(film)) {
+  for (const row of filmRows(film, fieldDiameter)) {
     const n = row.bLast - row.bFirst + 1;
     const origin = holeXY(lat, row.a, row.bFirst);
     if (n === 1) refs.push({ cell: holeCell, at: origin });
