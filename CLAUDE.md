@@ -14,9 +14,25 @@ Author: Ben Lagemi (master's thesis work on fabricated EM grids).
   preview, the GDS export and (later) a Claude skill / CLI all call this same code.
 - **Design spec** = a JSON object (grid type + film type + parameters + wafer layout).
   It is the single input to the engine, is downloadable, and can be loaded back.
-- Ben's existing KLayout Python scripts (in `reference/klayout/`) are the reference
-  implementation and an independent validator. Read them for geometry conventions.
-  Do not port them line by line; reimplement cleanly in the engine.
+- Ben's existing KLayout **Ruby** scripts (in `reference/klayout/`, files without an
+  extension: mask 1 "contact guidance example", mask 2 "enlarged windows example") are
+  the reference implementation and an independent validator. Read them for geometry
+  conventions. Do not port them line by line; reimplement cleanly in the engine.
+- `reference/validate/` holds a KLayout script that loads our exported GDS, merges each
+  layer and XORs it against the Ruby scripts' output for the same parameters.
+
+## Decisions (agreed with Ben, keep unless he changes them)
+1. **Layer 2 mesh is built from overlapping simple shapes**, not "disc minus windows":
+   rim arc pieces, one shape per mesh bar (placed with AREFs), filled cells where a
+   window is cut by the mesh edge. No polygon boolean library (no Clipper2) for now.
+   Ben is confirming with the cleanroom that the MLA conversion accepts overlaps;
+   the `reference/validate/` XOR is how we prove equivalence with the Ruby output.
+2. **Commit directly on `main`.**
+3. **Film hole lattice:** offer square and triangular. The default must match the
+   Ruby scripts (`lattice: :rows` = triangular: rows offset by half a pitch, row
+   spacing pitch·√3/2). Keep the `// REVIEW` marker on the default.
+4. Vite base path is `/EM-Grid-Designer/` (exact repo name).
+5. **Alignment marks are the first item after the first version.**
 
 ## Domain model
 - A design has two layers:
