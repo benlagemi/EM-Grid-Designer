@@ -1,0 +1,228 @@
+// Canvas 2D drawing with level of detail:
+//   wafer view  - grid outlines only
+//   grid view   - the exported mesh shapes of the grids on screen
+//   close-up    - film holes, only those inside the visible area
+import type { Scene } from './scene.ts';
+
+export interface View {
+  /** World point (µm) at the canvas centre. */
+  cx: number;
+  cy: number;
+  /** Zoom, CSS pixels per µm. */
+  s: number;
+}
+
+export interface Layers {
+  mesh: boolean;
+  holes: boolean;
+}
+
+export interface RenderInfo {
+  level: 'wafer' | 'grid' | 'close-up';
+  holesDrawn: number;
+  note: string | null;
+}
+
+/** A grid drawn smaller than this (px) shows as an outline only. */
+const MESH_MIN_PX = 90;
+/** Holes are drawn when their pitch is at least this many px. */
+const HOLE_MIN_PITCH_PX = 4;
+/** Never draw more holes than this in one frame. */
+const MAX_HOLES = 60_000;
+/** Never draw the mesh of more grids than this in one frame. */
+const MAX_MESH_GRIDS = 80;
+
+interface Colors {
+  bg: string;
+  wafer: string;
+  waferEdge: string;
+  usable: string;
+  gridOutline: string;
+  mesh: string;
+  holes: string;
+  film: string;
+}
+
+function readColors(el: Element): Colors {
+  const cs = getComputedStyle(el);
+  const v = (name: string) => cs.getPropertyValue(name).trim();
+  return {
+    bg: v('--canvas-bg'),
+    wafer: v('--wafer'),
+    waferEdge: v('--wafer-edge'),
+    usable: v('--usable'),
+    gridOutline: v('--grid-outline'),
+    mesh: v('--layer-mesh'),
+    holes: v('--layer-holes'),
+    film: v('--layer-film'),
+  };
+}
+
+export function render(
+  canvas: HTMLCanvasElement,
+  scene: Scene,
+  view: View,
+  layers: Layers,
+  width: number,
+  height: number,
+): RenderInfo {
+  const ctx = canvas.getContext('2d')!;
+  const dpr = window.devicePixelRatio || 1;
+  const c = readColors(canvas);
+  const { cx, cy, s } = view;
+
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = c.bg;
+  ctx.fillRect(0, 0, width, height);
+
+  // World coordinates from here on: µm, y up.
+  ctx.setTransform(s * dpr, 0, 0, -s * dpr, (width / 2 - cx * s) * dpr, (height / 2 + cy * s) * dpr);
+  const px = 1 / s; // one CSS pixel in µm
+  const halfW = width / 2 / s;
+  const halfH = height / 2 / s;
+  const x0 = cx - halfW;
+  const x1 = cx + halfW;
+  const y0 = cy - halfH;
+  const y1 = cy + halfH;
+
+  // Wafer and usable area.
+  ctx.beginPath();
+  ctx.arc(0, 0, scene.waferR, 0, 2 * Math.PI);
+  ctx.fillStyle = c.wafer;
+  ctx.fill();
+  ctx.lineWidth = 1.5 * px;
+  ctx.strokeStyle = c.waferEdge;
+  ctx.stroke();
+
+  ctx.beginPath();
+  if (scene.usableOutline) {
+    scene.usableOutline.forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    ctx.closePath();
+  } else {
+    ctx.arc(0, 0, scene.usableR, 0, 2 * Math.PI);
+  }
+  ctx.setLineDash([6 * px, 4 * px]);
+  ctx.lineWidth = px;
+  ctx.strokeStyle = c.usable;
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Grids that touch the screen.
+  const reach = Math.max(scene.gridR, scene.film?.fieldR ?? 0);
+  const visible = scene.sites.filter(([x, y]) => x + reach >= x0 && x - reach <= x1 && y + reach >= y0 && y - reach <= y1);
+  const gridPx = 2 * scene.gridR * s;
+  const drawMesh = gridPx >= MESH_MIN_PX && visible.length <= MAX_MESH_GRIDS;
+  const holePitchPx = scene.film ? Math.min(scene.film.lat.px, scene.film.lat.py) * s : 0;
+  const level: RenderInfo['level'] = !drawMesh ? 'wafer' : holePitchPx >= HOLE_MIN_PITCH_PX ? 'close-up' : 'grid';
+  let note: string | null = null;
+
+  // Film area (light tint) when the holes are too small to draw.
+  if (layers.holes && scene.film && level !== 'close-up') {
+    ctx.fillStyle = c.film;
+    for (const [x, y] of visible) {
+      ctx.beginPath();
+      ctx.arc(x, y, scene.film.fieldR, 0, 2 * Math.PI);
+      ctx.fill();
+    }
+  }
+
+  if (drawMesh) {
+    if (layers.mesh) {
+      ctx.fillStyle = c.mesh;
+      for (const [x, y] of visible) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.fill(scene.meshPath);
+        ctx.restore();
+      }
+    }
+  } else {
+    // Wafer view: outlines only.
+    ctx.lineWidth = Math.max(px, 0.6 * px);
+    ctx.strokeStyle = c.gridOutline;
+    ctx.fillStyle = c.mesh;
+    ctx.globalAlpha = layers.mesh ? 0.35 : 0;
+    ctx.beginPath();
+    for (const [x, y] of visible) {
+      ctx.moveTo(x + scene.gridR, y);
+      ctx.arc(x, y, scene.gridR, 0, 2 * Math.PI);
+    }
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.stroke();
+    if (visible.length > MAX_MESH_GRIDS && gridPx >= MESH_MIN_PX) note = 'Zoom in to see the mesh.';
+  }
+
+  let holesDrawn = 0;
+  if (layers.holes && scene.film && level === 'close-up') {
+    const f = scene.film;
+    const { px: hx, py: hy, offsetOddRows } = f.lat;
+    const path = new Path2D();
+    outer: for (const [gx, gy] of visible) {
+      // Visible rectangle in grid-local coordinates, padded by one hole.
+      const lx0 = x0 - gx - f.holeR;
+      const lx1 = x1 - gx + f.holeR;
+      const aLo = Math.max(f.aMin, Math.ceil((y0 - gy - f.holeR) / hy));
+      const aHi = Math.min(f.aMin + f.rowsByA.length - 1, Math.floor((y1 - gy + f.holeR) / hy));
+      for (let a = aLo; a <= aHi; a++) {
+        const row = f.rowsByA[a - f.aMin];
+        if (!row) continue;
+        const off = offsetOddRows && Math.abs(a) % 2 === 1 ? hx / 2 : 0;
+        const bLo = Math.max(row.bFirst, Math.ceil((lx0 - off) / hx));
+        const bHi = Math.min(row.bLast, Math.floor((lx1 - off) / hx));
+        const y = gy + a * hy;
+        for (let b = bLo; b <= bHi; b++) {
+          const x = gx + b * hx + off;
+          path.moveTo(x + f.holeR, y);
+          path.arc(x, y, f.holeR, 0, 2 * Math.PI);
+          if (++holesDrawn >= MAX_HOLES) {
+            note = 'Too many holes on screen: zoom in further to see all of them.';
+            break outer;
+          }
+        }
+      }
+    }
+    ctx.fillStyle = c.holes;
+    ctx.fill(path);
+  } else if (layers.holes && scene.film && level === 'grid') {
+    note = 'Zoom in further to see the film holes.';
+  }
+
+  drawScaleBar(ctx, dpr, s, height);
+  return { level, holesDrawn, note };
+}
+
+function drawScaleBar(ctx: CanvasRenderingContext2D, dpr: number, s: number, height: number) {
+  // Longest 1-2-5 length that fits in ~120 px.
+  const target = 120 / s;
+  const p = 10 ** Math.floor(Math.log10(target));
+  const len = [5, 2, 1].map((m) => m * p).find((v) => v <= target) ?? p;
+  const w = len * s;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const x = 14;
+  const y = height - 16;
+  const cs = getComputedStyle(ctx.canvas);
+  const fg = cs.getPropertyValue('--fg').trim();
+  ctx.font = '12px system-ui, sans-serif';
+  const label = formatLength(len);
+  ctx.fillStyle = cs.getPropertyValue('--surface').trim();
+  ctx.globalAlpha = 0.9;
+  ctx.fillRect(x - 6, y - 24, Math.max(w, ctx.measureText(label).width) + 12, 30);
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = fg;
+  ctx.fillStyle = fg;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(x, y - 4);
+  ctx.lineTo(x, y);
+  ctx.lineTo(x + w, y);
+  ctx.lineTo(x + w, y - 4);
+  ctx.stroke();
+  ctx.fillText(label, x, y - 8);
+}
+
+export function formatLength(um: number): string {
+  if (um >= 1000) return `${+(um / 1000).toPrecision(3)} mm`;
+  if (um >= 1) return `${+um.toPrecision(3)} µm`;
+  return `${+(um * 1000).toPrecision(3)} nm`;
+}

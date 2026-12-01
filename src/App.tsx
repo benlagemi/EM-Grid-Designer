@@ -1,8 +1,15 @@
+import { Designer } from './designer/Designer.tsx';
+
 export function App() {
   return (
-    <main className="page">
-      <h1>EM Grid Designer</h1>
-      <p>Under construction: the geometry engine is being built first.</p>
-    </main>
+    <>
+      <header className="site-header">
+        <span className="site-title">EM Grid Designer</span>
+        <span className="site-tagline">Design custom EM grids and download a GDS file for maskless lithography</span>
+      </header>
+      <main className="page-wide">
+        <Designer />
+      </main>
+    </>
   );
 }

@@ -1,0 +1,130 @@
+// Catalog texts for the Designer's grid and film cards and their (i) popovers.
+// DRAFT content: Ben edits this file directly, no component changes needed.
+// Every statement marked // REVIEW has not been checked yet.
+
+export interface CatalogEntry {
+  id: string;
+  name: string;
+  /** False = shown greyed out as "coming soon". */
+  available: boolean;
+  /** One line on the card. */
+  summary: string;
+  /** Paragraphs in the (i) popover. */
+  info: string[];
+}
+
+export const GRID_TYPES: CatalogEntry[] = [
+  {
+    id: 'square',
+    name: 'Square mesh',
+    available: true,
+    summary: 'Classic square windows, 100–400 mesh.',
+    info: [
+      // REVIEW
+      'The standard support for single-particle cryo-EM. Square windows give straightforward navigation and atlas imaging.',
+      // REVIEW
+      '"Mesh" counts bars per inch: 200 mesh = 25.4 mm / 125 µm pitch. Finer mesh (more bars) supports the film better but leaves less open area.',
+      'Set the pitch and the bar width; the window is pitch − bar.',
+    ],
+  },
+  {
+    id: 'hex',
+    name: 'Hexagonal mesh',
+    available: true,
+    summary: 'Honeycomb windows, more open area.',
+    info: [
+      // REVIEW
+      'A honeycomb distributes stress evenly and gives a higher open-area fraction than a square mesh with the same bar width.',
+      'Set the window size across flats and the bar width; the honeycomb pitch is window + bar.',
+    ],
+  },
+  {
+    id: 'radial',
+    name: 'Radial',
+    available: false,
+    summary: 'Spokes from the centre.',
+    info: ['Coming soon.'],
+  },
+  {
+    id: 'bars',
+    name: 'Parallel bars',
+    available: false,
+    summary: 'Long slots between parallel bars.',
+    info: [
+      // REVIEW
+      'Useful for tomography tilt series, where bars along the tilt axis do not block the beam at high tilt. Coming soon.',
+    ],
+  },
+  {
+    id: 'single-hole',
+    name: 'Single hole',
+    available: false,
+    summary: 'One large opening.',
+    info: ['Coming soon.'],
+  },
+  {
+    id: 'slot',
+    name: 'Slot',
+    available: false,
+    summary: 'One long slot.',
+    info: ['Coming soon.'],
+  },
+  {
+    id: 'finder',
+    name: 'Finder',
+    available: false,
+    summary: 'Labelled windows for relocating areas.',
+    info: [
+      // REVIEW
+      'Windows carry readable labels, so the same area can be found again, e.g. for correlative light and electron microscopy. Coming soon.',
+    ],
+  },
+];
+
+export const FILM_TYPES: CatalogEntry[] = [
+  {
+    id: 'round',
+    name: 'Round holes',
+    available: true,
+    summary: 'Regular holes, e.g. R2/1.',
+    info: [
+      // REVIEW
+      'A perforated support film with regular round holes. "R2/1" means 2 µm holes with 1 µm between hole edges (3 µm pitch).',
+      // REVIEW: check the commercial lattice before calling triangular the standard.
+      'Triangular lattice (default, as in our reference masks) or square lattice.',
+      'The holes extend a little beyond the gold disc (set by the process), so they still reach the rim if the two layers are slightly misaligned.',
+    ],
+  },
+  {
+    id: 'none',
+    name: 'No film',
+    available: true,
+    summary: 'Mesh only; add your own film.',
+    info: ['Only the gold mesh is patterned (layer 2). Layer 1 stays empty.'],
+  },
+  {
+    id: 'square-holes',
+    name: 'Square holes',
+    available: false,
+    summary: 'Square holes on a lattice.',
+    info: ['Coming soon.'],
+  },
+  {
+    id: 'slots',
+    name: 'Slots',
+    available: false,
+    summary: 'Elongated holes.',
+    info: ['Coming soon.'],
+  },
+  {
+    id: 'holey',
+    name: 'Random holey',
+    available: false,
+    summary: 'Seeded random holes, like lacey carbon.',
+    info: ['Coming soon.'],
+  },
+];
+
+/** Text shown with every "provisional" badge. */
+export const PROVISIONAL_NOTE =
+  'The fabrication limits are placeholders until the real MLA process limits are entered. Do not fabricate from this design yet.';

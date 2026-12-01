@@ -31,7 +31,22 @@ export function countInstances(lib: Library, from: string, target: string): numb
 export function flattenLayer(lib: Library, from: string, layer: LayerKey, limit = 1_000_000): Pt[][] {
   const map = cellMap(lib);
   const out: Pt[][] = [];
+  // Skip subtrees without shapes on this layer (e.g. the film when asking for the mesh).
+  const has = new Map<string, boolean>();
+  const hasLayer = (name: string): boolean => {
+    const cached = has.get(name);
+    if (cached !== undefined) return cached;
+    const c = map.get(name);
+    if (!c) throw new Error(`missing cell ${name}`);
+    const v =
+      c.boundaries.some((b) => b.layer === layer) ||
+      c.refs.some((r) => hasLayer(r.cell)) ||
+      c.arrays.some((a) => hasLayer(a.cell));
+    has.set(name, v);
+    return v;
+  };
   const walk = (name: string, dx: number, dy: number) => {
+    if (!hasLayer(name)) return;
     const c = map.get(name);
     if (!c) throw new Error(`missing cell ${name}`);
     for (const b of c.boundaries) {
