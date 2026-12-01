@@ -1,0 +1,27 @@
+{
+  "id": "placeholder-mla",
+  "name": "Placeholder MLA process",
+  "provisional": true,
+  "_note": "PLACEHOLDER values. Every number here must be replaced with the real MLA / cleanroom limits before anyone fabricates from this site. Lengths in micrometres.",
+  "minFeature": 1.0,
+  "minSpacing": 1.0,
+  "edgeExclusion": 5000,
+  "waferSizes": [
+    { "id": "2in", "label": "2 inch (50.8 mm)", "diameter": 50800 },
+    { "id": "4in", "label": "4 inch (100 mm)", "diameter": 101600 },
+    { "id": "6in", "label": "6 inch (150 mm)", "diameter": 152400 }
+  ],
+  "supportedGridTypes": ["square", "hex"],
+  "supportedFilmTypes": ["round", "none"],
+  "limits": {
+    "gridDiameter": { "min": 2000, "max": 3100 },
+    "rimWidth": { "min": 50, "max": 600 },
+    "squarePitch": { "min": 20, "max": 1000 },
+    "hexWindow": { "min": 10, "max": 1000 },
+    "meshBar": { "min": 5, "max": 200 },
+    "holeDiameter": { "min": 0.5, "max": 50 },
+    "holeSpacing": { "min": 0.5, "max": 50 },
+    "filmFieldDiameter": { "min": 2000, "max": 3200 },
+    "waferPitch": { "min": 3100, "max": 10000 }
+  }
+}

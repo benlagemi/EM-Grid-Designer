@@ -1,0 +1,10 @@
+// Public API of the geometry engine (pure TypeScript, no DOM).
+export * from './types.ts';
+export * from './units.ts';
+export * from './spec.ts';
+export * from './profile.ts';
+export * from './build.ts';
+export * from './library.ts';
+export * from './wafer.ts';
+export { writeGds } from './gds/writer.ts';
+export { ORIENTATION_MARK } from './geometry/rim.ts';
