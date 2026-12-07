@@ -105,3 +105,19 @@ Result (2026-12-07), against mask 1 and mask 2 (same wafer layout):
   2 µm. They are the red slivers that the Ruby script removes with its
   anti-sliver step (`sized(-1).sized(1)`), which we do not reproduce yet. The
   design checks will flag slivers below the minimum feature size.
+
+## Sectors and design ID dots
+
+`specs/mask2-sectors.json` is the mask-2 layout as three designs: A = X4,
+B = X2, C = X3. Our rule gives design B 2 dots and design C 3 dots, the same
+as the Ruby X2 and X3 grids, so their rims can be compared directly:
+
+```
+node scripts/export-gds.ts reference/validate/specs/mask2-sectors.json sec_b.gds --grid-only --design=1
+C:/Klayout/klayout_app.exe -b -r reference/validate/compare_grid.rb -rd ours=sec_b.gds -rd ours_cell=GRID_B -rd ref=C:/Users/benla/EM_Grid_Wafer_Mask2.gds -rd ref_cell=GRID_X2 -rd layers=2
+```
+
+Result (2026-12-07): over the whole disc, B vs X2 and C vs X3 differ only by
+the 8 logo letters (12550 µm², the logo we don't draw). The 2- and 3-dot rims
+are identical. The sector split on 4" is 201 / 195 / 200 grids, as in the
+Ruby masks, and the assignment matches the Ruby grid CSV.

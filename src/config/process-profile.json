@@ -44,6 +44,13 @@
       "vyAt": [700, 0]
     }
   },
+  "designId": {
+    "_note": "Design ID dots (Ruby GRID_ID): round through-holes in the rim, only on wafers with more than one design. Design k gets k dots at each angle.",
+    "dotDiameter": 70,
+    "dotGap": 40,
+    "anglesDeg": [270, 30, 150],
+    "vertices": 64
+  },
   "waferField": {
     "_note": "From the Ruby mask scripts (FIELD). Layer 1 around the grids is removed; the moat is the band around the merged Voronoi cells.",
     "moat": 1000,

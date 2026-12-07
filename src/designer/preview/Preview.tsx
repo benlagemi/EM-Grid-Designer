@@ -136,7 +136,7 @@ export function Preview({ scene, holePitch }: Props) {
     closeUp: () => {
       const [x, y] = nearestSite();
       // ~25 px between holes, or a few mesh windows without a film.
-      const s = holePitch > 0 ? 25 / holePitch : Math.min(w, h) / (0.25 * scene.meshR);
+      const s = holePitch > 0 ? 25 / holePitch : Math.min(w, h) / (0.25 * scene.designs[0].meshR);
       setView({ cx: x, cy: y, s: Math.min(MAX_ZOOM, s) });
     },
   };

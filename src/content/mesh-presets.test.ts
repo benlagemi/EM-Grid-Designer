@@ -18,7 +18,7 @@ describe('catalog mesh presets', () => {
   it('give valid square-mesh specs with the catalog bar widths', () => {
     for (const p of SQUARE_MESH_PRESETS) {
       const s = defaultSpec();
-      s.grid.mesh = { type: 'square', pitch: p.pitch, bar: p.bar };
+      s.designs[0].grid.mesh = { type: 'square', pitch: p.pitch, bar: p.bar };
       expect(validateSpec(s, PROFILE)).toEqual([]);
     }
   });

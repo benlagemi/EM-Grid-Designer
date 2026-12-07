@@ -1,0 +1,73 @@
+{
+  "version": 2,
+  "name": "Ruby mask 2 layout with sectors: A = X4, B = X2 (2 ID dots), C = X3 (3 ID dots)",
+  "designs": [
+    {
+      "name": "X4",
+      "grid": {
+        "diameter": 3009,
+        "rimWidth": 215,
+        "mesh": {
+          "type": "hex",
+          "pitch": 109,
+          "bar": 9
+        },
+        "orientationMark": {
+          "enabled": false
+        }
+      },
+      "film": {
+        "type": "round",
+        "diameter": 2,
+        "spacing": 2,
+        "lattice": "triangular"
+      }
+    },
+    {
+      "name": "X2",
+      "grid": {
+        "diameter": 3009,
+        "rimWidth": 215,
+        "mesh": {
+          "type": "hex",
+          "pitch": 79.71067811865476,
+          "bar": 9
+        },
+        "orientationMark": {
+          "enabled": false
+        }
+      },
+      "film": {
+        "type": "round",
+        "diameter": 2,
+        "spacing": 2,
+        "lattice": "triangular"
+      }
+    },
+    {
+      "name": "X3",
+      "grid": {
+        "diameter": 3009,
+        "rimWidth": 215,
+        "mesh": {
+          "type": "hex",
+          "pitch": 95.60254037844386,
+          "bar": 9
+        },
+        "orientationMark": {
+          "enabled": false
+        }
+      },
+      "film": {
+        "type": "round",
+        "diameter": 2,
+        "spacing": 2,
+        "lattice": "triangular"
+      }
+    }
+  ],
+  "wafer": {
+    "size": "4in",
+    "pitch": 3440
+  }
+}

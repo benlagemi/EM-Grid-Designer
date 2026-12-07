@@ -12,8 +12,8 @@ const profile = profileJson as unknown as ProcessProfile;
 
 function barSpec(bar: number, slot: number, mark = false): DesignSpec {
   const s = defaultSpec();
-  s.grid.mesh = { type: 'bars', bar, slot };
-  s.grid.orientationMark.enabled = mark;
+  s.designs[0].grid.mesh = { type: 'bars', bar, slot };
+  s.designs[0].grid.orientationMark.enabled = mark;
   return s;
 }
 
@@ -26,7 +26,7 @@ describe.each([
   const r = buildDesign(s, profile, { gridOnly: true });
   const meshR = r.grid.meshR;
   const polys = flattenLayer(r.library, CELL.grid, 'mesh');
-  const disc = circle(0, 0, s.grid.diameter / 2, DISC_VERTICES);
+  const disc = circle(0, 0, s.designs[0].grid.diameter / 2, DISC_VERTICES);
   const slots = r.grid.windowPolys;
   const expected = (x: number, y: number) => pointInPolygon(x, y, disc) && !slots.some((w) => pointInPolygon(x, y, w));
   const ours = (x: number, y: number) => polys.some((p) => pointInPolygon(x, y, p));
@@ -51,13 +51,13 @@ describe.each([
   });
 
   it('draws nothing outside the gold disc', () => {
-    for (const p of polys) expect(maxRadius(p)).toBeLessThanOrEqual(s.grid.diameter / 2 + 1e-9);
+    for (const p of polys) expect(maxRadius(p)).toBeLessThanOrEqual(s.designs[0].grid.diameter / 2 + 1e-9);
   });
 
   it('covers the same area as "disc minus slots" (sampled)', () => {
     let seed = 99;
     const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31);
-    const R = s.grid.diameter / 2 + 20;
+    const R = s.designs[0].grid.diameter / 2 + 20;
     let compared = 0;
     for (let k = 0; k < 6000; k++) {
       const x = (rnd() * 2 - 1) * R;
@@ -80,8 +80,8 @@ describe.each([
 
 describe('parallel bars: validation', () => {
   it('limits the slot width to the catalog range', () => {
-    expect(validateSpec(barSpec(50, 30), profile).map((i) => i.path)).toContain('grid.mesh.slot');
-    expect(validateSpec(barSpec(50, 130), profile).map((i) => i.path)).toContain('grid.mesh.slot');
+    expect(validateSpec(barSpec(50, 30), profile).map((i) => i.path)).toContain('designs.0.grid.mesh.slot');
+    expect(validateSpec(barSpec(50, 130), profile).map((i) => i.path)).toContain('designs.0.grid.mesh.slot');
   });
 
   it('keeps the orientation notches in the rim', () => {

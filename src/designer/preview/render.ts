@@ -42,6 +42,7 @@ interface Colors {
   holes: string;
   film: string;
   fieldL1: string;
+  designs: string[];
 }
 
 function readColors(el: Element): Colors {
@@ -57,6 +58,7 @@ function readColors(el: Element): Colors {
     holes: v('--layer-holes'),
     film: v('--layer-film'),
     fieldL1: v('--layer-field'),
+    designs: [v('--design-a'), v('--design-b'), v('--design-c')],
   };
 }
 
@@ -119,50 +121,79 @@ export function render(
     ctx.fill(scene.field.layer1);
   }
 
-  // Grids that touch the screen.
-  const reach = Math.max(scene.gridR, scene.film?.fieldR ?? 0);
-  const visible = scene.sites.filter(([x, y]) => x + reach >= x0 && x - reach <= x1 && y + reach >= y0 && y - reach <= y1);
+  // Grids that touch the screen (with their design index).
+  const reach = scene.fieldR;
+  const visible: [number, number, number][] = [];
+  scene.sites.forEach(([x, y], k) => {
+    if (x + reach >= x0 && x - reach <= x1 && y + reach >= y0 && y - reach <= y1) visible.push([x, y, scene.siteDesign[k]]);
+  });
   const gridPx = 2 * scene.gridR * s;
   const drawMesh = gridPx >= MESH_MIN_PX && visible.length <= MAX_MESH_GRIDS;
-  const holePitchPx = scene.film ? Math.min(scene.film.lat.px, scene.film.lat.py) * s : 0;
+  const pitches = scene.designs.filter((d) => d.film).map((d) => Math.min(d.film!.lat.px, d.film!.lat.py));
+  const holePitchPx = pitches.length ? Math.min(...pitches) * s : 0;
   const level: RenderInfo['level'] = !drawMesh ? 'wafer' : holePitchPx >= HOLE_MIN_PITCH_PX ? 'close-up' : 'grid';
   let note: string | null = null;
+  const anyFilm = scene.designs.some((d) => d.film);
 
   // Film area (light tint) when the holes are too small to draw.
-  if (layers.holes && scene.film && level !== 'close-up') {
+  if (layers.holes && level !== 'close-up') {
     ctx.fillStyle = c.film;
-    for (const [x, y] of visible) {
+    for (const [x, y, d] of visible) {
+      const f = scene.designs[d].film;
+      if (!f) continue;
       ctx.beginPath();
-      ctx.arc(x, y, scene.film.fieldR, 0, 2 * Math.PI);
+      ctx.arc(x, y, f.fieldR, 0, 2 * Math.PI);
       ctx.fill();
     }
   }
 
   if (drawMesh) {
-    if (layers.mesh) {
-      ctx.fillStyle = c.mesh;
-      for (const [x, y] of visible) {
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.fill(scene.meshPath);
-        ctx.restore();
+    for (const [x, y, d] of visible) {
+      ctx.save();
+      ctx.translate(x, y);
+      if (layers.mesh) {
+        ctx.fillStyle = c.mesh;
+        ctx.fill(scene.designs[d].meshPath);
       }
+      if (layers.holes) {
+        ctx.fillStyle = c.holes;
+        ctx.fill(scene.designs[d].idDots);
+      }
+      ctx.restore();
     }
   } else {
-    // Wafer view: outlines only.
+    // Wafer view: outlines only, tinted per design when there are sectors.
     ctx.lineWidth = Math.max(px, 0.6 * px);
     ctx.strokeStyle = c.gridOutline;
-    ctx.fillStyle = c.mesh;
-    ctx.globalAlpha = layers.mesh ? 0.35 : 0;
-    ctx.beginPath();
-    for (const [x, y] of visible) {
-      ctx.moveTo(x + scene.gridR, y);
-      ctx.arc(x, y, scene.gridR, 0, 2 * Math.PI);
-    }
-    ctx.fill();
-    ctx.globalAlpha = 1;
-    ctx.stroke();
+    scene.designs.forEach((_, d) => {
+      ctx.fillStyle = scene.designs.length > 1 ? c.designs[d] : c.mesh;
+      ctx.globalAlpha = layers.mesh ? (scene.designs.length > 1 ? 0.75 : 0.35) : 0;
+      ctx.beginPath();
+      for (const [x, y, dd] of visible) {
+        if (dd !== d) continue;
+        ctx.moveTo(x + scene.gridR, y);
+        ctx.arc(x, y, scene.gridR, 0, 2 * Math.PI);
+      }
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.stroke();
+    });
     if (visible.length > MAX_MESH_GRIDS && gridPx >= MESH_MIN_PX) note = 'Zoom in to see the mesh.';
+  }
+
+  // Sector lines (documentation only, not in the GDS).
+  if (scene.sectors) {
+    ctx.setLineDash([8 * px, 6 * px]);
+    ctx.lineWidth = 1.5 * px;
+    ctx.strokeStyle = c.waferEdge;
+    const [sx0, sy0] = scene.sectors.centre;
+    for (const a of scene.sectors.starts) {
+      ctx.beginPath();
+      ctx.moveTo(sx0, sy0);
+      ctx.lineTo(sx0 + 2 * scene.waferR * Math.cos((a * Math.PI) / 180), sy0 + 2 * scene.waferR * Math.sin((a * Math.PI) / 180));
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
   }
 
   // Alignment marks: layer-2 window pieces, then layer-1 features on top.
@@ -183,11 +214,12 @@ export function render(
   }
 
   let holesDrawn = 0;
-  if (layers.holes && scene.film && level === 'close-up') {
-    const f = scene.film;
-    const { px: hx, py: hy, offsetOddRows } = f.lat;
+  if (layers.holes && anyFilm && level === 'close-up') {
     const path = new Path2D();
-    outer: for (const [gx, gy] of visible) {
+    outer: for (const [gx, gy, d] of visible) {
+      const f = scene.designs[d].film;
+      if (!f) continue;
+      const { px: hx, py: hy, offsetOddRows } = f.lat;
       // Visible rectangle in grid-local coordinates, padded by one hole.
       const lx0 = x0 - gx - f.holeR;
       const lx1 = x1 - gx + f.holeR;
@@ -213,7 +245,7 @@ export function render(
     }
     ctx.fillStyle = c.holes;
     ctx.fill(path);
-  } else if (layers.holes && scene.film && level === 'grid') {
+  } else if (layers.holes && anyFilm && level === 'grid') {
     note = 'Zoom in further to see the film holes.';
   }
 

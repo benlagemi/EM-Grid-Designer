@@ -13,55 +13,73 @@ export interface FilmScene {
   fieldR: number;
 }
 
+export interface DesignScene {
+  /** Mesh shapes of one grid (grid-local), counter-clockwise, as exported. */
+  meshPath: Path2D;
+  /** Design ID dots (layer 1, grid-local). */
+  idDots: Path2D;
+  film: FilmScene | null;
+  meshR: number;
+}
+
 export interface Scene {
   waferR: number;
   usableOutline: Pt[] | null;
   usableR: number;
   sites: Pt[];
-  /** Gold disc radius. */
+  /** Design index of each site. */
+  siteDesign: number[];
+  /** Gold disc radius (shared by all designs). */
   gridR: number;
-  meshR: number;
-  /** Mesh shapes of one grid (grid-local), counter-clockwise, as exported. */
-  meshPath: Path2D;
-  meshShapeCount: number;
-  film: FilmScene | null;
+  /** Largest hole-field radius of all designs. */
+  fieldR: number;
+  designs: DesignScene[];
+  /** Sector lines (from the centre, at the start angles) when the wafer has several designs. */
+  sectors: { centre: Pt; starts: number[] } | null;
   /** Alignment marks (wafer coordinates): layer-1 features and layer-2 window pieces. */
   marks: { layer1: Path2D; layer2: Path2D; windows: [number, number, number, number][] };
   /** Wafer field (layer 1, removed) and frame (layer 2) around the grids. */
   field: { layer1: Path2D; layer2: Path2D };
 }
 
-export function buildScene(spec: DesignSpec, profile: ProcessProfile, result: BuildResult): Scene {
-  const shapes = flattenLayer(result.library, CELL.grid, 'mesh');
-  const meshPath = new Path2D();
-  for (const pts of shapes) {
+function addPolys(path: Path2D, polys: readonly (readonly Pt[])[]) {
+  for (const pts of polys) {
     // Same winding for every shape, so overlaps stay filled with the non-zero rule.
     const ring = signedArea(pts) < 0 ? [...pts].reverse() : pts;
-    meshPath.moveTo(ring[0][0], ring[0][1]);
-    for (let k = 1; k < ring.length; k++) meshPath.lineTo(ring[k][0], ring[k][1]);
-    meshPath.closePath();
+    path.moveTo(ring[0][0], ring[0][1]);
+    for (let k = 1; k < ring.length; k++) path.lineTo(ring[k][0], ring[k][1]);
+    path.closePath();
   }
+}
 
-  let film: FilmScene | null = null;
-  if (spec.film.type === 'round') {
-    const field = filmFieldDiameter(spec, profile);
-    const rows = filmRows(spec.film, field);
-    const aMin = rows.length ? rows[0].a : 0;
-    const rowsByA: (FilmRow | undefined)[] = [];
-    for (const r of rows) rowsByA[r.a - aMin] = r;
-    film = { lat: filmLattice(spec.film), rowsByA, aMin, holeR: spec.film.diameter / 2, fieldR: field / 2 };
-  }
+export function buildScene(spec: DesignSpec, profile: ProcessProfile, result: BuildResult): Scene {
+  const designs: DesignScene[] = spec.designs.map((d, k) => {
+    const meshPath = new Path2D();
+    addPolys(meshPath, flattenLayer(result.library, result.designs[k].cell, 'mesh'));
+    const idDots = new Path2D();
+    addPolys(idDots, result.designs[k].grid.idDots);
+    let film: FilmScene | null = null;
+    if (d.film.type === 'round') {
+      const field = filmFieldDiameter(d.grid.diameter, profile);
+      const rows = filmRows(d.film, field);
+      const aMin = rows.length ? rows[0].a : 0;
+      const rowsByA: (FilmRow | undefined)[] = [];
+      for (const r of rows) rowsByA[r.a - aMin] = r;
+      film = { lat: filmLattice(d.film), rowsByA, aMin, holeR: d.film.diameter / 2, fieldR: field / 2 };
+    }
+    return { meshPath, idDots, film, meshR: result.designs[k].grid.meshR };
+  });
 
   return {
     waferR: result.wafer.waferDiameter / 2,
     usableOutline: result.wafer.usableOutline,
     usableR: result.wafer.usableRadius,
     sites: result.wafer.sites.map((s) => [s.x, s.y] as const),
+    siteDesign: result.wafer.sites.map((s) => s.design),
     gridR: result.grid.outerR,
-    meshR: result.grid.meshR,
-    meshPath,
-    meshShapeCount: shapes.length,
-    film,
+    fieldR: Math.max(result.grid.outerR, ...designs.map((d) => d.film?.fieldR ?? 0)),
+    designs,
+    sectors: spec.designs.length > 1 ? { centre: result.wafer.sectors.centre, starts: result.wafer.sectors.starts } : null,
     marks: markScene(result),
     field: fieldScene(result),
   };

@@ -99,6 +99,14 @@ export interface ProcessProfile {
    */
   holeFieldMargin: number;
   alignmentMarks: AlignmentMarkProfile;
+  /** Design ID dots in the rim (Ruby GRID_ID), used when a wafer holds more than one design. */
+  designId: {
+    dotDiameter: number;
+    dotGap: number;
+    /** Angles of the dot groups, degrees. */
+    anglesDeg: number[];
+    vertices: number;
+  };
   waferField: {
     /** Band of removed layer 1 around the merged Voronoi cells of all grids (Ruby FIELD moat). */
     moat: number;

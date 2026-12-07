@@ -20,6 +20,10 @@
   --layer-holes: #aa0000;
   --layer-film: rgba(170, 0, 0, 0.12);
   --layer-field: rgba(170, 0, 0, 0.55);
+  /* Sector tints in the wafer view (designs A, B, C). */
+  --design-a: #51a6a3;
+  --design-b: #d9a441;
+  --design-c: #7b74c9;
 
   color-scheme: light;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -48,6 +52,9 @@
     --layer-holes: #ff5a4f;
     --layer-film: rgba(255, 90, 79, 0.16);
     --layer-field: rgba(255, 90, 79, 0.5);
+    --design-a: #4fa8a4;
+    --design-b: #e0b056;
+    --design-c: #948de0;
     color-scheme: dark;
   }
 }
@@ -557,4 +564,71 @@ a {
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+/* ---------- designs / sectors ---------- */
+.sector-field {
+  margin-top: 12px;
+}
+
+.field-label {
+  font-size: 0.85rem;
+  font-weight: 550;
+}
+
+.segmented button.on,
+.design-tabs button.on {
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+
+.design-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0;
+}
+
+.design-tabs button {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 6px;
+  padding: 4px 10px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.swatch-design-a {
+  background: var(--design-a);
+}
+
+.swatch-design-b {
+  background: var(--design-b);
+}
+
+.swatch-design-c {
+  background: var(--design-c);
+}
+
+.design-table {
+  width: 100%;
+  margin-top: 12px;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.design-table th,
+.design-table td {
+  text-align: left;
+  padding: 4px 8px 4px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.design-table thead th {
+  color: var(--muted);
+  font-weight: 550;
 }

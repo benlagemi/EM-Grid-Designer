@@ -80,7 +80,30 @@ export interface WaferSpec {
   pitch: number;
 }
 
+/** One grid design: the grid (layer 2) and its film (layer 1). */
+export interface GridDesign {
+  name: string;
+  grid: GridSpec;
+  film: FilmSpec;
+}
+
+/** Most designs a wafer can hold (one per sector). */
+export const MAX_DESIGNS = 3;
+
 export interface DesignSpec {
+  version: 2;
+  name: string;
+  /**
+   * 1 to 3 designs. With more than one, the wafer is split into that many
+   * sectors (Ruby design_for) and each grid gets design ID dots in its rim.
+   * All designs share the grid diameter (the wafer layout is built around it).
+   */
+  designs: GridDesign[];
+  wafer: WaferSpec;
+}
+
+/** Version 1 (one design at the top level), still accepted by loadSpec. */
+export interface DesignSpecV1 {
   version: 1;
   name: string;
   grid: GridSpec;
@@ -88,11 +111,9 @@ export interface DesignSpec {
   wafer: WaferSpec;
 }
 
-/** Defaults follow the Ruby reference scripts (mask 2 rim, mask 1 "D3" 200 mesh). */
-export function defaultSpec(): DesignSpec {
+export function defaultDesign(name = 'Design A'): GridDesign {
   return {
-    version: 1,
-    name: 'Untitled grid',
+    name,
     grid: {
       diameter: 3009,
       rimWidth: 215,
@@ -107,8 +128,27 @@ export function defaultSpec(): DesignSpec {
       // whether commercial R2/1 foils use a square or a triangular array.
       lattice: 'triangular',
     },
+  };
+}
+
+/** Defaults follow the Ruby reference scripts (mask 2 rim, catalog 200 mesh). */
+export function defaultSpec(): DesignSpec {
+  return {
+    version: 2,
+    name: 'Untitled grid',
+    designs: [defaultDesign()],
     wafer: { size: '4in', pitch: 3440 },
   };
+}
+
+/** Accept a spec of any supported version and return the current version. */
+export function loadSpec(json: unknown): DesignSpec {
+  const s = json as DesignSpec | DesignSpecV1;
+  if (s && s.version === 1) {
+    return { version: 2, name: s.name, designs: [{ name: 'Design A', grid: s.grid, film: s.film }], wafer: s.wafer };
+  }
+  if (s && s.version === 2) return s;
+  throw new Error('unsupported design spec version');
 }
 
 export interface SpecIssue {
@@ -124,41 +164,51 @@ function checkRange(issues: SpecIssue[], path: string, v: number, r: { min: numb
 /**
  * Checks that the spec is well-formed and inside the process profile's
  * parameter ranges. An empty list means the engine can build it.
- * (Fabrication design checks such as min feature come later in engine/checks.)
+ * Paths of per-design issues start with "designs.<k>.".
  */
 export function validateSpec(spec: DesignSpec, profile: ProcessProfile): SpecIssue[] {
   const issues: SpecIssue[] = [];
   const L = profile.limits;
-  const g = spec.grid;
-  if (spec.version !== 1) issues.push({ path: 'version', message: 'unsupported spec version' });
-
-  checkRange(issues, 'grid.diameter', g.diameter, L.gridDiameter);
-  checkRange(issues, 'grid.rimWidth', g.rimWidth, L.rimWidth);
-  if (g.rimWidth >= g.diameter / 2) issues.push({ path: 'grid.rimWidth', message: 'rim is wider than the grid radius' });
-
-  if (!profile.supportedGridTypes.includes(g.mesh.type)) {
-    issues.push({ path: 'grid.mesh.type', message: `mesh type "${g.mesh.type}" is not supported by this process` });
-  }
-  if (g.mesh.type === 'square' || g.mesh.type === 'hex') {
-    checkRange(issues, 'grid.mesh.pitch', g.mesh.pitch, g.mesh.type === 'square' ? L.squarePitch : L.hexPitch);
-    checkRange(issues, 'grid.mesh.bar', g.mesh.bar, L.meshBar);
-    if (g.mesh.bar >= g.mesh.pitch) issues.push({ path: 'grid.mesh.bar', message: 'bar must be narrower than the pitch' });
-  } else if (g.mesh.type === 'bars') {
-    checkRange(issues, 'grid.mesh.bar', g.mesh.bar, L.meshBar);
-    checkRange(issues, 'grid.mesh.slot', g.mesh.slot, L.slotWidth);
+  if (spec.version !== 2) issues.push({ path: 'version', message: 'unsupported spec version' });
+  if (!Array.isArray(spec.designs) || spec.designs.length < 1 || spec.designs.length > MAX_DESIGNS) {
+    issues.push({ path: 'designs', message: `a wafer holds 1 to ${MAX_DESIGNS} designs` });
+    return issues;
   }
 
-  const f = spec.film;
-  if (!profile.supportedFilmTypes.includes(f.type)) {
-    issues.push({ path: 'film.type', message: `film type "${f.type}" is not supported by this process` });
-  }
-  if (f.type === 'round') {
-    checkRange(issues, 'film.diameter', f.diameter, L.holeDiameter);
-    checkRange(issues, 'film.spacing', f.spacing, L.holeSpacing);
-    if (f.lattice !== 'triangular' && f.lattice !== 'square') {
-      issues.push({ path: 'film.lattice', message: 'lattice must be "triangular" or "square"' });
+  spec.designs.forEach((d, k) => {
+    const at = (p: string) => `designs.${k}.${p}`;
+    const g = d.grid;
+    checkRange(issues, at('grid.diameter'), g.diameter, L.gridDiameter);
+    if (k > 0 && g.diameter !== spec.designs[0].grid.diameter) {
+      issues.push({ path: at('grid.diameter'), message: 'all designs on a wafer share the grid diameter' });
     }
-  }
+    checkRange(issues, at('grid.rimWidth'), g.rimWidth, L.rimWidth);
+    if (g.rimWidth >= g.diameter / 2) issues.push({ path: at('grid.rimWidth'), message: 'rim is wider than the grid radius' });
+
+    if (!profile.supportedGridTypes.includes(g.mesh.type)) {
+      issues.push({ path: at('grid.mesh.type'), message: `mesh type "${g.mesh.type}" is not supported by this process` });
+    }
+    if (g.mesh.type === 'square' || g.mesh.type === 'hex') {
+      checkRange(issues, at('grid.mesh.pitch'), g.mesh.pitch, g.mesh.type === 'square' ? L.squarePitch : L.hexPitch);
+      checkRange(issues, at('grid.mesh.bar'), g.mesh.bar, L.meshBar);
+      if (g.mesh.bar >= g.mesh.pitch) issues.push({ path: at('grid.mesh.bar'), message: 'bar must be narrower than the pitch' });
+    } else if (g.mesh.type === 'bars') {
+      checkRange(issues, at('grid.mesh.bar'), g.mesh.bar, L.meshBar);
+      checkRange(issues, at('grid.mesh.slot'), g.mesh.slot, L.slotWidth);
+    }
+
+    const f = d.film;
+    if (!profile.supportedFilmTypes.includes(f.type)) {
+      issues.push({ path: at('film.type'), message: `film type "${f.type}" is not supported by this process` });
+    }
+    if (f.type === 'round') {
+      checkRange(issues, at('film.diameter'), f.diameter, L.holeDiameter);
+      checkRange(issues, at('film.spacing'), f.spacing, L.holeSpacing);
+      if (f.lattice !== 'triangular' && f.lattice !== 'square') {
+        issues.push({ path: at('film.lattice'), message: 'lattice must be "triangular" or "square"' });
+      }
+    }
+  });
 
   const w = spec.wafer;
   if (!profile.waferSizes.some((s) => s.id === w.size)) {
@@ -177,11 +227,15 @@ export function validateSpec(spec: DesignSpec, profile: ProcessProfile): SpecIss
  * margin on each side. Holes overshoot the gold disc so they still reach the
  * rim when the two layers are misaligned (Ruby: 3009 + 2 x 20.5 = 3050 µm).
  */
-export function filmFieldDiameter(spec: DesignSpec, profile: ProcessProfile): number {
-  return spec.grid.diameter + 2 * profile.holeFieldMargin;
+export function filmFieldDiameter(gridDiameter: number, profile: ProcessProfile): number {
+  return gridDiameter + 2 * profile.holeFieldMargin;
 }
 
-/** Diameter of everything drawn for one grid (gold disc, or the hole field if larger). */
+/** Diameter of everything drawn for one grid of any design (gold disc, or the hole field if larger). */
 export function gridFootprintDiameter(spec: DesignSpec, profile: ProcessProfile): number {
-  return spec.film.type === 'round' ? Math.max(spec.grid.diameter, filmFieldDiameter(spec, profile)) : spec.grid.diameter;
+  return Math.max(
+    ...spec.designs.map((d) =>
+      d.film.type === 'round' ? Math.max(d.grid.diameter, filmFieldDiameter(d.grid.diameter, profile)) : d.grid.diameter,
+    ),
+  );
 }

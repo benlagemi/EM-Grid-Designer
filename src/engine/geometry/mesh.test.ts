@@ -12,9 +12,9 @@ const profile = profileJson as unknown as ProcessProfile;
 
 function spec(mesh: Mesh, rimWidth: number, mark = false): DesignSpec {
   const s = defaultSpec();
-  s.grid.mesh = mesh;
-  s.grid.rimWidth = rimWidth;
-  s.grid.orientationMark.enabled = mark;
+  s.designs[0].grid.mesh = mesh;
+  s.designs[0].grid.rimWidth = rimWidth;
+  s.designs[0].grid.orientationMark.enabled = mark;
   return s;
 }
 
@@ -37,7 +37,7 @@ function materialOf(s: DesignSpec) {
 
 /** What the Ruby script draws: disc (256-gon) minus the windows fully inside the mesh radius. */
 function rubyMaterial(s: DesignSpec, windows: Pt[][]) {
-  const disc = circle(0, 0, s.grid.diameter / 2, DISC_VERTICES);
+  const disc = circle(0, 0, s.designs[0].grid.diameter / 2, DISC_VERTICES);
   const boxed = windows.map((pts) => {
     const xs = pts.map((p) => p[0]);
     const ys = pts.map((p) => p[1]);
@@ -70,13 +70,13 @@ describe.each([
   });
 
   it('never draws material outside the gold disc', () => {
-    for (const p of polys) expect(maxRadius(p.pts)).toBeLessThanOrEqual(s.grid.diameter / 2 + 1e-9);
+    for (const p of polys) expect(maxRadius(p.pts)).toBeLessThanOrEqual(s.designs[0].grid.diameter / 2 + 1e-9);
   });
 
   it('covers the same area as "disc minus windows" (sampled)', () => {
     const tol = 0.02; // µm; skip points this close to an edge
     let compared = 0;
-    for (const [x, y] of samples(6000, s.grid.diameter / 2 + 20)) {
+    for (const [x, y] of samples(6000, s.designs[0].grid.diameter / 2 + 20)) {
       const e = expected(x, y);
       const unambiguous = [[tol, 0], [-tol, 0], [0, tol], [0, -tol]].every(([dx, dy]) => expected(x + dx, y + dy) === e);
       if (!unambiguous) continue;
@@ -109,8 +109,8 @@ describe('orientation mark', () => {
   it('cuts two notches of different width into the outer rim edge only', () => {
     const s = spec({ type: 'square', pitch: 125, bar: 35 }, 215, true);
     const { isMaterial } = materialOf(s);
-    const R = s.grid.diameter / 2;
-    const depth = ORIENTATION_MARK.depthFraction * s.grid.rimWidth;
+    const R = s.designs[0].grid.diameter / 2;
+    const depth = ORIENTATION_MARK.depthFraction * s.designs[0].grid.rimWidth;
     const at = (deg: number, r: number) => isMaterial(r * Math.cos((deg * Math.PI) / 180), r * Math.sin((deg * Math.PI) / 180));
     for (const n of ORIENTATION_MARK.notches) {
       expect(at(n.angleDeg, R - depth / 2)).toBe(false); // inside the notch

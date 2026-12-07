@@ -70,18 +70,18 @@ describe('spec validation', () => {
 
   it('rejects out-of-range and inconsistent values', () => {
     const s = defaultSpec();
-    s.grid.mesh = { type: 'square', pitch: 100, bar: 150 };
+    s.designs[0].grid.mesh = { type: 'square', pitch: 100, bar: 150 };
     s.wafer.pitch = 3000;
     s.wafer.size = '8in';
     const paths = validateSpec(s, profile).map((i) => i.path);
-    expect(paths).toContain('grid.mesh.bar');
+    expect(paths).toContain('designs.0.grid.mesh.bar');
     expect(paths).toContain('wafer.pitch');
     expect(paths).toContain('wafer.size');
   });
 
   it('refuses to build an invalid spec', () => {
     const s = defaultSpec();
-    s.grid.rimWidth = -1;
+    s.designs[0].grid.rimWidth = -1;
     expect(() => buildDesign(s, profile)).toThrow(/grid.rimWidth/);
   });
 });

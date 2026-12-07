@@ -1,6 +1,14 @@
 import { useMemo, useRef, useState } from 'react';
-import type { BarsMesh, BuildResult, DesignSpec, HexMesh, SquareMesh } from '../engine/index.ts';
-import { buildDesign, defaultSpec, filmFieldDiameter, validateSpec, writeGds } from '../engine/index.ts';
+import type { BarsMesh, BuildResult, DesignSpec, GridDesign, HexMesh, SquareMesh } from '../engine/index.ts';
+import {
+  MAX_DESIGNS,
+  buildDesign,
+  defaultSpec,
+  designLetter,
+  filmFieldDiameter,
+  validateSpec,
+  writeGds,
+} from '../engine/index.ts';
 import { PROFILE } from '../config/profile.ts';
 import { FILM_TYPES, GRID_TYPES } from '../content/catalog.ts';
 import { NumberField } from '../components/NumberField.tsx';
@@ -17,14 +25,22 @@ const DEFAULT_HEX: HexMesh = { type: 'hex', pitch: 59, bar: 9 };
 // REVIEW: starting values for parallel bars (not a catalog preset; presets come from a vendor datasheet).
 const DEFAULT_BARS: BarsMesh = { type: 'bars', bar: 50, slot: 80 };
 
+type MeshMemory = { square: SquareMesh; hex: HexMesh; bars: BarsMesh };
+
+function memoryFor(d: GridDesign): MeshMemory {
+  const m = d.grid.mesh;
+  return {
+    square: m.type === 'square' ? m : { type: 'square', pitch: 125, bar: 40 },
+    hex: m.type === 'hex' ? m : DEFAULT_HEX,
+    bars: m.type === 'bars' ? m : DEFAULT_BARS,
+  };
+}
+
 export function Designer() {
   const [spec, setSpec] = useState<DesignSpec>(defaultSpec);
-  // Remember the parameters of each mesh type while the user switches between them.
-  const meshMemory = useRef<{ square: SquareMesh; hex: HexMesh; bars: BarsMesh }>({
-    square: spec.grid.mesh.type === 'square' ? spec.grid.mesh : { type: 'square', pitch: 125, bar: 40 },
-    hex: DEFAULT_HEX,
-    bars: DEFAULT_BARS,
-  });
+  const [active, setActive] = useState(0);
+  // Remember the parameters of each mesh type per design while the user switches types.
+  const meshMemory = useRef<MeshMemory[]>(spec.designs.map(memoryFor));
 
   const issues = useMemo(() => validateSpec(spec, PROFILE), [spec]);
   const lastGood = useRef<{ result: BuildResult; spec: DesignSpec } | null>(null);
@@ -37,28 +53,51 @@ export function Designer() {
   const shown = lastGood.current;
   const scene = useMemo(() => (shown ? buildScene(shown.spec, PROFILE, shown.result) : null), [shown]);
 
+  const n = spec.designs.length;
+  const a = Math.min(active, n - 1);
+  const design = spec.designs[a];
+  const g = design.grid;
+  const f = design.film;
+  const at = (p: string) => `designs.${a}.${p}`;
   const issueAt = (path: string) => issues.find((i) => i.path === path)?.message;
   const L = PROFILE.limits;
-  const g = spec.grid;
-  const f = spec.film;
 
   const update = (fn: (s: DesignSpec) => void) =>
     setSpec((prev) => {
       const next: DesignSpec = structuredClone(prev);
       fn(next);
-      const m = next.grid.mesh;
-      if (m.type === 'square') meshMemory.current.square = m;
-      else if (m.type === 'hex') meshMemory.current.hex = m;
-      else meshMemory.current.bars = m;
+      next.designs.forEach((d, k) => {
+        const mem = (meshMemory.current[k] ??= memoryFor(d));
+        const m = d.grid.mesh;
+        if (m.type === 'square') mem.square = m;
+        else if (m.type === 'hex') mem.hex = m;
+        else mem.bars = m;
+      });
       return next;
     });
+  /** Edit the active design. */
+  const updateDesign = (fn: (d: GridDesign) => void) => update((s) => fn(s.designs[a]));
+
+  const setDesignCount = (count: number) => {
+    update((s) => {
+      while (s.designs.length < count) {
+        const copy = structuredClone(s.designs[s.designs.length - 1]);
+        copy.name = `Design ${designLetter(s.designs.length)}`;
+        s.designs.push(copy);
+      }
+      s.designs.length = count;
+    });
+    meshMemory.current.length = Math.min(meshMemory.current.length, count);
+    setActive((x) => Math.min(x, count - 1));
+  };
 
   const download = () => {
     if (!built) return;
     downloadBytes(writeGds(built.library), `${fileSlug(spec.name)}.gds`, 'application/octet-stream');
   };
 
-  const holePitch = shown && shown.spec.film.type === 'round' ? shown.spec.film.diameter + shown.spec.film.spacing : 0;
+  const shownFilm = shown?.spec.designs[Math.min(a, shown.spec.designs.length - 1)].film;
+  const holePitch = shownFilm && shownFilm.type === 'round' ? shownFilm.diameter + shownFilm.spacing : 0;
   const stats = built?.stats;
 
   return (
@@ -66,33 +105,69 @@ export function Designer() {
       <section className="designer-controls" aria-label="Design parameters">
         <div className="panel">
           <div className="field">
-            <label htmlFor="design-name">Design name</label>
+            <label htmlFor="design-name">Wafer design name</label>
             <input id="design-name" type="text" value={spec.name} onChange={(e) => update((s) => (s.name = e.target.value))} />
           </div>
+          <div className="field sector-field">
+            <span className="field-label" id="sectors-label">
+              Designs on this wafer
+            </span>
+            <div className="segmented" role="radiogroup" aria-labelledby="sectors-label">
+              {Array.from({ length: MAX_DESIGNS }, (_, k) => k + 1).map((c) => (
+                <button key={c} type="button" role="radio" aria-checked={n === c} className={n === c ? 'on' : ''} onClick={() => setDesignCount(c)}>
+                  {c}
+                </button>
+              ))}
+            </div>
+            <span className="field-help">
+              {n === 1
+                ? 'One design on every grid position.'
+                : `The wafer is split into ${n} sectors. Each grid gets ${n > 1 ? 'design ID dots in its rim (A = 1, B = 2, C = 3 dots)' : ''}.`}
+            </span>
+          </div>
+          {n > 1 && (
+            <div className="design-tabs" role="tablist" aria-label="Design to edit">
+              {spec.designs.map((d, k) => (
+                <button key={k} type="button" role="tab" aria-selected={k === a} className={k === a ? 'on' : ''} onClick={() => setActive(k)}>
+                  <span className={`swatch swatch-design-${designLetter(k).toLowerCase()}`} /> {designLetter(k)}: {d.name}
+                  {built ? ` (${built.designs[k].stats.gridCount})` : ''}
+                </button>
+              ))}
+            </div>
+          )}
+          {n > 1 && (
+            <div className="field">
+              <label htmlFor="design-label">Name of design {designLetter(a)}</label>
+              <input id="design-label" type="text" value={design.name} onChange={(e) => updateDesign((d) => (d.name = e.target.value))} />
+            </div>
+          )}
         </div>
 
         <div className="panel">
-          <h2>Grid <ProvisionalBadge /></h2>
+          <h2>
+            Grid{n > 1 ? ` (design ${designLetter(a)})` : ''} <ProvisionalBadge />
+          </h2>
           <Catalog
             label="Grid type"
             entries={GRID_TYPES}
             selected={g.mesh.type}
-            onSelect={(id) => update((s) => (s.grid.mesh = structuredClone(meshMemory.current[id as 'square' | 'hex' | 'bars'])))}
+            onSelect={(id) => updateDesign((d) => (d.grid.mesh = structuredClone(meshMemory.current[a][id as keyof MeshMemory])))}
           />
           <div className="fields">
             <NumberField
               label="Grid diameter"
               value={g.diameter}
               range={L.gridDiameter}
-              onChange={(v) => update((s) => (s.grid.diameter = v))}
-              error={issueAt('grid.diameter')}
+              onChange={(v) => update((s) => s.designs.forEach((d) => (d.grid.diameter = v)))}
+              hint={n > 1 ? 'Shared by all designs' : undefined}
+              error={issueAt(at('grid.diameter'))}
             />
             <NumberField
               label="Rim width"
               value={g.rimWidth}
               range={L.rimWidth}
-              onChange={(v) => update((s) => (s.grid.rimWidth = v))}
-              error={issueAt('grid.rimWidth')}
+              onChange={(v) => updateDesign((d) => (d.grid.rimWidth = v))}
+              error={issueAt(at('grid.rimWidth'))}
             />
           </div>
           <div className="fields fields-mesh">
@@ -101,39 +176,41 @@ export function Designer() {
                 label="Slot width"
                 value={g.mesh.slot}
                 range={L.slotWidth}
-                onChange={(v) => update((s) => s.grid.mesh.type === 'bars' && (s.grid.mesh.slot = v))}
+                onChange={(v) => updateDesign((d) => d.grid.mesh.type === 'bars' && (d.grid.mesh.slot = v))}
                 hint={`Bar pitch ${+(g.mesh.bar + g.mesh.slot).toFixed(2)} µm · open area ${Math.round((100 * g.mesh.slot) / (g.mesh.bar + g.mesh.slot))}%`}
-                error={issueAt('grid.mesh.slot')}
+                error={issueAt(at('grid.mesh.slot'))}
               />
             ) : (
               <MeshSizeField
-                key={g.mesh.type}
+                key={`${a}-${g.mesh.type}`}
                 mesh={g.mesh}
                 pitchRange={g.mesh.type === 'square' ? L.squarePitch : L.hexPitch}
-                pitchError={issueAt('grid.mesh.pitch')}
-                onChange={(m) => update((s) => (s.grid.mesh = m))}
+                pitchError={issueAt(at('grid.mesh.pitch'))}
+                onChange={(m) => updateDesign((d) => (d.grid.mesh = m))}
               />
             )}
             <NumberField
               label="Bar width"
               value={g.mesh.bar}
               range={L.meshBar}
-              onChange={(v) => update((s) => (s.grid.mesh.bar = v))}
-              error={issueAt('grid.mesh.bar')}
+              onChange={(v) => updateDesign((d) => (d.grid.mesh.bar = v))}
+              error={issueAt(at('grid.mesh.bar'))}
             />
           </div>
           <p className="note">Every grid gets an asymmetric orientation mark: two notches of different width in the rim.</p>
         </div>
 
         <div className="panel">
-          <h2>Film <ProvisionalBadge /></h2>
+          <h2>
+            Film{n > 1 ? ` (design ${designLetter(a)})` : ''} <ProvisionalBadge />
+          </h2>
           <Catalog
             label="Film type"
             entries={FILM_TYPES}
             selected={f.type}
             onSelect={(id) =>
-              update((s) => {
-                s.film = id === 'none' ? { type: 'none' } : { type: 'round', diameter: 2, spacing: 1, lattice: 'triangular' };
+              updateDesign((d) => {
+                d.film = id === 'none' ? { type: 'none' } : { type: 'round', diameter: 2, spacing: 1, lattice: 'triangular' };
               })
             }
           />
@@ -145,23 +222,25 @@ export function Designer() {
                   value={f.diameter}
                   range={L.holeDiameter}
                   step={0.1}
-                  onChange={(v) => update((s) => s.film.type === 'round' && (s.film.diameter = v))}
-                  error={issueAt('film.diameter')}
+                  onChange={(v) => updateDesign((d) => d.film.type === 'round' && (d.film.diameter = v))}
+                  error={issueAt(at('film.diameter'))}
                 />
                 <NumberField
                   label="Spacing (edge to edge)"
                   value={f.spacing}
                   range={L.holeSpacing}
                   step={0.1}
-                  onChange={(v) => update((s) => s.film.type === 'round' && (s.film.spacing = v))}
-                  error={issueAt('film.spacing')}
+                  onChange={(v) => updateDesign((d) => d.film.type === 'round' && (d.film.spacing = v))}
+                  error={issueAt(at('film.spacing'))}
                 />
                 <div className="field">
                   <label htmlFor="lattice">Lattice</label>
                   <select
                     id="lattice"
                     value={f.lattice}
-                    onChange={(e) => update((s) => s.film.type === 'round' && (s.film.lattice = e.target.value as 'triangular' | 'square'))}
+                    onChange={(e) =>
+                      updateDesign((d) => d.film.type === 'round' && (d.film.lattice = e.target.value as 'triangular' | 'square'))
+                    }
                   >
                     <option value="triangular">Triangular (as reference masks)</option>
                     <option value="square">Square</option>
@@ -171,8 +250,8 @@ export function Designer() {
               </div>
               <p className="note">
                 R{+f.diameter.toFixed(2)}/{+f.spacing.toFixed(2)}. Holes extend {PROFILE.holeFieldMargin} µm beyond the
-                grid edge ({+filmFieldDiameter(spec, PROFILE).toFixed(1)} µm field), so they still reach the rim if the
-                layers are slightly misaligned. This margin is a process setting.
+                grid edge ({+filmFieldDiameter(g.diameter, PROFILE).toFixed(1)} µm field), so they still reach the rim if
+                the layers are slightly misaligned. This margin is a process setting.
               </p>
             </>
           )}
@@ -213,38 +292,63 @@ export function Designer() {
 
         <div className="panel">
           <h2>Summary</h2>
-          {stats ? (
-            <dl className="stats">
-              <dt>Grids on wafer</dt>
-              <dd>{stats.gridCount}</dd>
-              <dt>Alignment marks</dt>
-              <dd>
-                {built!.wafer.marks.length} windows
-                {built!.wafer.removedForMarks > 0
-                  ? ` · ${built!.wafer.removedForMarks} grids removed to make room`
-                  : ' · no grids removed'}
-              </dd>
-              {built!.struts && (
-                <>
-                  <dt>Release struts</dt>
-                  <dd>
-                    {built!.struts.bridges} bridges · {built!.struts.spokes} spokes
-                    {built!.struts.skipped > 0 ? ` · ${built!.struts.skipped} spokes skipped` : ''}
-                  </dd>
-                </>
+          {stats && built ? (
+            <>
+              <dl className="stats">
+                <dt>Grids on wafer</dt>
+                <dd>
+                  {stats.gridCount}
+                  {n > 1 ? ` (${built.designs.map((d, k) => `${designLetter(k)} ${d.stats.gridCount}`).join(', ')})` : ''}
+                </dd>
+                <dt>Alignment marks</dt>
+                <dd>
+                  {built.wafer.marks.length} windows
+                  {built.wafer.removedForMarks > 0
+                    ? ` · ${built.wafer.removedForMarks} grids removed to make room`
+                    : ' · no grids removed'}
+                </dd>
+                {built.struts && (
+                  <>
+                    <dt>Release struts</dt>
+                    <dd>
+                      {built.struts.bridges} bridges · {built.struts.spokes} spokes
+                      {built.struts.skipped > 0 ? ` · ${built.struts.skipped} spokes skipped` : ''}
+                    </dd>
+                  </>
+                )}
+                <dt>Holes on wafer</dt>
+                <dd>{stats.holesOnWafer.toLocaleString()}</dd>
+              </dl>
+              <table className="design-table">
+                <thead>
+                  <tr>
+                    {n > 1 && <th scope="col">Design</th>}
+                    <th scope="col">Windows / slots per grid</th>
+                    <th scope="col">Open area inside rim</th>
+                    <th scope="col">Holes per grid</th>
+                    {n > 1 && <th scope="col">ID dots</th>}
+                  </tr>
+                </thead>
+                <tbody>
+                  {built.designs.map((d, k) => (
+                    <tr key={k}>
+                      {n > 1 && (
+                        <th scope="row">
+                          {designLetter(k)}: {spec.designs[k]?.name}
+                        </th>
+                      )}
+                      <td>{d.stats.windowsPerGrid.toLocaleString()}</td>
+                      <td>{(100 * d.stats.openAreaFractionInsideRim).toFixed(1)} %</td>
+                      <td>{d.stats.holesPerGrid.toLocaleString()}</td>
+                      {n > 1 && <td>{d.grid.idDots.length / PROFILE.designId.anglesDeg.length} per group</td>}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {n > 1 && built.wafer.sectors.lineGap < 50 && (
+                <p className="issues">A grid sits on a sector line ({built.wafer.sectors.lineGap.toFixed(0)} µm away); its design is ambiguous.</p>
               )}
-              <dt>{g.mesh.type === 'bars' ? 'Open slots per grid' : 'Windows per grid'}</dt>
-              <dd>{stats.windowsPerGrid.toLocaleString()}</dd>
-              <dt>Open area</dt>
-              <dd>
-                {(100 * stats.openAreaFractionInsideRim).toFixed(1)} % inside the rim ·{' '}
-                {(100 * stats.openAreaFraction).toFixed(1)} % of the grid
-              </dd>
-              <dt>Holes per grid</dt>
-              <dd>{stats.holesPerGrid.toLocaleString()}</dd>
-              <dt>Holes on wafer</dt>
-              <dd>{stats.holesOnWafer.toLocaleString()}</dd>
-            </dl>
+            </>
           ) : (
             <ul className="issues" role="alert">
               {issues.map((i) => (

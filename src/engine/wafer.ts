@@ -25,6 +25,30 @@ export interface Site {
   j: number;
   x: number;
   y: number;
+  /** Index into spec.designs (sector). */
+  design: number;
+}
+
+/**
+ * Sector start angles (degrees) per number of designs (Ruby sector_start).
+ * Sector k covers [start_k, start_k + 360/n) seen from the sector centre.
+ */
+export const SECTOR_STARTS: Record<number, number[]> = {
+  1: [0],
+  // REVIEW: two sectors = left/right halves, split by a vertical line.
+  2: [90, 270],
+  // Ruby mask scripts: D1 330°, D2 90°, D3 210°.
+  3: [330, 90, 210],
+};
+
+export interface Sectors {
+  /** Centre of the sector lines (Ruby SECTOR_CENTER = (-P/6, RC_HALF)): off every grid row. */
+  centre: Pt;
+  starts: number[];
+  /** Grids per design. */
+  counts: number[];
+  /** Closest grid centre to a sector line (Ruby check: must not be tiny). */
+  lineGap: number;
 }
 
 export interface WaferLayout {
@@ -47,6 +71,7 @@ export interface WaferLayout {
   removedForMarks: number;
   /** Merged Voronoi cells (hull) and moat around the grids. */
   field: WaferField;
+  sectors: Sectors;
 }
 
 export function waferLayout(spec: DesignSpec, profile: ProcessProfile): WaferLayout {
@@ -73,7 +98,7 @@ export function waferLayout(spec: DesignSpec, profile: ProcessProfile): WaferLay
     for (let i = -nI; i <= nI; i++) {
       const x = i * P + (Math.abs(j) % 2 === 1 ? P / 2 : 0);
       const y = j * PY;
-      if (accept(x, y)) sites.push({ id: '', i, j, x, y });
+      if (accept(x, y)) sites.push({ id: '', i, j, x, y, design: 0 });
     }
   }
 
@@ -94,6 +119,33 @@ export function waferLayout(spec: DesignSpec, profile: ProcessProfile): WaferLay
   // Ruby: sort_by [-y.round(3), x]
   sites.sort((a, b) => Math.round(b.y * 1000) - Math.round(a.y * 1000) || a.x - b.x);
   sites.forEach((s, k) => (s.id = `G${String(k + 1).padStart(3, '0')}`));
+
+  // Sectors (Ruby design_for and the sector-line check).
+  const n = spec.designs.length;
+  const starts = SECTOR_STARTS[n];
+  if (!starts) throw new Error(`unsupported number of designs: ${n}`);
+  const centre: Pt = [-P / 6, rcHalf];
+  const span = 360 / n;
+  for (const s of sites) {
+    const ang = ((((Math.atan2(s.y - centre[1], s.x - centre[0]) * 180) / Math.PI) % 360) + 360) % 360;
+    s.design = n === 1 ? 0 : starts.findIndex((st) => (((ang - st) % 360) + 360) % 360 < span);
+  }
+  let lineGap = Infinity;
+  if (n > 1) {
+    for (const st of starts) {
+      const a = (st * Math.PI) / 180;
+      const ux = Math.cos(a);
+      const uy = Math.sin(a);
+      for (const s of sites) {
+        const rx = s.x - centre[0];
+        const ry = s.y - centre[1];
+        const d = rx * ux + ry * uy > 0 ? Math.abs(rx * uy - ry * ux) : Math.hypot(rx, ry);
+        lineGap = Math.min(lineGap, d);
+      }
+    }
+  }
+  const counts = starts.map((_, k) => sites.filter((s) => s.design === k).length);
+
   return {
     waferDiameter: size.diameter,
     usableOutline: outline,
@@ -111,5 +163,6 @@ export function waferLayout(spec: DesignSpec, profile: ProcessProfile): WaferLay
       { pitch: P, rcHalf },
       profile.waferField.moat,
     ),
+    sectors: { centre, starts, counts, lineGap },
   };
 }
