@@ -99,6 +99,12 @@ export interface ProcessProfile {
    */
   holeFieldMargin: number;
   alignmentMarks: AlignmentMarkProfile;
+  waferField: {
+    /** Band of removed layer 1 around the merged Voronoi cells of all grids (Ruby FIELD moat). */
+    moat: number;
+    /** Layer-2 frame: hull bounding box grown by this (Ruby FIELD pad). */
+    framePad: number;
+  };
   waferSizes: WaferSize[];
   supportedGridTypes: string[];
   supportedFilmTypes: string[];

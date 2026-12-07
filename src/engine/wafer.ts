@@ -15,6 +15,8 @@ import { SQRT3, pointInPolygon } from './geometry/polygon.ts';
 import { snapUm } from './units.ts';
 import type { PlacedMark } from './marks.ts';
 import { gridTouchesWindow, placeMarkInside, placeMarkWalkIn } from './marks.ts';
+import type { WaferField } from './field/hull.ts';
+import { waferField } from './field/hull.ts';
 
 export interface Site {
   /** G001, G002, ... numbered top row first, left to right. */
@@ -32,14 +34,19 @@ export interface WaferLayout {
   /** Wafer radius minus the profile's edge exclusion (used when there is no outline). */
   usableRadius: number;
   placementRule: 'centre-in-outline' | 'footprint-in-radius';
-  /** Row spacing of the lattice. */
+  /** Row spacing of the lattice (3 x rcHalf). */
   rowPitch: number;
+  /** Grid lattice pitch P and half the Voronoi circumradius (snapped). */
+  pitch: number;
+  rcHalf: number;
   sites: Site[];
   /** Radius of one grid's footprint (gold disc or hole field). */
   gridFootprintR: number;
   marks: PlacedMark[];
   /** Grids left out because they touched an alignment window. */
   removedForMarks: number;
+  /** Merged Voronoi cells (hull) and moat around the grids. */
+  field: WaferField;
 }
 
 export function waferLayout(spec: DesignSpec, profile: ProcessProfile): WaferLayout {
@@ -93,9 +100,16 @@ export function waferLayout(spec: DesignSpec, profile: ProcessProfile): WaferLay
     usableRadius,
     placementRule: outline ? 'centre-in-outline' : 'footprint-in-radius',
     rowPitch: PY,
+    pitch: P,
+    rcHalf,
     sites,
     gridFootprintR: footR,
     marks,
     removedForMarks,
+    field: waferField(
+      sites.map((s) => [s.x, s.y] as const),
+      { pitch: P, rcHalf },
+      profile.waferField.moat,
+    ),
   };
 }
