@@ -107,7 +107,9 @@ describe('GDS of a full design keeps the hierarchy', () => {
     expect(wafer.srefs.filter((r) => r.sname === CELL.grid)).toHaveLength(result.wafer.sites.length);
     const marks = wafer.srefs.filter((r) => r.sname.startsWith(CELL.alignPrefix));
     expect(marks).toHaveLength(result.wafer.marks.length);
-    expect(marks.length + result.wafer.sites.length).toBe(wafer.srefs.length);
+    const field = wafer.srefs.filter((r) => r.sname.startsWith('FIELD') || r.sname === 'FRAME');
+    expect(field.length).toBeGreaterThan(0);
+    expect(marks.length + result.wafer.sites.length + field.length).toBe(wafer.srefs.length);
     expect(wafer.boundaries).toHaveLength(0);
   });
 
