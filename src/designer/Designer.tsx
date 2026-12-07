@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import type { BuildResult, DesignSpec, HexMesh, SquareMesh } from '../engine/index.ts';
+import type { BarsMesh, BuildResult, DesignSpec, HexMesh, SquareMesh } from '../engine/index.ts';
 import { buildDesign, defaultSpec, filmFieldDiameter, validateSpec, writeGds } from '../engine/index.ts';
 import { PROFILE } from '../config/profile.ts';
 import { FILM_TYPES, GRID_TYPES } from '../content/catalog.ts';
@@ -14,13 +14,16 @@ import { MeshSizeField } from './MeshSizeField.tsx';
 // REVIEW: default hexagonal mesh = the "standard" hexagon of the mask 2 script
 // (50 µm across flats + 9 µm bar = 59 µm centre spacing, ≈ 424 equivalent mesh).
 const DEFAULT_HEX: HexMesh = { type: 'hex', pitch: 59, bar: 9 };
+// REVIEW: starting values for parallel bars (not a catalog preset; presets come from a vendor datasheet).
+const DEFAULT_BARS: BarsMesh = { type: 'bars', bar: 50, slot: 80 };
 
 export function Designer() {
   const [spec, setSpec] = useState<DesignSpec>(defaultSpec);
   // Remember the parameters of each mesh type while the user switches between them.
-  const meshMemory = useRef<{ square: SquareMesh; hex: HexMesh }>({
+  const meshMemory = useRef<{ square: SquareMesh; hex: HexMesh; bars: BarsMesh }>({
     square: spec.grid.mesh.type === 'square' ? spec.grid.mesh : { type: 'square', pitch: 125, bar: 40 },
     hex: DEFAULT_HEX,
+    bars: DEFAULT_BARS,
   });
 
   const issues = useMemo(() => validateSpec(spec, PROFILE), [spec]);
@@ -43,8 +46,10 @@ export function Designer() {
     setSpec((prev) => {
       const next: DesignSpec = structuredClone(prev);
       fn(next);
-      if (next.grid.mesh.type === 'square') meshMemory.current.square = next.grid.mesh;
-      else meshMemory.current.hex = next.grid.mesh;
+      const m = next.grid.mesh;
+      if (m.type === 'square') meshMemory.current.square = m;
+      else if (m.type === 'hex') meshMemory.current.hex = m;
+      else meshMemory.current.bars = m;
       return next;
     });
 
@@ -72,7 +77,7 @@ export function Designer() {
             label="Grid type"
             entries={GRID_TYPES}
             selected={g.mesh.type}
-            onSelect={(id) => update((s) => (s.grid.mesh = structuredClone(meshMemory.current[id as 'square' | 'hex'])))}
+            onSelect={(id) => update((s) => (s.grid.mesh = structuredClone(meshMemory.current[id as 'square' | 'hex' | 'bars'])))}
           />
           <div className="fields">
             <NumberField
@@ -91,13 +96,24 @@ export function Designer() {
             />
           </div>
           <div className="fields fields-mesh">
-            <MeshSizeField
-              key={g.mesh.type}
-              mesh={g.mesh}
-              pitchRange={g.mesh.type === 'square' ? L.squarePitch : L.hexPitch}
-              pitchError={issueAt('grid.mesh.pitch')}
-              onChange={(m) => update((s) => (s.grid.mesh = m))}
-            />
+            {g.mesh.type === 'bars' ? (
+              <NumberField
+                label="Slot width"
+                value={g.mesh.slot}
+                range={L.slotWidth}
+                onChange={(v) => update((s) => s.grid.mesh.type === 'bars' && (s.grid.mesh.slot = v))}
+                hint={`Bar pitch ${+(g.mesh.bar + g.mesh.slot).toFixed(2)} µm · open area ${Math.round((100 * g.mesh.slot) / (g.mesh.bar + g.mesh.slot))}%`}
+                error={issueAt('grid.mesh.slot')}
+              />
+            ) : (
+              <MeshSizeField
+                key={g.mesh.type}
+                mesh={g.mesh}
+                pitchRange={g.mesh.type === 'square' ? L.squarePitch : L.hexPitch}
+                pitchError={issueAt('grid.mesh.pitch')}
+                onChange={(m) => update((s) => (s.grid.mesh = m))}
+              />
+            )}
             <NumberField
               label="Bar width"
               value={g.mesh.bar}
@@ -208,7 +224,7 @@ export function Designer() {
                   ? ` · ${built!.wafer.removedForMarks} grids removed to make room`
                   : ' · no grids removed'}
               </dd>
-              <dt>Windows per grid</dt>
+              <dt>{g.mesh.type === 'bars' ? 'Open slots per grid' : 'Windows per grid'}</dt>
               <dd>{stats.windowsPerGrid.toLocaleString()}</dd>
               <dt>Open area</dt>
               <dd>

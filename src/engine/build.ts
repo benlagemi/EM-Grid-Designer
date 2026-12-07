@@ -10,6 +10,7 @@ import type { DesignSpec } from './spec.ts';
 import { filmFieldDiameter, validateSpec } from './spec.ts';
 import type { ProcessProfile } from './profile.ts';
 import { buildMesh } from './geometry/mesh.ts';
+import { buildBars } from './geometry/bars.ts';
 import { ORIENTATION_MARK, rimPieces } from './geometry/rim.ts';
 import { holePolygon, placeFilm } from './geometry/film.ts';
 import type { WaferLayout } from './wafer.ts';
@@ -34,6 +35,8 @@ export interface GridGeometry {
   windowPoly: Pt[];
   windowCenters: Pt[];
   windowArea: number;
+  /** Every open window or slot, grid coordinates (all grid types). */
+  windowPolys: Pt[][];
 }
 
 export interface BuildStats {
@@ -78,7 +81,8 @@ export function buildDesign(spec: DesignSpec, profile: ProcessProfile, opt: Buil
   const cells: Cell[] = [];
 
   // Layer 2: mesh + rim.
-  const mesh = buildMesh(spec.grid.mesh, { meshRadius: meshR, clipRadius: clipR, prefix: CELL.meshPrefix });
+  const meshOpt = { meshRadius: meshR, clipRadius: clipR, prefix: CELL.meshPrefix };
+  const mesh = spec.grid.mesh.type === 'bars' ? buildBars(spec.grid.mesh, meshOpt) : buildMesh(spec.grid.mesh, meshOpt);
   cells.push(...mesh.cells);
   const mark = spec.grid.orientationMark.enabled;
   const rim: Boundary[] = rimPieces({
@@ -126,7 +130,7 @@ export function buildDesign(spec: DesignSpec, profile: ProcessProfile, opt: Buil
     cells.push(top);
   }
 
-  const openArea = mesh.windowCenters.length * mesh.windowArea;
+  const openArea = mesh.openArea;
   return {
     library: { name: opt.libraryName ?? 'EMGRID', cells, top: opt.gridOnly ? CELL.grid : CELL.wafer },
     grid: {
@@ -136,10 +140,11 @@ export function buildDesign(spec: DesignSpec, profile: ProcessProfile, opt: Buil
       windowPoly: mesh.windowPoly,
       windowCenters: mesh.windowCenters,
       windowArea: mesh.windowArea,
+      windowPolys: mesh.windowPolys,
     },
     wafer,
     stats: {
-      windowsPerGrid: mesh.windowCenters.length,
+      windowsPerGrid: mesh.windowPolys.length,
       holesPerGrid,
       gridCount: wafer.sites.length,
       holesOnWafer: holesPerGrid * wafer.sites.length,

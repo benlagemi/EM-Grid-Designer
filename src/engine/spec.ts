@@ -21,20 +21,28 @@ export interface HexMesh {
   bar: number;
 }
 
+export interface BarsMesh {
+  type: 'bars';
+  /** Width of each parallel bar. */
+  bar: number;
+  /** Width of the open slot between bars (catalog range 43–117 µm). */
+  slot: number;
+}
+
 /** Catalog convention: mesh number = MESH_CONVENTION_UM / pitch (µm). */
 export const MESH_CONVENTION_UM = 25000;
 
 /** Window size: square side, or hexagon across flats. */
-export function meshWindow(mesh: Mesh): number {
+export function meshWindow(mesh: SquareMesh | HexMesh): number {
   return mesh.pitch - mesh.bar;
 }
 
 /** Open fraction of the infinite lattice: (window / pitch)^2 for both lattices. */
-export function latticeOpenFraction(mesh: Mesh): number {
+export function latticeOpenFraction(mesh: SquareMesh | HexMesh): number {
   return (meshWindow(mesh) / mesh.pitch) ** 2;
 }
 
-export type Mesh = SquareMesh | HexMesh;
+export type Mesh = SquareMesh | HexMesh | BarsMesh;
 
 export interface GridSpec {
   /** Grid diameter = the physical gold disc (layer 2). Ruby scripts: 2 x 1504.5 = 3009 µm. */
@@ -135,6 +143,9 @@ export function validateSpec(spec: DesignSpec, profile: ProcessProfile): SpecIss
     checkRange(issues, 'grid.mesh.pitch', g.mesh.pitch, g.mesh.type === 'square' ? L.squarePitch : L.hexPitch);
     checkRange(issues, 'grid.mesh.bar', g.mesh.bar, L.meshBar);
     if (g.mesh.bar >= g.mesh.pitch) issues.push({ path: 'grid.mesh.bar', message: 'bar must be narrower than the pitch' });
+  } else if (g.mesh.type === 'bars') {
+    checkRange(issues, 'grid.mesh.bar', g.mesh.bar, L.meshBar);
+    checkRange(issues, 'grid.mesh.slot', g.mesh.slot, L.slotWidth);
   }
 
   const f = spec.film;

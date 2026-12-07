@@ -19,7 +19,7 @@
 //     clip) to a circle there; the rim covers the rest, so no slivers appear.
 import type { Boundary, Cell, CellArray, CellRef, Pt } from '../types.ts';
 import { emptyCell } from '../types.ts';
-import type { Mesh } from '../spec.ts';
+import type { HexMesh, SquareMesh } from '../spec.ts';
 import { snapUm } from '../units.ts';
 import { SQRT3, circle, clipConvex, maxRadius, scale, signedArea, translate } from './polygon.ts';
 
@@ -59,7 +59,7 @@ export interface MeshLattice {
 
 const isOdd = (n: number) => Math.abs(n) % 2 === 1;
 
-export function meshLattice(mesh: Mesh, reach: number): MeshLattice {
+export function meshLattice(mesh: SquareMesh | HexMesh, reach: number): MeshLattice {
   if (mesh.type === 'square') {
     const p = mesh.pitch;
     const ps = snapUm(p);
@@ -162,6 +162,10 @@ export interface MeshBuild {
   /** Centres (as placed) of the kept windows. */
   windowCenters: Pt[];
   windowArea: number;
+  /** Every open window/slot as a polygon in grid coordinates. */
+  windowPolys: Pt[][];
+  /** Total open area of the kept windows/slots. */
+  openArea: number;
 }
 
 export interface MeshOptions {
@@ -173,7 +177,7 @@ export interface MeshOptions {
   prefix: string;
 }
 
-export function buildMesh(mesh: Mesh, opt: MeshOptions): MeshBuild {
+export function buildMesh(mesh: SquareMesh | HexMesh, opt: MeshOptions): MeshBuild {
   const { meshRadius: IN_R, clipRadius, prefix } = opt;
   const lat = meshLattice(mesh, IN_R + 2 * mesh.pitch);
   const R = lat.circumR;
@@ -256,5 +260,7 @@ export function buildMesh(mesh: Mesh, opt: MeshOptions): MeshBuild {
     windowPoly,
     windowCenters,
     windowArea: Math.abs(signedArea(windowPoly)),
+    windowPolys: windowCenters.map(([x, y]) => translate(windowPoly, x, y)),
+    openArea: windowCenters.length * Math.abs(signedArea(windowPoly)),
   };
 }

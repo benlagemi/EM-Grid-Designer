@@ -69,3 +69,17 @@ Result (2026-12-07), against both mask 1 and mask 2: **match**. All 87 + 95
 raw XOR pieces vanish at a 1 nm filter. They are 1 nm rounding steps along the
 curved cut-outs around the grids. Mark positions match the Ruby log
 (±43925, 0), (±32566, 32566), (±32021, −32021).
+
+## Parallel bar grids
+
+There is no Ruby bar-grid script, so `compare_bars.rb` builds the reference in
+KLayout with booleans (disc minus slots, using the same slot rule, written
+independently) and XORs it against our merged layer 2:
+
+```
+node scripts/export-gds.ts reference/validate/specs/bars-50-80.json bars_ours.gds --grid-only
+C:/Klayout/klayout_app.exe -b -r reference/validate/compare_bars.rb -rd ours=bars_ours.gds -rd bar=50 -rd slot=80
+```
+
+Result (2026-12-07): bar 50 / slot 80 (19 slots) and bar 20 / slot 43 (41 slots):
+XOR **0.0000 µm², 0 pieces** with no filter. Our layer 2 merges to a single polygon.

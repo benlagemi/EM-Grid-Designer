@@ -48,11 +48,13 @@ export const GRID_TYPES: CatalogEntry[] = [
   {
     id: 'bars',
     name: 'Parallel bars',
-    available: false,
+    available: true,
     summary: 'Long slots between parallel bars.',
     info: [
       // REVIEW
-      'Useful for tomography tilt series, where bars along the tilt axis do not block the beam at high tilt. Coming soon.',
+      'Straight bars in one direction with long open slots between them. Useful for tomography tilt series: with the tilt axis along the bars, the bars do not block the beam at high tilt.',
+      'Set the bar width and the slot width (catalog range 43–117 µm); the bar pitch is bar + slot. The bars run from the long orientation notch at the top to the bottom.',
+      'Slots that would be cut by the rim are left solid, like the edge windows of a mesh.',
     ],
   },
   {

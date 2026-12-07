@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "name": "Parallel bars, 50 um bar, 80 um slot (example, not a catalog preset)",
+  "grid": {
+    "diameter": 3009,
+    "rimWidth": 215,
+    "mesh": { "type": "bars", "bar": 50, "slot": 80 },
+    "orientationMark": { "enabled": false }
+  },
+  "film": { "type": "round", "diameter": 2, "spacing": 2, "lattice": "triangular" },
+  "wafer": { "size": "4in", "pitch": 3440 }
+}

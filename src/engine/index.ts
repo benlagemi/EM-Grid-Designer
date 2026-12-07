@@ -11,3 +11,4 @@ export { ORIENTATION_MARK } from './geometry/rim.ts';
 export { filmLattice, filmRows, holePolygon, holeXY } from './geometry/film.ts';
 export type { FilmLatticeInfo, FilmRow } from './geometry/film.ts';
 export { signedArea } from './geometry/polygon.ts';
+export { barSlots } from './geometry/bars.ts';
