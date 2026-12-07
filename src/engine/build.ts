@@ -16,6 +16,10 @@ import { holePolygon, placeFilm } from './geometry/film.ts';
 import type { WaferLayout } from './wafer.ts';
 import { waferLayout } from './wafer.ts';
 import { markGeometry } from './marks.ts';
+import { buildFieldLayers } from './field/layers.ts';
+import type { FieldLayers } from './field/layers.ts';
+
+let fieldCache: { key: string; value: FieldLayers } | null = null;
 
 export const CELL = {
   wafer: 'WAFER',
@@ -127,6 +131,29 @@ export function buildDesign(spec: DesignSpec, profile: ProcessProfile, opt: Buil
       });
       top.refs.push({ cell: name, at: [0, 0] });
     });
+    // Layer 1 field around the grids and the layer 2 frame. It depends only on
+    // the wafer (not on the mesh), so it is cached across rebuilds.
+    const fieldKey = JSON.stringify([
+      spec.wafer,
+      wafer.gridFootprintR,
+      wafer.sites.length,
+      wafer.marks.map((m) => m.window),
+      profile.alignmentMarks,
+      profile.waferField,
+    ]);
+    let field = fieldCache?.key === fieldKey ? fieldCache.value : null;
+    if (!field) {
+      field = buildFieldLayers({
+        wafer,
+        marks: profile.alignmentMarks,
+        framePad: profile.waferField.framePad,
+        struts: [],
+        prefix: '',
+      });
+      fieldCache = { key: fieldKey, value: field };
+    }
+    cells.push(...field.cells);
+    top.refs.push(...field.refs);
     cells.push(top);
   }
 

@@ -19,6 +19,7 @@
   --layer-mesh: #51a6a3;
   --layer-holes: #aa0000;
   --layer-film: rgba(170, 0, 0, 0.12);
+  --layer-field: rgba(170, 0, 0, 0.55);
 
   color-scheme: light;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -46,6 +47,7 @@
     --layer-mesh: #4fa8a4;
     --layer-holes: #ff5a4f;
     --layer-film: rgba(255, 90, 79, 0.16);
+    --layer-field: rgba(255, 90, 79, 0.5);
     color-scheme: dark;
   }
 }

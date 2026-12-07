@@ -41,6 +41,7 @@ interface Colors {
   mesh: string;
   holes: string;
   film: string;
+  fieldL1: string;
 }
 
 function readColors(el: Element): Colors {
@@ -55,6 +56,7 @@ function readColors(el: Element): Colors {
     mesh: v('--layer-mesh'),
     holes: v('--layer-holes'),
     film: v('--layer-film'),
+    fieldL1: v('--layer-field'),
   };
 }
 
@@ -106,6 +108,16 @@ export function render(
   ctx.strokeStyle = c.usable;
   ctx.stroke();
   ctx.setLineDash([]);
+
+  // Wafer field around the grids: layer 2 frame and layer 1 (removed) field.
+  if (layers.mesh) {
+    ctx.fillStyle = c.mesh;
+    ctx.fill(scene.field.layer2);
+  }
+  if (layers.holes) {
+    ctx.fillStyle = c.fieldL1;
+    ctx.fill(scene.field.layer1);
+  }
 
   // Grids that touch the screen.
   const reach = Math.max(scene.gridR, scene.film?.fieldR ?? 0);

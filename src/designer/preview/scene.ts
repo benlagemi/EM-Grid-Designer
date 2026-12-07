@@ -27,6 +27,8 @@ export interface Scene {
   film: FilmScene | null;
   /** Alignment marks (wafer coordinates): layer-1 features and layer-2 window pieces. */
   marks: { layer1: Path2D; layer2: Path2D; windows: [number, number, number, number][] };
+  /** Wafer field (layer 1, removed) and frame (layer 2) around the grids. */
+  field: { layer1: Path2D; layer2: Path2D };
 }
 
 export function buildScene(spec: DesignSpec, profile: ProcessProfile, result: BuildResult): Scene {
@@ -61,6 +63,7 @@ export function buildScene(spec: DesignSpec, profile: ProcessProfile, result: Bu
     meshShapeCount: shapes.length,
     film,
     marks: markScene(result),
+    field: fieldScene(result),
   };
 }
 
@@ -78,4 +81,23 @@ function markScene(result: BuildResult): Scene['marks'] {
     for (const b of c.boundaries) add(b.layer === 'holes' ? layer1 : layer2, b.pts);
   }
   return { layer1, layer2, windows: result.wafer.marks.map((m) => m.window) };
+}
+
+function fieldScene(result: BuildResult): Scene['field'] {
+  const layer1 = new Path2D();
+  const layer2 = new Path2D();
+  const cells = new Map(result.library.cells.map((c) => [c.name, c]));
+  const top = cells.get(CELL.wafer);
+  if (!top) return { layer1, layer2 };
+  for (const r of top.refs) {
+    if (!r.cell.startsWith('FIELD') && r.cell !== 'FRAME') continue;
+    for (const b of cells.get(r.cell)!.boundaries) {
+      const path = b.layer === 'holes' ? layer1 : layer2;
+      const pts = b.pts;
+      path.moveTo(pts[0][0] + r.at[0], pts[0][1] + r.at[1]);
+      for (let k = 1; k < pts.length; k++) path.lineTo(pts[k][0] + r.at[0], pts[k][1] + r.at[1]);
+      path.closePath();
+    }
+  }
+  return { layer1, layer2 };
 }
