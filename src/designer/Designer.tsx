@@ -224,6 +224,15 @@ export function Designer() {
                   ? ` · ${built!.wafer.removedForMarks} grids removed to make room`
                   : ' · no grids removed'}
               </dd>
+              {built!.struts && (
+                <>
+                  <dt>Release struts</dt>
+                  <dd>
+                    {built!.struts.bridges} bridges · {built!.struts.spokes} spokes
+                    {built!.struts.skipped > 0 ? ` · ${built!.struts.skipped} spokes skipped` : ''}
+                  </dd>
+                </>
+              )}
               <dt>{g.mesh.type === 'bars' ? 'Open slots per grid' : 'Windows per grid'}</dt>
               <dd>{stats.windowsPerGrid.toLocaleString()}</dd>
               <dt>Open area</dt>

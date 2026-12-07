@@ -104,6 +104,15 @@ export interface ProcessProfile {
     moat: number;
     /** Layer-2 frame: hull bounding box grown by this (Ruby FIELD pad). */
     framePad: number;
+    /** White bridges to the 4 diagonal neighbours (Ruby BRIDGE width / half_length). */
+    bridgeWidth: number;
+    bridgeHalfLength: number;
+    /** Perimeter spokes: start inside the rim, give up beyond spokeMax (Ruby spoke_start / spoke_max). */
+    spokeStart: number;
+    spokeMax: number;
+    /** Rays across the spoke width used to find where it leaves the red field, and the refinement step. */
+    spokeProbeLines: number;
+    spokeStep: number;
   };
   waferSizes: WaferSize[];
   supportedGridTypes: string[];

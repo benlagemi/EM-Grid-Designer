@@ -18,8 +18,10 @@ import { waferLayout } from './wafer.ts';
 import { markGeometry } from './marks.ts';
 import { buildFieldLayers } from './field/layers.ts';
 import type { FieldLayers } from './field/layers.ts';
+import { buildStruts } from './field/struts.ts';
+import type { StrutResult } from './field/struts.ts';
 
-let fieldCache: { key: string; value: FieldLayers } | null = null;
+let fieldCache: { key: string; value: FieldLayers & { struts: StrutResult } } | null = null;
 
 export const CELL = {
   wafer: 'WAFER',
@@ -59,6 +61,8 @@ export interface BuildResult {
   grid: GridGeometry;
   wafer: WaferLayout;
   stats: BuildStats;
+  /** Bridges and spokes (null for a grid-only build). */
+  struts: StrutResult | null;
 }
 
 export class SpecError extends Error {
@@ -113,6 +117,7 @@ export function buildDesign(spec: DesignSpec, profile: ProcessProfile, opt: Buil
   cells.push(grid);
 
   const wafer = waferLayout(spec, profile);
+  let waferStruts: StrutResult | null = null;
   if (!opt.gridOnly) {
     const top = emptyCell(CELL.wafer);
     for (const s of wafer.sites) top.refs.push({ cell: CELL.grid, at: [s.x, s.y] });
@@ -143,15 +148,20 @@ export function buildDesign(spec: DesignSpec, profile: ProcessProfile, opt: Buil
     ]);
     let field = fieldCache?.key === fieldKey ? fieldCache.value : null;
     if (!field) {
-      field = buildFieldLayers({
-        wafer,
-        marks: profile.alignmentMarks,
-        framePad: profile.waferField.framePad,
-        struts: [],
-        prefix: '',
-      });
+      const struts = buildStruts(wafer, profile);
+      field = {
+        ...buildFieldLayers({
+          wafer,
+          marks: profile.alignmentMarks,
+          framePad: profile.waferField.framePad,
+          struts: struts.struts,
+          prefix: '',
+        }),
+        struts,
+      };
       fieldCache = { key: fieldKey, value: field };
     }
+    waferStruts = field.struts;
     cells.push(...field.cells);
     top.refs.push(...field.refs);
     cells.push(top);
@@ -170,6 +180,7 @@ export function buildDesign(spec: DesignSpec, profile: ProcessProfile, opt: Buil
       windowPolys: mesh.windowPolys,
     },
     wafer,
+    struts: waferStruts,
     stats: {
       windowsPerGrid: mesh.windowPolys.length,
       holesPerGrid,

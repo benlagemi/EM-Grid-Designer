@@ -30,6 +30,11 @@ interface Leaf {
   x1: number;
   y0: number;
   y1: number;
+  /** Non-vertical edges as left-to-right lines, sorted by x0 (built on first use). */
+  chains?: { lines: Line[] };
+  /** Per-slab cache. */
+  cacheX?: number;
+  cacheIv?: Iv | null;
 }
 
 type Node =
@@ -77,17 +82,41 @@ function xRange(n: Node): [number, number] {
 function leafLines(leaf: Leaf, xa: number, xb: number): Iv | null {
   if (leaf.x0 > xa + EPS || leaf.x1 < xb - EPS) return null;
   const xm = (xa + xb) / 2;
+  if (leaf.cacheX === xm) return leaf.cacheIv!;
+  if (!leaf.chains) {
+    const lines: Line[] = [];
+    const p = leaf.pts;
+    for (let k = 0; k < p.length; k++) {
+      const [ax, ay] = p[k];
+      const [bx, by] = p[(k + 1) % p.length];
+      if (ax === bx) continue;
+      lines.push(ax < bx ? { x0: ax, y0: ay, x1: bx, y1: by } : { x0: bx, y0: by, x1: ax, y1: ay });
+    }
+    lines.sort((a, b) => a.x0 - b.x0);
+    leaf.chains = { lines };
+  }
+  // A convex polygon has at most two edges over xm: binary search for the
+  // first edge whose x0 <= xm, then look at the few around it.
+  const L = leaf.chains.lines;
+  let a = 0;
+  let b = L.length;
+  while (a < b) {
+    const m = (a + b) >> 1;
+    if (L[m].x0 <= xm) a = m + 1;
+    else b = m;
+  }
   let lo: Line | null = null;
   let hi: Line | null = null;
   let loV = Infinity;
   let hiV = -Infinity;
-  const p = leaf.pts;
-  for (let k = 0; k < p.length; k++) {
-    const [ax, ay] = p[k];
-    const [bx, by] = p[(k + 1) % p.length];
-    if (ax === bx) continue;
-    if (Math.min(ax, bx) > xm || Math.max(ax, bx) < xm) continue;
-    const l: Line = ax < bx ? { x0: ax, y0: ay, x1: bx, y1: by } : { x0: bx, y0: by, x1: ax, y1: ay };
+  // Edges covering xm have x0 <= xm < x1; with sorted x0 they are among the
+  // last edges before index a. A convex polygon has exactly two of them, but
+  // the other chain's edge can start much earlier, so scan back until two are found.
+  let found = 0;
+  for (let k = a - 1; k >= 0 && found < 2; k--) {
+    const l = L[k];
+    if (l.x1 < xm) continue;
+    found++;
     const v = at(l, xm);
     if (v < loV) {
       loV = v;
@@ -98,8 +127,10 @@ function leafLines(leaf: Leaf, xa: number, xb: number): Iv | null {
       hi = l;
     }
   }
-  if (!lo || !hi || hiV - loV <= EPS) return null;
-  return { lo, hi };
+  const iv = !lo || !hi || hiV - loV <= EPS ? null : { lo, hi };
+  leaf.cacheX = xm;
+  leaf.cacheIv = iv;
+  return iv;
 }
 
 /** Interval-set operations at the slab middle xm (edge order is fixed in the slab). */
@@ -248,9 +279,14 @@ export function decompose(region: Region, opt: DecomposeOptions = {}): Pt[][] {
     open = next;
   };
 
+  const byX0 = [...leaves].sort((a, b) => a.x0 - b.x0);
+  let next = 0;
+  let live: Leaf[] = [];
   const process = (xa: number, xb: number, depth: number) => {
+    while (next < byX0.length && byX0[next].x0 <= xa + EPS) live.push(byX0[next++]);
+    live = live.filter((l) => l.x1 >= xb - EPS);
     const active: Line[] = [];
-    for (const l of leaves) {
+    for (const l of live) {
       const iv = leafLines(l, xa, xb);
       if (iv) active.push(iv.lo, iv.hi);
     }

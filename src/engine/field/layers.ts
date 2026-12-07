@@ -20,15 +20,7 @@ import type { Region } from '../geometry/slab.ts';
 import { bbox, boxesOverlap, decompose } from '../geometry/slab.ts';
 import { rectPoly } from '../geometry/decompose.ts';
 
-/** A bridge or spoke: convex quad, wafer coordinates, with the grids it belongs to. */
-export interface Strut {
-  pts: Pt[];
-  /** Index of the site(s) it is attached to. */
-  sites: number[];
-  /** Bridge direction index (0..3) seen from each attached site, for cell reuse. */
-  kind: 'bridge' | 'spoke';
-  dirFrom?: Map<number, number>;
-}
+import type { StrutShape as Strut } from './struts.ts';
 
 export interface FieldLayersInput {
   wafer: WaferLayout;
@@ -87,7 +79,15 @@ export function buildFieldLayers(inp: FieldLayersInput): FieldLayers {
     if (!foreignStruts && !window) {
       // Reusable: own disc + own bridges, relative to the grid centre.
       const own = struts.filter((s) => s.kind === 'bridge' && s.sites.includes(k));
-      const pattern = own.map((s) => s.dirFrom!.get(k)!).sort().join('');
+      // Which diagonal neighbours this grid is bridged to (quadrant of the bridge centre).
+      const pattern = own
+        .map((s) => {
+          const mx = s.pts.reduce((a, p) => a + p[0], 0) / 4 - cx;
+          const my = s.pts.reduce((a, p) => a + p[1], 0) / 4 - cy;
+          return my > 0 ? (mx > 0 ? 'A' : 'B') : mx < 0 ? 'C' : 'D';
+        })
+        .sort()
+        .join('');
       let name = shared.get(pattern);
       if (!name) {
         name = `${prefix}FIELD_B${pattern || 'X'}`;

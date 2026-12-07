@@ -47,7 +47,13 @@
   "waferField": {
     "_note": "From the Ruby mask scripts (FIELD). Layer 1 around the grids is removed; the moat is the band around the merged Voronoi cells.",
     "moat": 1000,
-    "framePad": 3000
+    "framePad": 3000,
+    "bridgeWidth": 285,
+    "bridgeHalfLength": 365,
+    "spokeStart": 1355,
+    "spokeMax": 6000,
+    "spokeProbeLines": 5,
+    "spokeStep": 10
   },
   "waferSizes": [
     {

@@ -83,3 +83,25 @@ C:/Klayout/klayout_app.exe -b -r reference/validate/compare_bars.rb -rd ours=bar
 
 Result (2026-12-07): bar 50 / slot 80 (19 slots) and bar 20 / slot 43 (41 slots):
 XOR **0.0000 µm², 0 pieces** with no filter. Our layer 2 merges to a single polygon.
+
+## Wafer level: field, bridges, spokes, frame, marks
+
+```
+node scripts/export-gds.ts reference/validate/specs/mask2-X2.json x2_wafer.gds
+C:/Klayout/klayout_app.exe -b -r reference/validate/compare_wafer.rb -rd ours=x2_wafer.gds -rd ref=C:/Users/benla/EM_Grid_Wafer_Mask2.gds -rd exclude=-48500,-47500,-17000,-42000
+```
+
+The region compared is everything inside our frame except the grids themselves.
+The `exclude` box is the Ruby plate-label block in the bottom-left corner;
+plate labels belong to the planned Photomask route.
+
+Result (2026-12-07), against mask 1 and mask 2 (same wafer layout):
+
+- Counts are identical to the Ruby log: **1129 bridges, 186 spokes
+  (1625–2730 µm), 0 skipped**.
+- **Layer 2 (frame, windows): match.** All XOR pieces are narrower than 20 nm.
+- **Layer 1 (field with bridges and spokes): match except 26 slivers**
+  (2.15 µm² in total) next to the alignment windows. All are narrower than
+  2 µm. They are the red slivers that the Ruby script removes with its
+  anti-sliver step (`sized(-1).sized(1)`), which we do not reproduce yet. The
+  design checks will flag slivers below the minimum feature size.

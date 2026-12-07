@@ -44,7 +44,9 @@ describe.each(['2in', '4in', '6in'])('wafer layers (%s)', (size) => {
     const d = profile.waferField.framePad;
     return [Math.min(...pts.map((p) => p[0])) - d, Math.min(...pts.map((p) => p[1])) - d, Math.max(...pts.map((p) => p[0])) + d, Math.max(...pts.map((p) => p[1])) + d];
   })();
-  const exp1 = (x: number, y: number) => inField(x, y) && !near(x, y, discs, sites) && !inWinReg(x, y);
+  const struts = r.struts!.struts.map((t) => t.pts);
+  const inStrut = (x: number, y: number) => struts.some((p) => pointInPolygon(x, y, p));
+  const exp1 = (x: number, y: number) => inField(x, y) && !near(x, y, discs, sites) && !inWinReg(x, y) && !inStrut(x, y);
   const exp2 = (x: number, y: number) => x > hb[0] && x < hb[2] && y > hb[1] && y < hb[3] && !inField(x, y) && !inWindow(x, y);
   const boxed = (polys: Pt[][]) =>
     polys.map((p) => {
@@ -57,7 +59,7 @@ describe.each(['2in', '4in', '6in'])('wafer layers (%s)', (size) => {
   const hits = (polys: ReturnType<typeof boxed>, x: number, y: number) =>
     polys.filter(({ p, b }) => x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3] && pointInPolygon(x, y, p)).length;
 
-  it('layer 1 = field - hole fields - mark windows; layer 2 = frame - field - windows (sampled, disjoint pieces)', () => {
+  it('layer 1 = field - hole fields - bridges - spokes - mark windows; layer 2 = frame - field - windows (sampled, disjoint)', () => {
     let seed = 21;
     const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31);
     const pts: Pt[] = [];
@@ -74,6 +76,11 @@ describe.each(['2in', '4in', '6in'])('wafer layers (%s)', (size) => {
       const v = L[Math.floor(rnd() * L.length)];
       pts.push([v[0] + (rnd() - 0.5) * 400, v[1] + (rnd() - 0.5) * 400]);
     }
+    for (const p of struts.slice(0, 300)) {
+      const cx = p.reduce((a, q) => a + q[0], 0) / 4;
+      const cy = p.reduce((a, q) => a + q[1], 0) / 4;
+      pts.push([cx + (rnd() - 0.5) * 900, cy + (rnd() - 0.5) * 900]);
+    }
     for (const m of w.marks) for (let k = 0; k < 150; k++) pts.push([m.window[0] - 200 + rnd() * 3400, m.window[1] - 200 + rnd() * 3400]);
     let compared = 0;
     for (const [x, y] of pts) {
@@ -86,7 +93,7 @@ describe.each(['2in', '4in', '6in'])('wafer layers (%s)', (size) => {
       expect(hits(b2, x, y), `layer 2 at (${x}, ${y})`).toBe(exp2(x, y) ? 1 : 0);
     }
     expect(compared).toBeGreaterThan(2000);
-  });
+  }, 60_000);
 
   it('interior grids share one field cell (hierarchy)', () => {
     const top = r.library.cells.find((c) => c.name === CELL.wafer)!;
@@ -94,5 +101,34 @@ describe.each(['2in', '4in', '6in'])('wafer layers (%s)', (size) => {
     expect(shared.length).toBeGreaterThan(w.sites.length / 2);
     const flat = r.library.cells.find((c) => c.name === 'FIELD')!;
     expect(flat.boundaries.length).toBeLessThan(2000);
+  });
+});
+
+describe('bridges and spokes (4", Ruby log: 1129 bridges, 186 spokes 1625 - 2730 um, 0 skipped)', () => {
+  const r = buildDesign(defaultSpec(), profile);
+  const s = r.struts!;
+  it('reproduces the Ruby counts and spoke lengths', () => {
+    expect(s.bridges).toBe(1129);
+    expect(s.spokes).toBe(186);
+    expect(s.skipped).toBe(0);
+    expect(s.strayWarnings).toBe(0);
+    const L = s.struts.filter((x) => x.kind === 'spoke').map((x) => x.length!);
+    expect(Math.round(Math.min(...L))).toBe(1625);
+    expect(Math.round(Math.max(...L))).toBe(2730);
+  });
+
+  it('bridges join diagonal neighbours only and every grid is held', () => {
+    const held = new Set<number>();
+    for (const t of s.struts) {
+      t.sites.forEach((k) => held.add(k));
+      if (t.kind !== 'bridge') continue;
+      const [a, b] = t.sites.map((k) => r.wafer.sites[k]);
+      expect(Math.abs(a.j - b.j)).toBe(1); // never two grids in the same row
+      const w = Math.hypot(t.pts[0][0] - t.pts[3][0], t.pts[0][1] - t.pts[3][1]);
+      // Ruby divides the neighbour vector by P although the diagonal distance is
+      // not exactly P (RC_HALF is snapped), so the width is 285 µm within 0.1 nm.
+      expect(Math.abs(w - profile.waferField.bridgeWidth)).toBeLessThan(1e-3);
+    }
+    expect(held.size).toBe(r.wafer.sites.length);
   });
 });
