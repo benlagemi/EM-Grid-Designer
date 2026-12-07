@@ -48,6 +48,20 @@ Author: Ben Lagemi (master's thesis work on fabricated EM grids).
    not 25400. Catalog presets: 75 → 333, 100 → 250, 150 → 167, 200 → 125,
    400 → 63 µm (table in `src/content/mesh-presets.ts`). Custom pitch and the
    hexagonal "equivalent mesh" (25000 / centre spacing) use the same convention.
+10. **Wafer field (bridges, spokes, moat) without Clipper2:** layer 1 between the
+    grids is "red" (removed). Each grid connects to its 4 diagonal neighbours by
+    white bridges (no layer), width from the Ruby scripts; edge grids get spokes
+    to the surrounding material. Built with our own strip (slab) decomposition.
+11. **Wafer sectors:** 1, 2 or 3 designs per wafer. Design ID dots in the rim
+    only when the wafer has more than one design; none for a single design.
+12. **No text on grids for now** (no logo).
+
+## Planned features (not built yet, do not drop)
+- **Fabrication target choice: "Maskless (MLA)" or "Photomask".** MLA stays the
+  default and is the first route we validate. Photomask adds the outer frame
+  ring, plate labels and mask-shop options (polarity, mirroring, plate size).
+- Orientation arrow on the wafer (as in the Ruby scripts), later.
+
 - KLayout is at `C:\Klayout\klayout_app.exe` (batch: `-b -r script.rb -rd name=value`).
 5. **Alignment marks are the first item after the first version.**
 
