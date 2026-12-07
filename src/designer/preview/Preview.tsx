@@ -47,6 +47,8 @@ export function Preview({ scene, holePitch }: Props) {
     const canvas = canvasRef.current!;
     const ro = new ResizeObserver(() => {
       const r = wrap.getBoundingClientRect();
+      // Hidden (another page is shown): keep the old size and view.
+      if (r.width === 0 || r.height === 0) return;
       const dpr = window.devicePixelRatio || 1;
       sizeRef.current = { w: r.width, h: r.height };
       canvas.width = Math.round(r.width * dpr);
