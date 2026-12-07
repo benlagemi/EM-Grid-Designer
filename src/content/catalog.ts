@@ -18,13 +18,13 @@ export const GRID_TYPES: CatalogEntry[] = [
     id: 'square',
     name: 'Square mesh',
     available: true,
-    summary: 'Classic square windows, 100–400 mesh.',
+    summary: 'Classic square windows, 75–400 mesh.',
     info: [
       // REVIEW
       'The standard support for single-particle cryo-EM. Square windows give straightforward navigation and atlas imaging.',
       // REVIEW
-      '"Mesh" counts bars per inch: 200 mesh = 25.4 mm / 125 µm pitch. Finer mesh (more bars) supports the film better but leaves less open area.',
-      'Set the pitch and the bar width; the window is pitch − bar.',
+      'Catalog mesh numbers follow mesh = 25000 / pitch (µm): 200 mesh = 125 µm pitch. Finer mesh (more bars) supports the film better but leaves less open area.',
+      'Pick a catalog mesh size or a custom pitch, and the bar width; the window is pitch − bar.',
     ],
   },
   {
@@ -35,7 +35,7 @@ export const GRID_TYPES: CatalogEntry[] = [
     info: [
       // REVIEW
       'A honeycomb distributes stress evenly and gives a higher open-area fraction than a square mesh with the same bar width.',
-      'Set the window size across flats and the bar width; the honeycomb pitch is window + bar.',
+      'Pick an equivalent mesh size (25000 / centre spacing) or a custom centre spacing, and the bar width; the hexagon is spacing − bar across flats.',
     ],
   },
   {

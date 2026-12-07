@@ -44,6 +44,10 @@ Author: Ben Lagemi (master's thesis work on fabricated EM grids).
    catalog: square mesh (75–400), hexagonal, radial, parallel bars, Type D, hole
    grids, slot grids, folding grids. No invented types. Types not built yet are
    shown as "coming soon".
+9. **Mesh number convention:** commercial catalogs use mesh = 25000 / pitch (µm),
+   not 25400. Catalog presets: 75 → 333, 100 → 250, 150 → 167, 200 → 125,
+   400 → 63 µm (table in `src/content/mesh-presets.ts`). Custom pitch and the
+   hexagonal "equivalent mesh" (25000 / centre spacing) use the same convention.
 - KLayout is at `C:\Klayout\klayout_app.exe` (batch: `-b -r script.rb -rd name=value`).
 5. **Alignment marks are the first item after the first version.**
 

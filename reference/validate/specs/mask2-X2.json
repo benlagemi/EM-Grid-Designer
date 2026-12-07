@@ -4,7 +4,7 @@
   "grid": {
     "diameter": 3009,
     "rimWidth": 215,
-    "mesh": { "type": "hex", "window": 70.71067811865476, "bar": 9 },
+    "mesh": { "type": "hex", "pitch": 79.71067811865476, "bar": 9 },
     "orientationMark": { "enabled": false }
   },
   "film": { "type": "round", "diameter": 2, "spacing": 2, "lattice": "triangular" },

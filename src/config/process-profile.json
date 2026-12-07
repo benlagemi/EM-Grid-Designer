@@ -193,7 +193,7 @@
     "gridDiameter": { "min": 2000, "max": 3100 },
     "rimWidth": { "min": 50, "max": 600 },
     "squarePitch": { "min": 20, "max": 1000 },
-    "hexWindow": { "min": 10, "max": 1000 },
+    "hexPitch": { "min": 20, "max": 1000 },
     "meshBar": { "min": 5, "max": 200 },
     "holeDiameter": { "min": 0.5, "max": 50 },
     "holeSpacing": { "min": 0.5, "max": 50 },

@@ -83,9 +83,9 @@ export function meshLattice(mesh: Mesh, reach: number): MeshLattice {
     };
   }
   // Flat-topped hexagonal windows on a honeycomb: columns pitch_w apart, odd
-  // columns shifted up by half a pitch (Ruby: pitch_h = window + bar,
+  // columns shifted up by half a pitch (Ruby: pitch_h = window + bar = our pitch,
   // pitch_w = pitch_h·√3/2, cy = j·pitch_h + (odd i ? pitch_h/2 : 0)).
-  const ph = mesh.window + mesh.bar;
+  const ph = mesh.pitch;
   const pw = (ph * SQRT3) / 2;
   const phs = 2 * snapUm(ph / 2); // even number of nm, so half a pitch is exact too
   const pws = snapUm(pw);
@@ -94,7 +94,7 @@ export function meshLattice(mesh: Mesh, reach: number): MeshLattice {
   for (let k = 0; k < 6; k++) cellPoly.push([R * Math.cos((k * Math.PI) / 3), R * Math.sin((k * Math.PI) / 3)]);
   return {
     pitch: ph,
-    s: mesh.window / ph,
+    s: (ph - mesh.bar) / ph,
     cellPoly,
     circumR: R,
     idealCenter: (i, j) => [i * pw, j * ph + (isOdd(i) ? ph / 2 : 0)],
@@ -175,7 +175,7 @@ export interface MeshOptions {
 
 export function buildMesh(mesh: Mesh, opt: MeshOptions): MeshBuild {
   const { meshRadius: IN_R, clipRadius, prefix } = opt;
-  const lat = meshLattice(mesh, IN_R + 2 * (mesh.type === 'square' ? mesh.pitch : mesh.window + mesh.bar));
+  const lat = meshLattice(mesh, IN_R + 2 * mesh.pitch);
   const R = lat.circumR;
   const windowPoly = scale(lat.cellPoly, lat.s);
   const clipPoly = circle(0, 0, clipRadius, CLIP_VERTICES);

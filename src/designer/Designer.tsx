@@ -9,15 +9,17 @@ import { Catalog } from './Catalog.tsx';
 import { Preview } from './preview/Preview.tsx';
 import { buildScene } from './preview/scene.ts';
 import { downloadBytes, fileSlug } from './download.ts';
+import { MeshSizeField } from './MeshSizeField.tsx';
 
-// REVIEW: default hexagonal mesh (50 µm window = the "standard" hexagon in the mask 2 script, 9 µm bar).
-const DEFAULT_HEX: HexMesh = { type: 'hex', window: 50, bar: 9 };
+// REVIEW: default hexagonal mesh = the "standard" hexagon of the mask 2 script
+// (50 µm across flats + 9 µm bar = 59 µm centre spacing, ≈ 424 equivalent mesh).
+const DEFAULT_HEX: HexMesh = { type: 'hex', pitch: 59, bar: 9 };
 
 export function Designer() {
   const [spec, setSpec] = useState<DesignSpec>(defaultSpec);
   // Remember the parameters of each mesh type while the user switches between them.
   const meshMemory = useRef<{ square: SquareMesh; hex: HexMesh }>({
-    square: spec.grid.mesh.type === 'square' ? spec.grid.mesh : { type: 'square', pitch: 125, bar: 35 },
+    square: spec.grid.mesh.type === 'square' ? spec.grid.mesh : { type: 'square', pitch: 125, bar: 40 },
     hex: DEFAULT_HEX,
   });
 
@@ -87,44 +89,22 @@ export function Designer() {
               onChange={(v) => update((s) => (s.grid.rimWidth = v))}
               error={issueAt('grid.rimWidth')}
             />
-            {g.mesh.type === 'square' ? (
-              <>
-                <NumberField
-                  label="Pitch"
-                  value={g.mesh.pitch}
-                  range={L.squarePitch}
-                  onChange={(v) => update((s) => ((s.grid.mesh as SquareMesh).pitch = v))}
-                  hint={`≈ ${Math.round(25400 / g.mesh.pitch)} mesh (bars per inch)`}
-                  error={issueAt('grid.mesh.pitch')}
-                />
-                <NumberField
-                  label="Bar width"
-                  value={g.mesh.bar}
-                  range={L.meshBar}
-                  onChange={(v) => update((s) => (s.grid.mesh.bar = v))}
-                  hint={`Window ${+(g.mesh.pitch - g.mesh.bar).toFixed(3)} µm`}
-                  error={issueAt('grid.mesh.bar')}
-                />
-              </>
-            ) : (
-              <>
-                <NumberField
-                  label="Window (across flats)"
-                  value={g.mesh.window}
-                  range={L.hexWindow}
-                  onChange={(v) => update((s) => ((s.grid.mesh as HexMesh).window = v))}
-                  error={issueAt('grid.mesh.window')}
-                />
-                <NumberField
-                  label="Bar width"
-                  value={g.mesh.bar}
-                  range={L.meshBar}
-                  onChange={(v) => update((s) => (s.grid.mesh.bar = v))}
-                  hint={`Honeycomb pitch ${+(g.mesh.window + g.mesh.bar).toFixed(3)} µm`}
-                  error={issueAt('grid.mesh.bar')}
-                />
-              </>
-            )}
+          </div>
+          <div className="fields fields-mesh">
+            <MeshSizeField
+              key={g.mesh.type}
+              mesh={g.mesh}
+              pitchRange={g.mesh.type === 'square' ? L.squarePitch : L.hexPitch}
+              pitchError={issueAt('grid.mesh.pitch')}
+              onChange={(m) => update((s) => (s.grid.mesh = m))}
+            />
+            <NumberField
+              label="Bar width"
+              value={g.mesh.bar}
+              range={L.meshBar}
+              onChange={(v) => update((s) => (s.grid.mesh.bar = v))}
+              error={issueAt('grid.mesh.bar')}
+            />
           </div>
           <p className="note">Every grid gets an asymmetric orientation mark: two notches of different width in the rim.</p>
         </div>

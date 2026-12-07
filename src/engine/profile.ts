@@ -106,7 +106,7 @@ export interface ProcessProfile {
     gridDiameter: Range;
     rimWidth: Range;
     squarePitch: Range;
-    hexWindow: Range;
+    hexPitch: Range;
     meshBar: Range;
     holeDiameter: Range;
     holeSpacing: Range;

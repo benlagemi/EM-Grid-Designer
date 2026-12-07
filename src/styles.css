@@ -455,3 +455,14 @@ select {
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+.fields-mesh {
+  margin-top: 12px;
+  align-items: start;
+}
+
+.mesh-size {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}

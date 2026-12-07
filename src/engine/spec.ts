@@ -2,6 +2,9 @@
 // loadable. All lengths in micrometres.
 import type { ProcessProfile } from './profile.ts';
 
+// Mesh number convention (commercial catalogs): mesh = 25000 / pitch in µm,
+// so 200 mesh = 125 µm. See MESH_CONVENTION_UM.
+
 export interface SquareMesh {
   type: 'square';
   /** Centre-to-centre distance of the windows. 200 mesh = 125 µm. */
@@ -12,10 +15,23 @@ export interface SquareMesh {
 
 export interface HexMesh {
   type: 'hex';
-  /** Window size across flats (flat-topped hexagons). */
-  window: number;
-  /** Bar width; the honeycomb pitch is window + bar. */
+  /** Centre-to-centre distance of neighbouring hexagons (flat-topped). */
+  pitch: number;
+  /** Bar width; the hexagon is pitch - bar across flats. */
   bar: number;
+}
+
+/** Catalog convention: mesh number = MESH_CONVENTION_UM / pitch (µm). */
+export const MESH_CONVENTION_UM = 25000;
+
+/** Window size: square side, or hexagon across flats. */
+export function meshWindow(mesh: Mesh): number {
+  return mesh.pitch - mesh.bar;
+}
+
+/** Open fraction of the infinite lattice: (window / pitch)^2 for both lattices. */
+export function latticeOpenFraction(mesh: Mesh): number {
+  return (meshWindow(mesh) / mesh.pitch) ** 2;
 }
 
 export type Mesh = SquareMesh | HexMesh;
@@ -72,7 +88,7 @@ export function defaultSpec(): DesignSpec {
     grid: {
       diameter: 3009,
       rimWidth: 215,
-      mesh: { type: 'square', pitch: 125, bar: 35 },
+      mesh: { type: 'square', pitch: 125, bar: 40 }, // catalog 200 mesh
       orientationMark: { enabled: true },
     },
     film: {
@@ -115,13 +131,10 @@ export function validateSpec(spec: DesignSpec, profile: ProcessProfile): SpecIss
   if (!profile.supportedGridTypes.includes(g.mesh.type)) {
     issues.push({ path: 'grid.mesh.type', message: `mesh type "${g.mesh.type}" is not supported by this process` });
   }
-  if (g.mesh.type === 'square') {
-    checkRange(issues, 'grid.mesh.pitch', g.mesh.pitch, L.squarePitch);
+  if (g.mesh.type === 'square' || g.mesh.type === 'hex') {
+    checkRange(issues, 'grid.mesh.pitch', g.mesh.pitch, g.mesh.type === 'square' ? L.squarePitch : L.hexPitch);
     checkRange(issues, 'grid.mesh.bar', g.mesh.bar, L.meshBar);
     if (g.mesh.bar >= g.mesh.pitch) issues.push({ path: 'grid.mesh.bar', message: 'bar must be narrower than the pitch' });
-  } else if (g.mesh.type === 'hex') {
-    checkRange(issues, 'grid.mesh.window', g.mesh.window, L.hexWindow);
-    checkRange(issues, 'grid.mesh.bar', g.mesh.bar, L.meshBar);
   }
 
   const f = spec.film;

@@ -20,7 +20,7 @@ function spec(mesh: Mesh, rimWidth: number, mark = false): DesignSpec {
 
 // Ruby reference designs: mask 1 "D3" (200 mesh) and mask 2 "X2" (2 x area hexagon).
 const D3 = spec({ type: 'square', pitch: 125, bar: 35 }, 260);
-const X2 = spec({ type: 'hex', window: 50 * Math.SQRT2, bar: 9 }, 215);
+const X2 = spec({ type: 'hex', pitch: 50 * Math.SQRT2 + 9, bar: 9 }, 215);
 
 /** Material polygons of one grid with a bounding-box index for point queries. */
 function materialOf(s: DesignSpec) {
