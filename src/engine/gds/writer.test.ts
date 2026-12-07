@@ -8,7 +8,7 @@ import { defaultSpec } from '../spec.ts';
 import type { ProcessProfile } from '../profile.ts';
 import profileJson from '../../config/process-profile.json';
 
-const profile = profileJson as ProcessProfile;
+const profile = profileJson as unknown as ProcessProfile;
 const date = new Date(Date.UTC(2026, 0, 2, 3, 4, 5));
 
 const small: Library = {
@@ -104,8 +104,10 @@ describe('GDS of a full design keeps the hierarchy', () => {
 
   it('places one grid cell per wafer site', () => {
     const wafer = byName.get(CELL.wafer)!;
-    expect(wafer.srefs).toHaveLength(result.wafer.sites.length);
-    expect(wafer.srefs.every((r) => r.sname === CELL.grid)).toBe(true);
+    expect(wafer.srefs.filter((r) => r.sname === CELL.grid)).toHaveLength(result.wafer.sites.length);
+    const marks = wafer.srefs.filter((r) => r.sname.startsWith(CELL.alignPrefix));
+    expect(marks).toHaveLength(result.wafer.marks.length);
+    expect(marks.length + result.wafer.sites.length).toBe(wafer.srefs.length);
     expect(wafer.boundaries).toHaveLength(0);
   });
 

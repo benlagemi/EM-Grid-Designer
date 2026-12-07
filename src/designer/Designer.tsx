@@ -221,6 +221,13 @@ export function Designer() {
             <dl className="stats">
               <dt>Grids on wafer</dt>
               <dd>{stats.gridCount}</dd>
+              <dt>Alignment marks</dt>
+              <dd>
+                {built!.wafer.marks.length} windows
+                {built!.wafer.removedForMarks > 0
+                  ? ` · ${built!.wafer.removedForMarks} grids removed to make room`
+                  : ' · no grids removed'}
+              </dd>
               <dt>Windows per grid</dt>
               <dd>{stats.windowsPerGrid.toLocaleString()}</dd>
               <dt>Open area</dt>

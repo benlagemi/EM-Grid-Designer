@@ -13,6 +13,8 @@ import type { ProcessProfile } from './profile.ts';
 import type { Pt } from './types.ts';
 import { SQRT3, pointInPolygon } from './geometry/polygon.ts';
 import { snapUm } from './units.ts';
+import type { PlacedMark } from './marks.ts';
+import { gridTouchesWindow, placeMarkInside, placeMarkWalkIn } from './marks.ts';
 
 export interface Site {
   /** G001, G002, ... numbered top row first, left to right. */
@@ -33,6 +35,11 @@ export interface WaferLayout {
   /** Row spacing of the lattice. */
   rowPitch: number;
   sites: Site[];
+  /** Radius of one grid's footprint (gold disc or hole field). */
+  gridFootprintR: number;
+  marks: PlacedMark[];
+  /** Grids left out because they touched an alignment window. */
+  removedForMarks: number;
 }
 
 export function waferLayout(spec: DesignSpec, profile: ProcessProfile): WaferLayout {
@@ -52,7 +59,7 @@ export function waferLayout(spec: DesignSpec, profile: ProcessProfile): WaferLay
     : (x: number, y: number) => Math.hypot(x, y) + footR <= usableRadius;
   const reach = outline ? Math.max(...outline.map(([x, y]) => Math.hypot(x, y))) : usableRadius;
 
-  const sites: Site[] = [];
+  let sites: Site[] = [];
   const nJ = Math.ceil(reach / PY) + 1;
   const nI = Math.ceil(reach / P) + 1;
   for (let j = -nJ; j <= nJ; j++) {
@@ -62,6 +69,21 @@ export function waferLayout(spec: DesignSpec, profile: ProcessProfile): WaferLay
       if (accept(x, y)) sites.push({ id: '', i, j, x, y });
     }
   }
+
+  // Alignment mark windows.
+  const mp = profile.alignmentMarks;
+  let marks: PlacedMark[];
+  let removedForMarks = 0;
+  if (size.markPlacement === 'walk-in') {
+    const centres = sites.map((s) => [s.x, s.y] as const);
+    marks = size.markSites.map((site) => placeMarkWalkIn(mp, site, centres, footR));
+  } else {
+    marks = size.markSites.map((site) => placeMarkInside(mp, site, usableRadius));
+    const before = sites.length;
+    sites = sites.filter((s) => !marks.some((m) => gridTouchesWindow(s.x, s.y, footR, mp.gridGap, m.window)));
+    removedForMarks = before - sites.length;
+  }
+
   // Ruby: sort_by [-y.round(3), x]
   sites.sort((a, b) => Math.round(b.y * 1000) - Math.round(a.y * 1000) || a.x - b.x);
   sites.forEach((s, k) => (s.id = `G${String(k + 1).padStart(3, '0')}`));
@@ -72,5 +94,8 @@ export function waferLayout(spec: DesignSpec, profile: ProcessProfile): WaferLay
     placementRule: outline ? 'centre-in-outline' : 'footprint-in-radius',
     rowPitch: PY,
     sites,
+    gridFootprintR: footR,
+    marks,
+    removedForMarks,
   };
 }

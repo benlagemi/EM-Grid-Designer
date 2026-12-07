@@ -20,6 +20,66 @@ export interface WaferSize {
   usableOutline?: [number, number][];
   /** Where the outline comes from. */
   outlineSource?: string;
+  /** Alignment mark windows on this wafer size. */
+  markSites: MarkSite[];
+  /**
+   * 'walk-in': Ruby place_mark - start far outside and move in until a mark
+   * feature would come within (grid footprint + featureGap) of a grid; grids
+   * are never removed and the window is cut around them.
+   * 'inside-usable': window as far out as possible inside the usable circle;
+   * every grid whose footprint + gridGap touches the window is removed.
+   */
+  markPlacement: 'walk-in' | 'inside-usable';
+}
+
+export interface MarkSite {
+  name: string;
+  /** Direction from (0, yCenter), degrees counter-clockwise from +x. */
+  angleDeg: number;
+  /** Mirror the mark in x (Ruby sx = -1), so the fine marks face the centre. */
+  mirror: boolean;
+}
+
+/** Alignment mark geometry, µm (Ruby MARK and FINE_MARK). */
+export interface AlignmentMarkProfile {
+  /** Side of the square mark window. */
+  window: number;
+  /** The window is cut this far around each grid footprint. */
+  gridGap: number;
+  /** No mark feature comes closer than this to a grid footprint ('walk-in'). */
+  featureGap: number;
+  /** 'walk-in' search start (distance from the centre) and steps. */
+  searchFrom: number;
+  searchSteps: number[];
+  /** y of the ray origin for the mark sites. */
+  yCenter: number;
+  coarse: {
+    bigLen: number;
+    bigW: number;
+    bigGap: number;
+    bigY: number;
+    smallLen: number;
+    smallW: number;
+    smallGap: number;
+    smallY: number;
+    plusLen: number;
+    plusW: number;
+  };
+  fine: {
+    enabled: boolean;
+    box: number;
+    boxGap: number;
+    frameW: number;
+    boxAt: [number, number];
+    barW: number;
+    barLen: number;
+    zeroLen: number;
+    pitchWafer: number;
+    pitchMask: number;
+    vernN: number;
+    vxAt: [number, number];
+    vyAt: [number, number];
+  };
 }
 
 export interface ProcessProfile {
@@ -38,6 +98,7 @@ export interface ProcessProfile {
    * they still reach the rim when layer 1 and layer 2 are misaligned.
    */
   holeFieldMargin: number;
+  alignmentMarks: AlignmentMarkProfile;
   waferSizes: WaferSize[];
   supportedGridTypes: string[];
   supportedFilmTypes: string[];

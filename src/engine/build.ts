@@ -14,6 +14,7 @@ import { ORIENTATION_MARK, rimPieces } from './geometry/rim.ts';
 import { holePolygon, placeFilm } from './geometry/film.ts';
 import type { WaferLayout } from './wafer.ts';
 import { waferLayout } from './wafer.ts';
+import { markGeometry } from './marks.ts';
 
 export const CELL = {
   wafer: 'WAFER',
@@ -21,6 +22,7 @@ export const CELL = {
   film: 'FILM',
   hole: 'HOLE',
   meshPrefix: 'MESH_',
+  alignPrefix: 'ALIGN_',
 } as const;
 
 export interface GridGeometry {
@@ -106,6 +108,21 @@ export function buildDesign(spec: DesignSpec, profile: ProcessProfile, opt: Buil
   if (!opt.gridOnly) {
     const top = emptyCell(CELL.wafer);
     for (const s of wafer.sites) top.refs.push({ cell: CELL.grid, at: [s.x, s.y] });
+    // Alignment marks: one cell per window, in wafer coordinates (each window
+    // is cut differently around its neighbouring grids).
+    const centres = wafer.sites.map((s) => [s.x, s.y] as const);
+    wafer.marks.forEach((m, k) => {
+      const g = markGeometry(profile.alignmentMarks, m, centres, wafer.gridFootprintR);
+      const name = `${CELL.alignPrefix}${k + 1}`;
+      cells.push({
+        ...emptyCell(name),
+        boundaries: [
+          ...g.layer1.map((pts) => ({ layer: 'holes' as const, pts })),
+          ...g.layer2.map((pts) => ({ layer: 'mesh' as const, pts })),
+        ],
+      });
+      top.refs.push({ cell: name, at: [0, 0] });
+    });
     cells.push(top);
   }
 

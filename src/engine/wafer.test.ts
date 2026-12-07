@@ -6,7 +6,7 @@ import { countInstances } from './library.ts';
 import type { ProcessProfile } from './profile.ts';
 import profileJson from '../config/process-profile.json';
 
-const profile = profileJson as ProcessProfile;
+const profile = profileJson as unknown as ProcessProfile;
 
 describe('wafer layout', () => {
   it.each(['2in', '6in'])('%s (no outline): every grid footprint lies inside the usable radius', (size) => {

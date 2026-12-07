@@ -8,7 +8,7 @@ import profileJson from '../../config/process-profile.json';
 import { circle, maxRadius, pointInPolygon, translate } from './polygon.ts';
 import { DISC_VERTICES, ORIENTATION_MARK } from './rim.ts';
 
-const profile = profileJson as ProcessProfile;
+const profile = profileJson as unknown as ProcessProfile;
 
 function spec(mesh: Mesh, rimWidth: number, mark = false): DesignSpec {
   const s = defaultSpec();

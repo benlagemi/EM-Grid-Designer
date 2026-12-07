@@ -8,16 +8,66 @@
   "edgeExclusion": 5000,
   "holeFieldMargin": 20.5,
   "_holeFieldMarginNote": "Radial overshoot of the film holes beyond the gold disc (Ruby: hole_field_r 1525 - outer_r 1504.5).",
+  "alignmentMarks": {
+    "_note": "Copied from the Ruby mask scripts (MARK, FINE_MARK). Lengths in um.",
+    "window": 3000,
+    "gridGap": 100,
+    "featureGap": 400,
+    "searchFrom": 60000,
+    "searchSteps": [100, 5],
+    "yCenter": 0,
+    "coarse": {
+      "bigLen": 750,
+      "bigW": 200,
+      "bigGap": 50,
+      "bigY": -700,
+      "smallLen": 100,
+      "smallW": 40,
+      "smallGap": 60,
+      "smallY": 450,
+      "plusLen": 380,
+      "plusW": 40
+    },
+    "fine": {
+      "enabled": true,
+      "box": 40,
+      "boxGap": 2,
+      "frameW": 18,
+      "boxAt": [450, 250],
+      "barW": 4,
+      "barLen": 40,
+      "zeroLen": 60,
+      "pitchWafer": 10,
+      "pitchMask": 10.5,
+      "vernN": 10,
+      "vxAt": [450, -150],
+      "vyAt": [700, 0]
+    }
+  },
   "waferSizes": [
     {
       "id": "2in",
       "label": "2 inch (50.8 mm)",
-      "diameter": 50800
+      "diameter": 50800,
+      "markPlacement": "inside-usable",
+      "markSites": [
+        { "name": "right", "angleDeg": 0, "mirror": false },
+        { "name": "left", "angleDeg": 180, "mirror": true }
+      ]
     },
     {
       "id": "4in",
       "label": "4 inch (100 mm)",
       "diameter": 101600,
+      "markPlacement": "walk-in",
+      "markSites": [
+        { "name": "right", "angleDeg": 0, "mirror": false },
+        { "name": "left", "angleDeg": 180, "mirror": true },
+        { "name": "upper right", "angleDeg": 45, "mirror": true },
+        { "name": "upper left", "angleDeg": 135, "mirror": false },
+        { "name": "lower left", "angleDeg": 225, "mirror": false },
+        { "name": "lower right", "angleDeg": 315, "mirror": true }
+      ],
       "outlineSource": "WAFER_PTS of the KLayout Ruby mask 1 / mask 2 scripts (reference/klayout)",
       "usableOutline": [
         [-6253.875, 45780.875],
@@ -119,7 +169,17 @@
     {
       "id": "6in",
       "label": "6 inch (150 mm)",
-      "diameter": 152400 }
+      "diameter": 152400,
+      "markPlacement": "inside-usable",
+      "markSites": [
+        { "name": "right", "angleDeg": 0, "mirror": false },
+        { "name": "left", "angleDeg": 180, "mirror": true },
+        { "name": "upper right", "angleDeg": 45, "mirror": true },
+        { "name": "upper left", "angleDeg": 135, "mirror": false },
+        { "name": "lower left", "angleDeg": 225, "mirror": false },
+        { "name": "lower right", "angleDeg": 315, "mirror": true }
+      ]
+    }
   ],
   "supportedGridTypes": [
     "square",

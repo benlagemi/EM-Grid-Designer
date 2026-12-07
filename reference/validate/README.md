@@ -52,3 +52,20 @@ C:/Klayout/klayout_app.exe -b -r reference/validate/compare_grid.rb -rd ours=d3_
 To regenerate the Ruby references without overwriting the files in
 `C:/Users/benla/`, copy a script, change `OUTPUT_GDS` and set
 `SHOW_IN_VIEWER = false`, then run it with `klayout_app.exe -b -r`.
+
+## Alignment marks (4" wafer)
+
+```
+node scripts/export-gds.ts reference/validate/specs/mask2-X2.json x2_wafer.gds
+C:/Klayout/klayout_app.exe -b -r reference/validate/compare_marks.rb -rd ours=x2_wafer.gds -rd ref=C:/Users/benla/EM_Grid_Wafer_Mask2.gds
+```
+
+The script finds our six `ALIGN_*` windows and builds the region to compare
+on its own: the window squares minus a keep-out around every grid of our wafer
+(256-gon, radius 1525 µm, grown by 100 µm, as in the Ruby script). Both wafers
+are clipped to that region, and layers 1 and 2 are XORed.
+
+Result (2026-12-07), against both mask 1 and mask 2: **match**. All 87 + 95
+raw XOR pieces vanish at a 1 nm filter. They are 1 nm rounding steps along the
+curved cut-outs around the grids. Mark positions match the Ruby log
+(±43925, 0), (±32566, 32566), (±32021, −32021).

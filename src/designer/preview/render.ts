@@ -153,6 +153,23 @@ export function render(
     if (visible.length > MAX_MESH_GRIDS && gridPx >= MESH_MIN_PX) note = 'Zoom in to see the mesh.';
   }
 
+  // Alignment marks: layer-2 window pieces, then layer-1 features on top.
+  const onScreen = scene.marks.windows.some(([a, b, c2, d]) => c2 >= x0 && a <= x1 && d >= y0 && b <= y1);
+  if (onScreen) {
+    if (layers.mesh) {
+      ctx.fillStyle = c.mesh;
+      ctx.fill(scene.marks.layer2);
+    }
+    if (layers.holes) {
+      ctx.fillStyle = c.holes;
+      ctx.fill(scene.marks.layer1);
+    }
+    // Window outline, so the marks are easy to find in the wafer view.
+    ctx.lineWidth = 1.5 * px;
+    ctx.strokeStyle = c.gridOutline;
+    for (const [a, b, c2, d] of scene.marks.windows) ctx.strokeRect(a, b, c2 - a, d - b);
+  }
+
   let holesDrawn = 0;
   if (layers.holes && scene.film && level === 'close-up') {
     const f = scene.film;
