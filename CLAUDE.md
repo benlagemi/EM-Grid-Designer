@@ -40,6 +40,10 @@ Author: Ben Lagemi (master's thesis work on fabricated EM grids).
    `usableOutline` in the process profile) with the Ruby rule "grid centre inside
    the outline" → 596 grids, identical to the real masks. Wafer sizes without an
    outline use footprint inside (radius − `edgeExclusion`).
+8. **Grid catalog rule:** only grid types that appear in the standard commercial
+   catalog: square mesh (75–400), hexagonal, radial, parallel bars, Type D, hole
+   grids, slot grids, folding grids. No invented types. Types not built yet are
+   shown as "coming soon".
 - KLayout is at `C:\Klayout\klayout_app.exe` (batch: `-b -r script.rb -rd name=value`).
 5. **Alignment marks are the first item after the first version.**
 

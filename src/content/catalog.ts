@@ -56,30 +56,36 @@ export const GRID_TYPES: CatalogEntry[] = [
     ],
   },
   {
-    id: 'single-hole',
-    name: 'Single hole',
+    id: 'type-d',
+    name: 'Type D',
     available: false,
-    summary: 'One large opening.',
+    summary: 'Catalog Type D grid.',
+    info: ['Coming soon.'],
+  },
+  {
+    id: 'hole',
+    name: 'Hole grid',
+    available: false,
+    summary: 'Round openings in a solid disc.',
     info: ['Coming soon.'],
   },
   {
     id: 'slot',
-    name: 'Slot',
+    name: 'Slot grid',
     available: false,
     summary: 'One long slot.',
     info: ['Coming soon.'],
   },
   {
-    id: 'finder',
-    name: 'Finder',
+    id: 'folding',
+    name: 'Folding grid',
     available: false,
-    summary: 'Labelled windows for relocating areas.',
-    info: [
-      // REVIEW
-      'Windows carry readable labels, so the same area can be found again, e.g. for correlative light and electron microscopy. Coming soon.',
-    ],
+    summary: 'Two halves that fold over the sample.',
+    info: ['Coming soon.'],
   },
 ];
+// Catalog rule (CLAUDE.md): only grid types from the standard commercial
+// catalog. Do not add invented types.
 
 export const FILM_TYPES: CatalogEntry[] = [
   {
