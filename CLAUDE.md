@@ -54,7 +54,8 @@ Author: Ben Lagemi (master's thesis work on fabricated EM grids).
     to the surrounding material. Built with our own strip (slab) decomposition.
 11. **Wafer sectors:** 1, 2 or 3 designs per wafer. Design ID dots in the rim
     only when the wafer has more than one design; none for a single design.
-12. **No text on grids for now** (no logo).
+12. **Grid text = the institution name only** (Hershey font, like the Ruby logo);
+    it replaces the earlier rim notches as the side indicator.
 
 ## Planned features (not built yet, do not drop)
 - **Fabrication target choice: "Maskless (MLA)" or "Photomask".** MLA stays the
@@ -77,7 +78,9 @@ Author: Ben Lagemi (master's thesis work on fabricated EM grids).
   - **Layer 2 — grid/mesh** (gold support structure: square mesh 75–400 defined as
     pitch/hole/bar in µm, hexagonal, radial, parallel bars, single hole, slot, finder).
 - Standard grid outer diameter: 3.05 mm, with a solid rim.
-- Every grid gets an asymmetric orientation mark.
+- Every grid gets a side indicator: the editable institution name (default
+  "TECHNION") in the top of the rim, drawn on layer 1 and cut out of layer 2;
+  it reads mirrored from the back. No rim notches (removed, Ben's masks have none).
 - Wafer: 2", 4", 6". Grids are tiled on the wafer; the wafer can be split into
   sectors holding different designs so labs can test variants in one run.
 - Alignment marks between the two layers must be large enough to find on the MLA.
