@@ -43,6 +43,7 @@ interface Colors {
   film: string;
   fieldL1: string;
   designs: string[];
+  outside: string;
 }
 
 function readColors(el: Element): Colors {
@@ -59,6 +60,7 @@ function readColors(el: Element): Colors {
     film: v('--layer-film'),
     fieldL1: v('--layer-field'),
     designs: [v('--design-a'), v('--design-b'), v('--design-c')],
+    outside: v('--outside-wafer'),
   };
 }
 
@@ -248,6 +250,20 @@ export function render(
   } else if (layers.holes && anyFilm && level === 'grid') {
     note = 'Zoom in further to see the film holes.';
   }
+
+  // Dim everything outside the wafer (the layer-2 frame is a rectangle that
+  // reaches past the wafer edge), then draw the wafer edge clearly on top.
+  ctx.beginPath();
+  ctx.rect(x0 - 10 * px, y0 - 10 * px, x1 - x0 + 20 * px, y1 - y0 + 20 * px);
+  ctx.moveTo(scene.waferR, 0);
+  ctx.arc(0, 0, scene.waferR, 0, 2 * Math.PI);
+  ctx.fillStyle = c.outside;
+  ctx.fill('evenodd');
+  ctx.beginPath();
+  ctx.arc(0, 0, scene.waferR, 0, 2 * Math.PI);
+  ctx.lineWidth = 2.5 * px;
+  ctx.strokeStyle = c.waferEdge;
+  ctx.stroke();
 
   drawScaleBar(ctx, dpr, s, height);
   return { level, holesDrawn, note };

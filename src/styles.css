@@ -13,7 +13,9 @@
   /* Preview: layer colours follow the KLayout scripts (layer 1 red, layer 2 teal). */
   --canvas-bg: #eef0f3;
   --wafer: #ffffff;
-  --wafer-edge: #8a939e;
+  --wafer-edge: #5b6470;
+  /* Veil over everything outside the wafer in the preview. */
+  --outside-wafer: rgba(238, 240, 243, 0.82);
   --usable: #9aa4b0;
   --grid-outline: #2f7f7c;
   --layer-mesh: #51a6a3;
@@ -45,7 +47,8 @@
     --warn-fg: #ffd77a;
     --canvas-bg: #0c0f12;
     --wafer: #1d232a;
-    --wafer-edge: #6b7580;
+    --wafer-edge: #9aa4b0;
+    --outside-wafer: rgba(12, 15, 18, 0.8);
     --usable: #5b6470;
     --grid-outline: #5fc1bd;
     --layer-mesh: #4fa8a4;
