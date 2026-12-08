@@ -86,7 +86,7 @@ describe('design ID dots', () => {
       }
       // the dots are on layer 1 of the grid cell
       const cell = r.library.cells.find((c) => c.name === d.cell)!;
-      expect(cell.boundaries.filter((b) => b.layer === 'holes')).toHaveLength(3 * (k + 1));
+      expect(cell.boundaries.filter((b) => b.layer === 'holes')).toHaveLength(3 * (k + 1) + d.grid.rimText.length);
     });
   });
 });

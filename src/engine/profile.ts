@@ -99,6 +99,8 @@ export interface ProcessProfile {
    */
   holeFieldMargin: number;
   alignmentMarks: AlignmentMarkProfile;
+  /** Institution name in each grid's rim: capital height incl. stroke, stroke width, clearance (µm). */
+  institutionText: { height: number; strokeWidth: number; clearance: number };
   /** Layer labels in the frame (Ruby LABEL): capital height, line gap, margin, stroke width (µm). */
   plateLabels: { height: number; lineGap: number; margin: number; strokeWidth: number };
   /** Design ID dots in the rim (Ruby GRID_ID), used when a wafer holds more than one design. */

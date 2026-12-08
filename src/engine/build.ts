@@ -13,7 +13,8 @@ import { filmFieldDiameter, labelTexts, validateSpec } from './spec.ts';
 import type { ProcessProfile } from './profile.ts';
 import { buildMesh } from './geometry/mesh.ts';
 import { buildBars } from './geometry/bars.ts';
-import { ORIENTATION_MARK, idDotPolygons, rimShapes } from './geometry/rim.ts';
+import { idDotPolygons, rimShapes } from './geometry/rim.ts';
+import { rimText } from './geometry/rimtext.ts';
 import { holePolygon, placeFilm } from './geometry/film.ts';
 import type { WaferLayout } from './wafer.ts';
 import { waferLayout } from './wafer.ts';
@@ -47,6 +48,8 @@ export interface GridGeometry {
   windowPolys: Pt[][];
   /** Design ID dots (layer-1 through-holes in the rim), grid coordinates. */
   idDots: Pt[][];
+  /** Institution name strokes (layer 1, cut out of the rim), grid coordinates. */
+  rimText: Pt[][];
 }
 
 export interface BuildStats {
@@ -140,19 +143,17 @@ function buildGrid(spec: DesignSpec, k: number, profile: ProcessProfile): { cell
   // REVIEW: design k gets k + 1 dots at each angle, only when the wafer has several designs.
   const idDots =
     spec.designs.length > 1 ? idDotPolygons(outerR, d.grid.rimWidth, { ...profile.designId, count: k + 1 }) : [];
-  const mark = d.grid.orientationMark.enabled;
-  const rim: Boundary[] = rimShapes(
-    {
-      outerR,
-      innerR: meshR,
-      notches: mark ? ORIENTATION_MARK.notches : [],
-      notchDepth: ORIENTATION_MARK.depthFraction * d.grid.rimWidth,
-    },
-    idDots,
-  ).map((pts) => ({ layer: 'mesh', pts }));
+  // Institution name at the top of the rim (validated to fit, clear of the dots).
+  const text = rimText(spec.institution, outerR, d.grid.rimWidth, idDots, profile.institutionText).polys;
+  const rim: Boundary[] = rimShapes({ outerR, innerR: meshR }, [...idDots, ...text]).map((pts) => ({ layer: 'mesh', pts }));
 
   const grid = emptyCell(`${CELL.grid}${sfx}`);
-  grid.boundaries.push(...rim, ...mesh.boundaries, ...idDots.map((pts) => ({ layer: 'holes' as const, pts })));
+  grid.boundaries.push(
+    ...rim,
+    ...mesh.boundaries,
+    ...idDots.map((pts) => ({ layer: 'holes' as const, pts })),
+    ...text.map((pts) => ({ layer: 'holes' as const, pts })),
+  );
   grid.refs.push(...mesh.refs);
   grid.arrays.push(...mesh.arrays);
 
@@ -183,6 +184,7 @@ function buildGrid(spec: DesignSpec, k: number, profile: ProcessProfile): { cell
         windowArea: mesh.windowArea,
         windowPolys: mesh.windowPolys,
         idDots,
+        rimText: text,
       },
       stats: {
         windowsPerGrid: mesh.windowPolys.length,

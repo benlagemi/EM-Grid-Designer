@@ -51,6 +51,12 @@
     "anglesDeg": [270, 30, 150],
     "vertices": 64
   },
+  "institutionText": {
+    "_note": "Institution name in the top of each grid's rim (Ruby logo, mask 2 logo_height 70 um): layer 1 + cut from layer 2. Clearance from rim edges and ID dots is a first proposal (REVIEW).",
+    "height": 70,
+    "strokeWidth": 10,
+    "clearance": 20
+  },
   "plateLabels": {
     "_note": "Layer labels in the bottom-left corner of the frame (Ruby LABEL): line 1 on layer 1, line 2 cut out of layer 2. Hershey Simplex font.",
     "height": 1000,

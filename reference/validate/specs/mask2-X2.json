@@ -8,9 +8,6 @@
       "type": "hex",
       "pitch": 79.71067811865476,
       "bar": 9
-    },
-    "orientationMark": {
-      "enabled": false
     }
   },
   "film": {
@@ -28,5 +25,6 @@
       "layer1Label": "Mask2 - Layer1 - Holes - Ben Lagemi",
       "layer2Label": "Mask2 - Layer2 - Mesh - Ben Lagemi"
     }
-  }
+  },
+  "institution": "TECHNION"
 }

@@ -7,7 +7,6 @@ export * from './build.ts';
 export * from './library.ts';
 export * from './wafer.ts';
 export { writeGds } from './gds/writer.ts';
-export { ORIENTATION_MARK } from './geometry/rim.ts';
 export { filmLattice, filmRows, holePolygon, holeXY } from './geometry/film.ts';
 export type { FilmLatticeInfo, FilmRow } from './geometry/film.ts';
 export { signedArea } from './geometry/polygon.ts';

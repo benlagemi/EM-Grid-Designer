@@ -655,3 +655,7 @@ a {
   border-radius: 6px;
   background: var(--bg);
 }
+
+.institution-field {
+  margin-top: 12px;
+}

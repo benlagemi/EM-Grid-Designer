@@ -59,7 +59,10 @@ export function buildScene(spec: DesignSpec, profile: ProcessProfile, result: Bu
     const idDots = new Path2D();
     // Layer-1 shapes of the grid cell itself: ID dots, and for a bare mesh the
     // window openings (cheap to flatten: no film cell below).
-    addPolys(idDots, d.film.type === 'bare' ? flattenLayer(result.library, result.designs[k].cell, 'holes') : result.designs[k].grid.idDots);
+    addPolys(idDots, d.film.type === 'bare'
+        ? flattenLayer(result.library, result.designs[k].cell, 'holes')
+        : [...result.designs[k].grid.idDots, ...result.designs[k].grid.rimText],
+    );
     let film: FilmScene | null = null;
     if (d.film.type === 'round') {
       const field = filmFieldDiameter(d.grid.diameter, profile);

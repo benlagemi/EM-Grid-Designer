@@ -18,10 +18,10 @@ reports any differences larger than the 1 nm rounding noise.
    ```
 
 `r_split = 1295` is just outside the mesh radius (1289.5). Inside it the two
-must match. Outside it, expect differences: the Ruby grids have the "TECHNION"
-logo and the design-ID dots in the rim, and our engine has none yet. Our
-orientation notches are switched off in these specs, so they don't show up as
-differences.
+must match. Outside it, expect differences in the rim: the TECHNION text is
+drawn in a different font (it is compared by block, see "Institution name in
+the rim" below), and the Ruby X2 grid has design-ID dots, which our
+single-design spec doesn't (see "Sectors and design ID dots").
 
 ## Mask 1, design D3 (layer 2 only)
 
@@ -144,3 +144,21 @@ The spec uses the Ruby label texts. Result (2026-12-08):
   is ≥ 3150 µm here and ≥ 1900 µm in the Ruby mask.
 - The rest of the wafer is unchanged: layer 2 matches, and layer 1 shows only
   the 26 known sub-2 µm slivers.
+
+## Institution name in the rim (replaces the orientation notches)
+
+`compare_grid.rb` also reports the text at the top of the rim, as a block (the
+fonts differ): the part of the top of the rim that is not gold, its box, and
+its clearance to both rim edges. Pass `-rd rim=<width>` for a rim other than
+215 µm.
+
+Result (2026-12-08), our "TECHNION" vs the Ruby logo:
+
+| Grid | Ours | Ruby |
+|---|---|---|
+| X2 (mask 2) | y 1362–1432 µm, 430 × 70 µm, 8 letters | y 1362–1432 µm, 470 × 70 µm, 8 letters |
+| D3 (mask 1, rim 260) | y 1339.5–1409.5 µm, 430 × 70 µm | y 1339.5–1409.5 µm, 470 × 70 µm |
+
+The vertical position, the 70 µm letter height and the centring are identical;
+Hershey is about 9 % narrower. Inside the mesh radius the grids still match
+exactly.

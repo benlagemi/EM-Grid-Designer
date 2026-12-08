@@ -4,9 +4,21 @@
   "grid": {
     "diameter": 3009,
     "rimWidth": 260,
-    "mesh": { "type": "square", "pitch": 125, "bar": 35 },
-    "orientationMark": { "enabled": false }
+    "mesh": {
+      "type": "square",
+      "pitch": 125,
+      "bar": 35
+    }
   },
-  "film": { "type": "round", "diameter": 2, "spacing": 2, "lattice": "triangular" },
-  "wafer": { "size": "4in", "pitch": 3440 }
+  "film": {
+    "type": "round",
+    "diameter": 2,
+    "spacing": 2,
+    "lattice": "triangular"
+  },
+  "wafer": {
+    "size": "4in",
+    "pitch": 3440
+  },
+  "institution": "TECHNION"
 }

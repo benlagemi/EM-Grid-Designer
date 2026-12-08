@@ -198,7 +198,22 @@ export function Designer() {
               error={issueAt(at('grid.mesh.bar'))}
             />
           </div>
-          <p className="note">Every grid gets an asymmetric orientation mark: two notches of different width in the rim.</p>
+          <div className={`field institution-field${issueAt('institution') ? ' field-invalid' : ''}`}>
+            <label htmlFor="institution">Institution name{n > 1 ? ' (all designs)' : ''}</label>
+            <input
+              id="institution"
+              type="text"
+              value={spec.institution}
+              maxLength={40}
+              onChange={(e) => update((s) => (s.institution = e.target.value))}
+            />
+            <span className="field-help">
+              {issueAt('institution') ??
+                (spec.institution
+                  ? 'Written in the top of the rim (layer 1, cut out of layer 2). It reads mirrored from the back, so it shows which side is up.'
+                  : 'Empty: the grid then has no side indicator, so front and back cannot be told apart.')}
+            </span>
+          </div>
         </div>
 
         <div className="panel">

@@ -2,6 +2,8 @@
 // loadable. All lengths in micrometres.
 import type { ProcessProfile } from './profile.ts';
 import { isDrawable } from './text/text.ts';
+import { idDotPolygons } from './geometry/rim.ts';
+import { rimText } from './geometry/rimtext.ts';
 
 // Mesh number convention (commercial catalogs): mesh = 25000 / pitch in µm,
 // so 200 mesh = 125 µm. See MESH_CONVENTION_UM.
@@ -51,8 +53,6 @@ export interface GridSpec {
   /** Width of the solid rim. */
   rimWidth: number;
   mesh: Mesh;
-  /** Asymmetric pair of notches in the rim, to tell the grid's sides apart. */
-  orientationMark: { enabled: boolean };
 }
 
 export type FilmLattice = 'triangular' | 'square';
@@ -137,6 +137,12 @@ export interface DesignSpec {
    * All designs share the grid diameter (the wafer layout is built around it).
    */
   designs: GridDesign[];
+  /**
+   * Institution name in the top of every grid's rim (layer 1, cut out of
+   * layer 2). It reads mirrored from the back, so it shows which side is up.
+   * "" = none (the grid then has no side indicator).
+   */
+  institution: string;
   wafer: WaferSpec;
 }
 
@@ -156,7 +162,6 @@ export function defaultDesign(name = 'Design A'): GridDesign {
       diameter: 3009,
       rimWidth: 215,
       mesh: { type: 'square', pitch: 125, bar: 40 }, // catalog 200 mesh
-      orientationMark: { enabled: true },
     },
     film: {
       type: 'round',
@@ -175,6 +180,7 @@ export function defaultSpec(): DesignSpec {
     version: 2,
     name: 'Untitled grid',
     designs: [defaultDesign()],
+    institution: 'TECHNION',
     wafer: { size: '4in', pitch: 3440, frame: defaultFrame() },
   };
 }
@@ -186,10 +192,29 @@ export function loadSpec(json: unknown): DesignSpec {
   const film = (f: FilmSpec | { type: 'none' }): FilmSpec => (f.type === 'none' ? { type: 'continuous' } : f);
   // Specs saved before the frame options existed get the defaults.
   const wafer = (w: WaferSpec): WaferSpec => ({ ...w, frame: { ...defaultFrame(), ...w.frame } });
+  // The rim notches were removed (the institution name shows the side now).
+  const grid = (g: GridSpec & { orientationMark?: unknown }): GridSpec => {
+    const { orientationMark: _drop, ...rest } = g;
+    void _drop;
+    return rest;
+  };
   if (s && s.version === 1) {
-    return { version: 2, name: s.name, designs: [{ name: 'Design A', grid: s.grid, film: film(s.film) }], wafer: wafer(s.wafer) };
+    return {
+      version: 2,
+      name: s.name,
+      designs: [{ name: 'Design A', grid: grid(s.grid), film: film(s.film) }],
+      institution: 'TECHNION',
+      wafer: wafer(s.wafer),
+    };
   }
-  if (s && s.version === 2) return { ...s, designs: s.designs.map((d) => ({ ...d, film: film(d.film) })), wafer: wafer(s.wafer) };
+  if (s && s.version === 2) {
+    return {
+      ...s,
+      designs: s.designs.map((d) => ({ ...d, grid: grid(d.grid), film: film(d.film) })),
+      institution: s.institution ?? 'TECHNION',
+      wafer: wafer(s.wafer),
+    };
+  }
   throw new Error('unsupported design spec version');
 }
 
@@ -260,6 +285,14 @@ export function validateSpec(spec: DesignSpec, profile: ProcessProfile): SpecIss
         issues.push({ path: at('film.lattice'), message: 'lattice must be "triangular" or "square"' });
       }
     }
+  });
+
+  // Institution name: must be drawable and fit in every design's rim, clear of the ID dots.
+  spec.designs.forEach((d, k) => {
+    const dots =
+      spec.designs.length > 1 ? idDotPolygons(d.grid.diameter / 2, d.grid.rimWidth, { ...profile.designId, count: k + 1 }) : [];
+    const t = rimText(spec.institution, d.grid.diameter / 2, d.grid.rimWidth, dots, profile.institutionText);
+    if (t.issue && !issues.some((i) => i.path === 'institution')) issues.push({ path: 'institution', message: t.issue });
   });
 
   const w = spec.wafer;

@@ -13,6 +13,7 @@ function spec(mesh: Mesh, film: DesignSpec['designs'][0]['film']): DesignSpec {
   const s = defaultSpec();
   s.designs[0].grid.mesh = mesh;
   s.designs[0].film = film;
+  s.institution = ''; // only the film on layer 1 here (rim text tested elsewhere)
   return s;
 }
 

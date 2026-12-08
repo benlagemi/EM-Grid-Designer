@@ -13,7 +13,7 @@ const profile = profileJson as unknown as ProcessProfile;
 function barSpec(bar: number, slot: number, mark = false): DesignSpec {
   const s = defaultSpec();
   s.designs[0].grid.mesh = { type: 'bars', bar, slot };
-  s.designs[0].grid.orientationMark.enabled = mark;
+  s.institution = mark ? 'TECHNION' : '';
   return s;
 }
 
@@ -84,14 +84,15 @@ describe('parallel bars: validation', () => {
     expect(validateSpec(barSpec(50, 130), profile).map((i) => i.path)).toContain('designs.0.grid.mesh.slot');
   });
 
-  it('keeps the orientation notches in the rim', () => {
+  it('cuts the institution name out of the rim at the top', () => {
     const r = buildDesign(barSpec(50, 80, true), profile, { gridOnly: true });
+    expect(r.grid.rimText.length).toBeGreaterThan(10);
     const polys = flattenLayer(r.library, CELL.grid, 'mesh');
-    const R = 3009 / 2;
-    const at = (deg: number, rr: number) =>
-      polys.some((p) => pointInPolygon(rr * Math.cos((deg * Math.PI) / 180), rr * Math.sin((deg * Math.PI) / 180), p));
-    expect(at(90, R - 20)).toBe(false);
-    expect(at(210, R - 20)).toBe(false);
-    expect(at(0, R - 20)).toBe(true);
+    // the first stroke of the T is not gold
+    const st = r.grid.rimText[0];
+    const cx = st.reduce((a, q) => a + q[0], 0) / st.length;
+    const cy = st.reduce((a, q) => a + q[1], 0) / st.length;
+    expect(cy).toBeGreaterThan(r.grid.meshR);
+    expect(polys.some((p) => pointInPolygon(cx, cy, p))).toBe(false);
   });
 });

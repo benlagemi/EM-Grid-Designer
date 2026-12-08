@@ -6,7 +6,7 @@ import type { ProcessProfile } from '../profile.ts';
 import type { Pt } from '../types.ts';
 import profileJson from '../../config/process-profile.json';
 import { circle, maxRadius, pointInPolygon, translate } from './polygon.ts';
-import { DISC_VERTICES, ORIENTATION_MARK } from './rim.ts';
+import { DISC_VERTICES } from './rim.ts';
 
 const profile = profileJson as unknown as ProcessProfile;
 
@@ -14,7 +14,7 @@ function spec(mesh: Mesh, rimWidth: number, mark = false): DesignSpec {
   const s = defaultSpec();
   s.designs[0].grid.mesh = mesh;
   s.designs[0].grid.rimWidth = rimWidth;
-  s.designs[0].grid.orientationMark.enabled = mark;
+  s.institution = mark ? 'TECHNION' : '';
   return s;
 }
 
@@ -102,24 +102,5 @@ describe.each([
     const arrayed = grid.arrays.reduce((n, a) => n + a.cols * a.rows, 0);
     expect(arrayed).toBeGreaterThan(grid.boundaries.length);
     expect(countInstances(r.library, CELL.grid, `${CELL.meshPrefix}BAR0`)).toBeGreaterThan(100);
-  });
-});
-
-describe('orientation mark', () => {
-  it('cuts two notches of different width into the outer rim edge only', () => {
-    const s = spec({ type: 'square', pitch: 125, bar: 35 }, 215, true);
-    const { isMaterial } = materialOf(s);
-    const R = s.designs[0].grid.diameter / 2;
-    const depth = ORIENTATION_MARK.depthFraction * s.designs[0].grid.rimWidth;
-    const at = (deg: number, r: number) => isMaterial(r * Math.cos((deg * Math.PI) / 180), r * Math.sin((deg * Math.PI) / 180));
-    for (const n of ORIENTATION_MARK.notches) {
-      expect(at(n.angleDeg, R - depth / 2)).toBe(false); // inside the notch
-      expect(at(n.angleDeg, R - depth - 5)).toBe(true); // rim kept below it
-      const halfDeg = ((n.width / 2 + 10) / R) * (180 / Math.PI);
-      expect(at(n.angleDeg + halfDeg, R - 5)).toBe(true); // just beside the notch
-    }
-    expect(at(0, R - 5)).toBe(true);
-    const [a, b] = ORIENTATION_MARK.notches;
-    expect(a.width).not.toBe(b.width);
   });
 });

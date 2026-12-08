@@ -11,9 +11,6 @@
           "type": "hex",
           "pitch": 109,
           "bar": 9
-        },
-        "orientationMark": {
-          "enabled": false
         }
       },
       "film": {
@@ -32,9 +29,6 @@
           "type": "hex",
           "pitch": 79.71067811865476,
           "bar": 9
-        },
-        "orientationMark": {
-          "enabled": false
         }
       },
       "film": {
@@ -53,9 +47,6 @@
           "type": "hex",
           "pitch": 95.60254037844386,
           "bar": 9
-        },
-        "orientationMark": {
-          "enabled": false
         }
       },
       "film": {
@@ -69,5 +60,6 @@
   "wafer": {
     "size": "4in",
     "pitch": 3440
-  }
+  },
+  "institution": "TECHNION"
 }

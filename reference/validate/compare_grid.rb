@@ -29,6 +29,8 @@ layers    = arg("layers", "1,2").split(",").map(&:to_i)
 r_split   = arg("r_split")&.to_f
 tol       = arg("tol", "0.01").to_f
 out       = arg("out", "xor.gds")
+outer_r   = arg("outer_r", "1504.5").to_f
+rim_w     = arg("rim", "215").to_f
 
 la = Layout.new; la.read(ours)
 lb = Layout.new; lb.read(ref)
@@ -77,6 +79,30 @@ layers.each do |ln|
   else
     ok &&= real.is_empty?
   end
+end
+# Text in the top of the rim (Ruby logo / our institution name). The fonts
+# differ, so compare the text block: the part of the top of the rim that is
+# not gold (layer 2), its box, and its clearance to the rim edges.
+in_r = outer_r - rim_w
+zone = DBox.new(-900, in_r + 1, 900, outer_r - 0.5).to_itype(dbu)
+ring = Region.new(DPolygon.ellipse(DBox.new(-outer_r, -outer_r, outer_r, outer_r), 256).to_itype(dbu)) -
+       Region.new(DPolygon.ellipse(DBox.new(-in_r - 0.5, -in_r - 0.5, in_r + 0.5, in_r + 0.5), 256).to_itype(dbu))
+puts "rim text (compared by block, the fonts differ):"
+[[la, ca, "ours"], [lb, cb, "ref "]].each do |layout, cell, name|
+  li = layout.find_layer(2, 0)
+  gold = Region.new(cell.begin_shapes_rec_overlapping(li, zone)).merged
+  cut = Region.new
+  ((ring & Region.new(zone)) - gold).merged.each { |p| cut.insert(p) if p.area * dbu**2 > 100 }
+  if cut.is_empty?
+    puts "  #{name}: no text"
+    next
+  end
+  b = cut.bbox
+  pts = []
+  cut.each { |p| p.each_point_hull { |q| pts << Math.hypot(q.x * dbu, q.y * dbu) } }
+  puts format("  %s: x %.1f..%.1f  y %.1f..%.1f  (%.1f x %.1f um), %d pieces; clearance inner %.1f um, outer %.1f um",
+              name, b.left * dbu, b.right * dbu, b.bottom * dbu, b.top * dbu, b.width * dbu, b.height * dbu, cut.count,
+              pts.min - in_r, outer_r - pts.max)
 end
 opt = SaveLayoutOptions.new
 opt.gds2_max_vertex_count = 4000
