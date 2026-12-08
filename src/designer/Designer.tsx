@@ -7,6 +7,8 @@ import {
   designLetter,
   filmFieldDiameter,
   labelTexts,
+  runChecks,
+  summarize,
   validateSpec,
   writeGds,
 } from '../engine/index.ts';
@@ -19,6 +21,7 @@ import { Preview } from './preview/Preview.tsx';
 import { buildScene } from './preview/scene.ts';
 import { downloadBytes, fileSlug } from './download.ts';
 import { MeshSizeField } from './MeshSizeField.tsx';
+import { ChecksPanel } from './ChecksPanel.tsx';
 
 // REVIEW: default hexagonal mesh = the "standard" hexagon of the mask 2 script
 // (50 µm across flats + 9 µm bar = 59 µm centre spacing, ≈ 424 equivalent mesh).
@@ -100,6 +103,7 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
   const shownFilm = shown?.spec.designs[Math.min(a, shown.spec.designs.length - 1)].film;
   const holePitch = shownFilm && shownFilm.type === 'round' ? shownFilm.diameter + shownFilm.spacing : 0;
   const stats = built?.stats;
+  const checks = useMemo(() => (built ? runChecks(spec, PROFILE, built) : null), [built, spec]);
 
   return (
     <div className="designer">
@@ -430,14 +434,15 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
               ))}
             </ul>
           )}
-          <p className="note">Design checks (min feature, spacing, slivers, connectivity) come next.</p>
           <div className="actions">
             <button type="button" className="primary" disabled={!built} onClick={download}>
               Download GDS
             </button>
             <ProvisionalBadge />
+            {checks && summarize(checks).fail > 0 && <span className="issues">The design has failed checks (see below).</span>}
           </div>
         </div>
+        {checks && <ChecksPanel checks={checks} />}
       </section>
     </div>
   );

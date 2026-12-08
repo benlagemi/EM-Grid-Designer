@@ -746,3 +746,105 @@ a {
   margin: 8px 0 0;
   padding-left: 20px;
 }
+
+/* ---------- design checks ---------- */
+.checks h3 {
+  font-size: 0.9rem;
+  margin: 14px 0 6px;
+  color: var(--muted);
+}
+
+.checks-summary {
+  margin: 0;
+  font-weight: 600;
+}
+
+.checks-good {
+  color: var(--accent);
+}
+
+.checks-bad {
+  color: var(--danger);
+}
+
+.check-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.check {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 0.88rem;
+}
+
+.check-icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #fff;
+}
+
+.check-pass .check-icon {
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+
+.check-fail .check-icon {
+  background: var(--danger);
+}
+
+.check-warn .check-icon {
+  background: var(--warn-fg);
+  color: var(--warn-bg);
+}
+
+.check-info .check-icon {
+  background: var(--muted);
+  color: var(--surface);
+  font-family: Georgia, serif;
+  font-style: italic;
+}
+
+.check-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.check-label {
+  font-weight: 550;
+}
+
+.check-detail {
+  color: var(--muted);
+}
+
+.link-button {
+  margin-top: 12px;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--accent);
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
