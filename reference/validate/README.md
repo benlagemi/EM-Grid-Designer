@@ -121,3 +121,26 @@ Result (2026-12-07): over the whole disc, B vs X2 and C vs X3 differ only by
 the 8 logo letters (12550 µm², the logo we don't draw). The 2- and 3-dot rims
 are identical. The sector split on 4" is 201 / 195 / 200 grids, as in the
 Ruby masks, and the assignment matches the Ruby grid CSV.
+
+## Frame ring and layer labels
+
+`compare_wafer.rb` now compares the region inside our frame **plus the ring**,
+and finds the label zone itself from our `LABEL` cell (no `exclude` needed):
+
+```
+node scripts/export-gds.ts reference/validate/specs/mask2-X2.json x2_wafer.gds
+C:/Klayout/klayout_app.exe -b -r reference/validate/compare_wafer.rb -rd ours=x2_wafer.gds -rd ref=C:/Users/benla/EM_Grid_Wafer_Mask2.gds
+```
+
+The spec uses the Ruby label texts. Result (2026-12-08):
+
+- **Ring:** identical (part of the layer-1 XOR, no differences).
+- **Labels:** these are compared by block, because the fonts differ (Hershey
+  Simplex here, KLayout's own font in the Ruby scripts). The left edge
+  (−47220 µm), the capital-line bottoms (−44694 / −46194 µm), the 1000 µm
+  capital height (stroke included) and the 1500 µm line spacing are identical.
+  Hershey is about 12 % narrower (26.2 mm vs 29.6 mm for line 1), and its
+  descenders hang about 290 µm below the capital line. Clearance to the field
+  is ≥ 3150 µm here and ≥ 1900 µm in the Ruby mask.
+- The rest of the wafer is unchanged: layer 2 matches, and layer 1 shows only
+  the 26 known sub-2 µm slivers.

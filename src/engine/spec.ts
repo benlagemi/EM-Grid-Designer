@@ -1,6 +1,7 @@
 // DesignSpec: the single input to the engine. Plain JSON, downloadable and
 // loadable. All lengths in micrometres.
 import type { ProcessProfile } from './profile.ts';
+import { isDrawable } from './text/text.ts';
 
 // Mesh number convention (commercial catalogs): mesh = 25000 / pitch in µm,
 // so 200 mesh = 125 µm. See MESH_CONVENTION_UM.
@@ -88,11 +89,33 @@ export interface ContinuousFilm {
 
 export type FilmSpec = RoundHoleFilm | BareMeshFilm | ContinuousFilm;
 
+export interface FrameSpec {
+  /** Layer-1 ring around the whole design (Ruby frame ring). */
+  ring: boolean;
+  /** Layer labels in the bottom-left corner of the frame. */
+  labels: boolean;
+  /** Text drawn on layer 1 ("" = automatic: "<name> - Layer1 - Holes"). */
+  layer1Label: string;
+  /** Text cut out of layer 2 ("" = automatic: "<name> - Layer2 - Mesh"). */
+  layer2Label: string;
+}
+
 export interface WaferSpec {
   /** Id from the process profile's waferSizes, e.g. "4in". */
   size: string;
   /** Centre-to-centre distance of grids on the hexagonal wafer lattice. */
   pitch: number;
+  frame: FrameSpec;
+}
+
+export function defaultFrame(): FrameSpec {
+  return { ring: true, labels: true, layer1Label: '', layer2Label: '' };
+}
+
+/** The label texts actually drawn. */
+export function labelTexts(spec: DesignSpec): [string, string] {
+  const f = spec.wafer.frame;
+  return [f.layer1Label || `${spec.name} - Layer1 - Holes`, f.layer2Label || `${spec.name} - Layer2 - Mesh`];
 }
 
 /** One grid design: the grid (layer 2) and its film (layer 1). */
@@ -152,7 +175,7 @@ export function defaultSpec(): DesignSpec {
     version: 2,
     name: 'Untitled grid',
     designs: [defaultDesign()],
-    wafer: { size: '4in', pitch: 3440 },
+    wafer: { size: '4in', pitch: 3440, frame: defaultFrame() },
   };
 }
 
@@ -161,10 +184,12 @@ export function loadSpec(json: unknown): DesignSpec {
   const s = json as DesignSpec | DesignSpecV1;
   // The old "none" film left layer 1 empty, i.e. a continuous foil.
   const film = (f: FilmSpec | { type: 'none' }): FilmSpec => (f.type === 'none' ? { type: 'continuous' } : f);
+  // Specs saved before the frame options existed get the defaults.
+  const wafer = (w: WaferSpec): WaferSpec => ({ ...w, frame: { ...defaultFrame(), ...w.frame } });
   if (s && s.version === 1) {
-    return { version: 2, name: s.name, designs: [{ name: 'Design A', grid: s.grid, film: film(s.film) }], wafer: s.wafer };
+    return { version: 2, name: s.name, designs: [{ name: 'Design A', grid: s.grid, film: film(s.film) }], wafer: wafer(s.wafer) };
   }
-  if (s && s.version === 2) return { ...s, designs: s.designs.map((d) => ({ ...d, film: film(d.film) })) };
+  if (s && s.version === 2) return { ...s, designs: s.designs.map((d) => ({ ...d, film: film(d.film) })), wafer: wafer(s.wafer) };
   throw new Error('unsupported design spec version');
 }
 
@@ -242,6 +267,12 @@ export function validateSpec(spec: DesignSpec, profile: ProcessProfile): SpecIss
     issues.push({ path: 'wafer.size', message: `unknown wafer size "${w.size}"` });
   }
   checkRange(issues, 'wafer.pitch', w.pitch, L.waferPitch);
+  if (w.frame.labels) {
+    const [t1, t2] = labelTexts(spec);
+    for (const [path, t] of [['wafer.frame.layer1Label', t1], ['wafer.frame.layer2Label', t2]] as const) {
+      if (!isDrawable(t)) issues.push({ path, message: 'labels can only use printable ASCII characters' });
+    }
+  }
   const foot = gridFootprintDiameter(spec, profile);
   if (w.pitch < foot) {
     issues.push({ path: 'wafer.pitch', message: `grids overlap: pitch must be at least ${foot} µm` });

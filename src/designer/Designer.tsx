@@ -6,6 +6,7 @@ import {
   defaultSpec,
   designLetter,
   filmFieldDiameter,
+  labelTexts,
   validateSpec,
   writeGds,
 } from '../engine/index.ts';
@@ -303,6 +304,43 @@ export function Designer() {
               error={issueAt('wafer.pitch')}
             />
           </div>
+          <div className="checks-row">
+            <label className="toggle">
+              <input type="checkbox" checked={spec.wafer.frame.ring} onChange={(e) => update((s) => (s.wafer.frame.ring = e.target.checked))} />
+              Frame ring (layer 1, {PROFILE.waferField.ring / 1000} mm)
+            </label>
+            <label className="toggle">
+              <input type="checkbox" checked={spec.wafer.frame.labels} onChange={(e) => update((s) => (s.wafer.frame.labels = e.target.checked))} />
+              Layer labels
+            </label>
+          </div>
+          {spec.wafer.frame.labels && (
+            <div className="fields fields-labels">
+              <div className={`field${issueAt('wafer.frame.layer1Label') ? ' field-invalid' : ''}`}>
+                <label htmlFor="label-1">Layer 1 label (drawn on layer 1)</label>
+                <input
+                  id="label-1"
+                  type="text"
+                  value={spec.wafer.frame.layer1Label}
+                  placeholder={labelTexts(spec)[0]}
+                  onChange={(e) => update((s) => (s.wafer.frame.layer1Label = e.target.value))}
+                />
+                <span className="field-help">{issueAt('wafer.frame.layer1Label') ?? 'Empty = automatic from the wafer design name'}</span>
+              </div>
+              <div className={`field${issueAt('wafer.frame.layer2Label') ? ' field-invalid' : ''}`}>
+                <label htmlFor="label-2">Layer 2 label (cut out of layer 2)</label>
+                <input
+                  id="label-2"
+                  type="text"
+                  value={spec.wafer.frame.layer2Label}
+                  placeholder={labelTexts(spec)[1]}
+                  onChange={(e) => update((s) => (s.wafer.frame.layer2Label = e.target.value))}
+                />
+                <span className="field-help">{issueAt('wafer.frame.layer2Label') ?? 'Each plate shows only its own line'}</span>
+              </div>
+            </div>
+          )}
+          {built?.frame?.labelIssue && <p className="issues">Labels: {built.frame.labelIssue}.</p>}
         </div>
       </section>
 

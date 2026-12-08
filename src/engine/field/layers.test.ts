@@ -16,7 +16,7 @@ function waferLayers(cells: Cell[]) {
   const l1: Pt[][] = [];
   const l2: Pt[][] = [];
   for (const r of top.refs) {
-    if (!r.cell.startsWith('FIELD') && r.cell !== 'FRAME') continue;
+    if (!r.cell.startsWith('FIELD') && r.cell !== 'FRAME' && r.cell !== 'LABEL') continue;
     for (const b of byName.get(r.cell)!.boundaries) (b.layer === 'holes' ? l1 : l2).push(translate(b.pts, r.at[0], r.at[1]));
   }
   return { l1, l2 };
@@ -84,6 +84,8 @@ describe.each(['2in', '4in', '6in'])('wafer layers (%s)', (size) => {
     for (const m of w.marks) for (let k = 0; k < 150; k++) pts.push([m.window[0] - 200 + rnd() * 3400, m.window[1] - 200 + rnd() * 3400]);
     let compared = 0;
     for (const [x, y] of pts) {
+      // label text is tested separately
+      if (r.frame!.labelBoxes.some((lb) => x >= lb[0] - 1 && x <= lb[2] + 1 && y >= lb[1] - 1 && y <= lb[3] + 1)) continue;
       const ok = [[0.01, 0], [-0.01, 0], [0, 0.01], [0, -0.01]].every(
         ([dx, dy]) => exp1(x + dx, y + dy) === exp1(x, y) && exp2(x + dx, y + dy) === exp2(x, y),
       );

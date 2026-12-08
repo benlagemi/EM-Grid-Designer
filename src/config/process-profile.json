@@ -51,10 +51,18 @@
     "anglesDeg": [270, 30, 150],
     "vertices": 64
   },
+  "plateLabels": {
+    "_note": "Layer labels in the bottom-left corner of the frame (Ruby LABEL): line 1 on layer 1, line 2 cut out of layer 2. Hershey Simplex font.",
+    "height": 1000,
+    "lineGap": 500,
+    "margin": 500,
+    "strokeWidth": 140
+  },
   "waferField": {
     "_note": "From the Ruby mask scripts (FIELD). Layer 1 around the grids is removed; the moat is the band around the merged Voronoi cells.",
     "moat": 1000,
     "framePad": 3000,
+    "ring": 1000,
     "bridgeWidth": 285,
     "bridgeHalfLength": 365,
     "spokeStart": 1355,

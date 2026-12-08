@@ -58,9 +58,13 @@ Author: Ben Lagemi (master's thesis work on fabricated EM grids).
 
 ## Planned features (not built yet, do not drop)
 - **Fabrication target choice: "Maskless (MLA)" or "Photomask".** MLA stays the
-  default and is the first route we validate. Photomask adds the outer frame
-  ring, plate labels and mask-shop options (polarity, mirroring, plate size).
+  default and is the first route we validate. Photomask adds the mask-shop
+  options (polarity, mirroring, plate size). The frame ring and layer labels are
+  no longer postponed: they are built, on by default, for every target.
 - Orientation arrow on the wafer (as in the Ruby scripts), later.
+- **Merged export:** if the cleanroom says the MLA converter does not merge
+  overlapping shapes, add an export that merges each layer into non-overlapping
+  polygons (the strip method can do this).
 
 - KLayout is at `C:\Klayout\klayout_app.exe` (batch: `-b -r script.rb -rd name=value`).
 5. **Alignment marks are the first item after the first version.**

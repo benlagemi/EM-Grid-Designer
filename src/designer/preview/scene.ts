@@ -110,7 +110,7 @@ function fieldScene(result: BuildResult): Scene['field'] {
   const top = cells.get(CELL.wafer);
   if (!top) return { layer1, layer2 };
   for (const r of top.refs) {
-    if (!r.cell.startsWith('FIELD') && r.cell !== 'FRAME') continue;
+    if (!r.cell.startsWith('FIELD') && r.cell !== 'FRAME' && r.cell !== 'LABEL') continue;
     for (const b of cells.get(r.cell)!.boundaries) {
       const path = b.layer === 'holes' ? layer1 : layer2;
       const pts = b.pts;

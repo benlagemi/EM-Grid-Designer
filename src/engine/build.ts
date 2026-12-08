@@ -9,7 +9,7 @@
 import type { Boundary, Cell, Library, Pt } from './types.ts';
 import { emptyCell } from './types.ts';
 import type { DesignSpec } from './spec.ts';
-import { filmFieldDiameter, validateSpec } from './spec.ts';
+import { filmFieldDiameter, labelTexts, validateSpec } from './spec.ts';
 import type { ProcessProfile } from './profile.ts';
 import { buildMesh } from './geometry/mesh.ts';
 import { buildBars } from './geometry/bars.ts';
@@ -79,6 +79,13 @@ export interface BuildResult {
   stats: BuildStats;
   /** Bridges and spokes (null for a grid-only build). */
   struts: StrutResult | null;
+  /** Frame box, label ink boxes and a label problem, if any (null for a grid-only build). */
+  frame: {
+    box: [number, number, number, number];
+    labelBoxes: [number, number, number, number][];
+    labelCapBoxes: [number, number, number, number][];
+    labelIssue: string | null;
+  } | null;
 }
 
 export class SpecError extends Error {
@@ -208,6 +215,7 @@ export function buildDesign(spec: DesignSpec, profile: ProcessProfile, opt: Buil
   });
 
   let waferStruts: StrutResult | null = null;
+  let waferFrame: BuildResult['frame'] = null;
   if (!opt.gridOnly) {
     const top = emptyCell(CELL.wafer);
     for (const s of wafer.sites) top.refs.push({ cell: designs[s.design].cell, at: [s.x, s.y] });
@@ -235,6 +243,8 @@ export function buildDesign(spec: DesignSpec, profile: ProcessProfile, opt: Buil
       wafer.marks.map((m) => m.window),
       profile.alignmentMarks,
       profile.waferField,
+      profile.plateLabels,
+      spec.wafer.frame.labels ? labelTexts(spec) : null,
     ]);
     let field = fieldCache?.key === fieldKey ? fieldCache.value : null;
     if (!field) {
@@ -246,12 +256,17 @@ export function buildDesign(spec: DesignSpec, profile: ProcessProfile, opt: Buil
           framePad: profile.waferField.framePad,
           struts: struts.struts,
           prefix: '',
+          ring: spec.wafer.frame.ring ? profile.waferField.ring : 0,
+          labels: spec.wafer.frame.labels
+            ? { layer1: labelTexts(spec)[0], layer2: labelTexts(spec)[1], ...profile.plateLabels }
+            : null,
         }),
         struts,
       };
       fieldCache = { key: fieldKey, value: field };
     }
     waferStruts = field.struts;
+    waferFrame = { box: field.frameBox, labelBoxes: field.labelBoxes, labelCapBoxes: field.labelCapBoxes, labelIssue: field.labelIssue };
     cells.push(...field.cells);
     top.refs.push(...field.refs);
     cells.push(top);
@@ -264,6 +279,7 @@ export function buildDesign(spec: DesignSpec, profile: ProcessProfile, opt: Buil
     designs,
     wafer,
     struts: waferStruts,
+    frame: waferFrame,
     stats: {
       ...first.stats,
       gridCount: wafer.sites.length,

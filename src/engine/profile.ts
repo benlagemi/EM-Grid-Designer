@@ -99,6 +99,8 @@ export interface ProcessProfile {
    */
   holeFieldMargin: number;
   alignmentMarks: AlignmentMarkProfile;
+  /** Layer labels in the frame (Ruby LABEL): capital height, line gap, margin, stroke width (µm). */
+  plateLabels: { height: number; lineGap: number; margin: number; strokeWidth: number };
   /** Design ID dots in the rim (Ruby GRID_ID), used when a wafer holds more than one design. */
   designId: {
     dotDiameter: number;
@@ -112,6 +114,8 @@ export interface ProcessProfile {
     moat: number;
     /** Layer-2 frame: hull bounding box grown by this (Ruby FIELD pad). */
     framePad: number;
+    /** Width of the layer-1 ring around the frame (Ruby FIELD ring). */
+    ring: number;
     /** White bridges to the 4 diagonal neighbours (Ruby BRIDGE width / half_length). */
     bridgeWidth: number;
     bridgeHalfLength: number;

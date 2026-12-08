@@ -14,7 +14,8 @@ import type { AlignmentMarkProfile } from '../profile.ts';
 import type { PlacedMark } from '../marks.ts';
 import { keepOutPolygon } from '../marks.ts';
 import type { WaferLayout } from '../wafer.ts';
-import { circle, translate } from '../geometry/polygon.ts';
+import { circle, pointInPolygon, translate } from '../geometry/polygon.ts';
+import { textAt } from '../text/text.ts';
 import { DISC_VERTICES } from '../geometry/rim.ts';
 import type { Region } from '../geometry/slab.ts';
 import { bbox, boxesOverlap, decompose } from '../geometry/slab.ts';
@@ -28,11 +29,23 @@ export interface FieldLayersInput {
   framePad: number;
   struts: Strut[];
   prefix: string;
+  /** Layer-1 ring around the frame (width, µm), or 0 for none. */
+  ring: number;
+  /** Layer labels (null = none): line 1 on layer 1, line 2 cut out of layer 2. */
+  labels: { layer1: string; layer2: string; height: number; lineGap: number; margin: number; strokeWidth: number } | null;
 }
 
 export interface FieldLayers {
   cells: Cell[];
   refs: CellRef[];
+  /** Frame box (layer-2 plate area inside the ring). */
+  frameBox: [number, number, number, number];
+  /** Ink boxes of the two label lines (empty without labels). */
+  labelBoxes: [number, number, number, number][];
+  /** Capital boxes (baseline to cap height) of the two label lines. */
+  labelCapBoxes: [number, number, number, number][];
+  /** Why the labels do not fit, or null. */
+  labelIssue: string | null;
 }
 
 type Box = [number, number, number, number];
@@ -123,18 +136,99 @@ export function buildFieldLayers(inp: FieldLayersInput): FieldLayers {
   // Layer 2 frame: hull bounding box + pad, minus field, minus window squares.
   const hb = bbox(f.outline.flat());
   const frameBox: Box = [hb[0] - framePad, hb[1] - framePad, hb[2] + framePad, hb[3] + framePad];
+
+  // Layer-1 ring around the frame (Ruby ring_reg = grown box - frame box).
+  if (inp.ring > 0) {
+    const [x0, y0, x1, y1] = frameBox;
+    const r = inp.ring;
+    for (const b of [
+      [x0 - r, y1, x1 + r, y1 + r],
+      [x0 - r, y0 - r, x1 + r, y0],
+      [x0 - r, y0, x0, y1],
+      [x1, y0, x1 + r, y1],
+    ] as Box[]) {
+      flat.boundaries.push({ layer: 'holes', pts: rectPoly(b) });
+    }
+  }
+
+  // Layer labels (Ruby LABEL): bottom-left corner inside the frame, the
+  // layer-1 line on top, the layer-2 line (cut out of the frame) below it.
+  const labelBoxes: Box[] = [];
+  const labelCapBoxes: Box[] = [];
+  let whiteText: Pt[][] = [];
+  let labelIssue: string | null = null;
+  const labelCell = emptyCell(`${prefix}LABEL`);
+  if (inp.labels) {
+    const L = inp.labels;
+    const lx = frameBox[0] + L.margin;
+    const yTop = frameBox[1] + L.margin + (L.height + L.lineGap);
+    const red = textAt(L.layer1, L.height, L.strokeWidth, lx, yTop);
+    const white = textAt(L.layer2, L.height, L.strokeWidth, lx, yTop - (L.height + L.lineGap));
+    for (const pts of red.polys) labelCell.boundaries.push({ layer: 'holes', pts });
+    whiteText = white.polys;
+    labelBoxes.push(red.box, white.box);
+    labelCapBoxes.push(red.capBox, white.capBox);
+    // Ruby check: the label block must keep `margin` from the field and the windows.
+    const block: Box = [
+      Math.min(red.box[0], white.box[0]) - L.margin,
+      Math.min(red.box[1], white.box[1]) - L.margin,
+      Math.max(red.box[2], white.box[2]) + L.margin,
+      Math.max(red.box[3], white.box[3]) + L.margin,
+    ];
+    const hitsField = f.fieldOutline.some((poly) => polygonTouchesBox(poly, block));
+    const hitsWindow = wafer.marks.some((m) => boxesOverlap(m.window, block));
+    if (block[2] > frameBox[2]) labelIssue = 'the labels are longer than the frame; shorten them';
+    else if (hitsField || hitsWindow) labelIssue = 'the labels reach the grid field or an alignment window; shorten them';
+  }
+
   const frame = emptyCell(`${prefix}FRAME`);
   const frameRegion: Region = {
     diff: [
       { poly: rectPoly(frameBox) },
-      { union: [...f.hexes.map((p) => ({ poly: p })), ...f.moat.map((p) => ({ poly: p })), ...wafer.marks.map((m) => ({ poly: rectPoly(m.window) }))] },
+      {
+        union: [
+          ...f.hexes.map((p) => ({ poly: p })),
+          ...f.moat.map((p) => ({ poly: p })),
+          ...wafer.marks.map((m) => ({ poly: rectPoly(m.window) })),
+          ...whiteText.map((p) => ({ poly: p })),
+        ],
+      },
     ],
   };
   for (const pts of decompose(frameRegion)) frame.boundaries.push({ layer: 'mesh', pts });
 
   cells.push(flat, frame);
   refs.push({ cell: flat.name, at: [0, 0] }, { cell: frame.name, at: [0, 0] });
-  return { cells, refs };
+  if (labelCell.boundaries.length) {
+    cells.push(labelCell);
+    refs.push({ cell: labelCell.name, at: [0, 0] });
+  }
+  return { cells, refs, frameBox, labelBoxes, labelCapBoxes, labelIssue };
+}
+
+/** Does a polygon (any shape) touch an axis-aligned box? */
+function polygonTouchesBox(poly: readonly Pt[], b: Box): boolean {
+  if (poly.some(([x, y]) => x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3])) return true;
+  const corners: Pt[] = [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]];
+  if (corners.some(([x, y]) => pointInPolygon(x, y, poly))) return true;
+  // edge crossings
+  for (let k = 0; k < poly.length; k++) {
+    const a = poly[k];
+    const c = poly[(k + 1) % poly.length];
+    for (let e = 0; e < 4; e++) {
+      if (segmentsCross(a, c, corners[e], corners[(e + 1) % 4])) return true;
+    }
+  }
+  return false;
+}
+
+function segmentsCross(p1: Pt, p2: Pt, p3: Pt, p4: Pt): boolean {
+  const d = (a: Pt, b: Pt, c: Pt) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  const d1 = d(p3, p4, p1);
+  const d2 = d(p3, p4, p2);
+  const d3 = d(p1, p2, p3);
+  const d4 = d(p1, p2, p4);
+  return d1 * d2 < 0 && d3 * d4 < 0;
 }
 
 function windowRegion(m: PlacedMark, sites: Pt[], footR: number, p: AlignmentMarkProfile): { region: Region; box: Box } {

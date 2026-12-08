@@ -4,9 +4,29 @@
   "grid": {
     "diameter": 3009,
     "rimWidth": 215,
-    "mesh": { "type": "hex", "pitch": 79.71067811865476, "bar": 9 },
-    "orientationMark": { "enabled": false }
+    "mesh": {
+      "type": "hex",
+      "pitch": 79.71067811865476,
+      "bar": 9
+    },
+    "orientationMark": {
+      "enabled": false
+    }
   },
-  "film": { "type": "round", "diameter": 2, "spacing": 2, "lattice": "triangular" },
-  "wafer": { "size": "4in", "pitch": 3440 }
+  "film": {
+    "type": "round",
+    "diameter": 2,
+    "spacing": 2,
+    "lattice": "triangular"
+  },
+  "wafer": {
+    "size": "4in",
+    "pitch": 3440,
+    "frame": {
+      "ring": true,
+      "labels": true,
+      "layer1Label": "Mask2 - Layer1 - Holes - Ben Lagemi",
+      "layer2Label": "Mask2 - Layer2 - Mesh - Ben Lagemi"
+    }
+  }
 }
