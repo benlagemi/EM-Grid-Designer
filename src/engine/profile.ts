@@ -118,6 +118,8 @@ export interface ProcessProfile {
     framePad: number;
     /** Width of the layer-1 ring around the frame (Ruby FIELD ring). */
     ring: number;
+    /** Layer-1 field opening size s: sized(-s).sized(s) removes slivers narrower than 2 s (Ruby FIELD anti_sliver). */
+    antiSliver: number;
     /** White bridges to the 4 diagonal neighbours (Ruby BRIDGE width / half_length). */
     bridgeWidth: number;
     bridgeHalfLength: number;

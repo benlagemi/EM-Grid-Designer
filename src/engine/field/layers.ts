@@ -16,6 +16,8 @@ import { keepOutPolygon } from '../marks.ts';
 import type { WaferLayout } from '../wafer.ts';
 import { circle, pointInPolygon, translate } from '../geometry/polygon.ts';
 import { textAt } from '../text/text.ts';
+import { antiSliver } from './antisliver.ts';
+import type { AntiSliverResult, Shape } from './antisliver.ts';
 import { DISC_VERTICES } from '../geometry/rim.ts';
 import type { Region } from '../geometry/slab.ts';
 import { bbox, boxesOverlap, decompose } from '../geometry/slab.ts';
@@ -33,6 +35,8 @@ export interface FieldLayersInput {
   ring: number;
   /** Layer labels (null = none): line 1 on layer 1, line 2 cut out of layer 2. */
   labels: { layer1: string; layer2: string; height: number; lineGap: number; margin: number; strokeWidth: number } | null;
+  /** Anti-sliver size s (Ruby FIELD anti_sliver; the layer-1 field gets sized(-s).sized(s)), and the limits for the leftovers report. */
+  antiSliver: { s: number; minFeature: number; minSpacing: number };
 }
 
 export interface FieldLayers {
@@ -46,6 +50,8 @@ export interface FieldLayers {
   labelCapBoxes: [number, number, number, number][];
   /** Why the labels do not fit, or null. */
   labelIssue: string | null;
+  /** Result of the anti-sliver step on the layer-1 field. */
+  slivers: AntiSliverResult;
 }
 
 type Box = [number, number, number, number];
@@ -59,6 +65,24 @@ export function buildFieldLayers(inp: FieldLayersInput): FieldLayers {
 
   // Mark windows as regions: square minus keep-out around nearby grids.
   const windows = wafer.marks.map((m) => windowRegion(m, sites, footR, marks));
+
+  // Anti-sliver (Ruby: l1_field.sized(-s).sized(s)): small convex cuts at
+  // acute corners and across thin bands, subtracted like the other obstacles.
+  const shapes: Shape[] = [
+    ...f.fieldOutline.map((pts) => ({ pts, kind: 'outline' as const })),
+    ...sites.map(([x, y]) => ({ pts: translate(discLocal, x, y), kind: 'obstacle' as const })),
+    ...struts.map((s) => ({ pts: s.pts, kind: 'obstacle' as const })),
+  ];
+  wafer.marks.forEach((m, k) => {
+    shapes.push({ pts: rectPoly(m.window), kind: 'window', group: k });
+    for (const [x, y] of sites) {
+      const dx = Math.max(m.window[0] - x, 0, x - m.window[2]);
+      const dy = Math.max(m.window[1] - y, 0, y - m.window[3]);
+      if (Math.hypot(dx, dy) < footR + marks.gridGap + 1) shapes.push({ pts: keepOutPolygon(x, y, footR, marks.gridGap), kind: 'keepout', group: k });
+    }
+  });
+  const slivers = antiSliver({ shapes, ...inp.antiSliver });
+  const cutBoxes = slivers.cuts.map((c) => bbox(c) as Box);
   const strutBoxes = struts.map((s) => bbox(s.pts));
   const discBoxes: Box[] = sites.map(([x, y]) => [x - footR, y - footR, x + footR, y + footR]);
 
@@ -71,6 +95,9 @@ export function buildFieldLayers(inp: FieldLayersInput): FieldLayers {
       if (boxesOverlap(strutBoxes[k], b)) obs.push({ poly: s.pts });
     });
     for (const w of windows) if (boxesOverlap(w.box, b)) obs.push(w.region);
+    slivers.cuts.forEach((c, k) => {
+      if (boxesOverlap(cutBoxes[k], b)) obs.push({ poly: c });
+    });
     return obs;
   };
 
@@ -89,7 +116,8 @@ export function buildFieldLayers(inp: FieldLayersInput): FieldLayers {
     // (Other grids' hole fields never reach into this hexagon: the spec requires
     // pitch >= footprint diameter, and the hexagon's inradius is pitch / 2.)
     const window = windows.some((w) => boxesOverlap(w.box, b));
-    if (!foreignStruts && !window) {
+    const cut = cutBoxes.some((c) => boxesOverlap(c, b));
+    if (!foreignStruts && !window && !cut) {
       // Reusable: own disc + own bridges, relative to the grid centre.
       const own = struts.filter((s) => s.kind === 'bridge' && s.sites.includes(k));
       // Which diagonal neighbours this grid is bridged to (quadrant of the bridge centre).
@@ -203,7 +231,7 @@ export function buildFieldLayers(inp: FieldLayersInput): FieldLayers {
     cells.push(labelCell);
     refs.push({ cell: labelCell.name, at: [0, 0] });
   }
-  return { cells, refs, frameBox, labelBoxes, labelCapBoxes, labelIssue };
+  return { cells, refs, frameBox, labelBoxes, labelCapBoxes, labelIssue, slivers };
 }
 
 /** Does a polygon (any shape) touch an axis-aligned box? */

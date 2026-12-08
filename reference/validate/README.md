@@ -162,3 +162,15 @@ Result (2026-12-08), our "TECHNION" vs the Ruby logo:
 The vertical position, the 70 µm letter height and the centring are identical;
 Hershey is about 9 % narrower. Inside the mesh radius the grids still match
 exactly.
+
+## Anti-sliver step
+
+The engine now applies the Ruby scripts' anti-sliver step to the layer-1 field
+(`sized(-1).sized(1)`, profile `waferField.antiSliver` = 1 µm). That step cuts
+the tip off every acute corner, using KLayout's corner rule, and removes bands
+narrower than 2 µm.
+
+Result (2026-12-09), `compare_wafer.rb` against mask 1 and mask 2: **match on
+both layers**. The 26 corner slivers are gone, and every remaining XOR piece is
+narrower than 20 nm. On the 4" wafer, 54 corners are trimmed (2.16 µm² in all)
+and no thin bands occur.

@@ -23,6 +23,7 @@ import { buildFieldLayers } from './field/layers.ts';
 import type { FieldLayers } from './field/layers.ts';
 import { buildStruts } from './field/struts.ts';
 import type { StrutResult } from './field/struts.ts';
+import type { AntiSliverResult } from './field/antisliver.ts';
 
 let fieldCache: { key: string; value: FieldLayers & { struts: StrutResult } } | null = null;
 
@@ -82,6 +83,8 @@ export interface BuildResult {
   stats: BuildStats;
   /** Bridges and spokes (null for a grid-only build). */
   struts: StrutResult | null;
+  /** Anti-sliver result on the layer-1 field (null for a grid-only build). */
+  slivers: AntiSliverResult | null;
   /** Frame box, label ink boxes and a label problem, if any (null for a grid-only build). */
   frame: {
     box: [number, number, number, number];
@@ -218,6 +221,7 @@ export function buildDesign(spec: DesignSpec, profile: ProcessProfile, opt: Buil
 
   let waferStruts: StrutResult | null = null;
   let waferFrame: BuildResult['frame'] = null;
+  let waferSlivers: AntiSliverResult | null = null;
   if (!opt.gridOnly) {
     const top = emptyCell(CELL.wafer);
     for (const s of wafer.sites) top.refs.push({ cell: designs[s.design].cell, at: [s.x, s.y] });
@@ -259,6 +263,7 @@ export function buildDesign(spec: DesignSpec, profile: ProcessProfile, opt: Buil
           struts: struts.struts,
           prefix: '',
           ring: spec.wafer.frame.ring ? profile.waferField.ring : 0,
+          antiSliver: { s: profile.waferField.antiSliver, minFeature: profile.minFeature, minSpacing: profile.minSpacing },
           labels: spec.wafer.frame.labels
             ? { layer1: labelTexts(spec)[0], layer2: labelTexts(spec)[1], ...profile.plateLabels }
             : null,
@@ -269,6 +274,7 @@ export function buildDesign(spec: DesignSpec, profile: ProcessProfile, opt: Buil
     }
     waferStruts = field.struts;
     waferFrame = { box: field.frameBox, labelBoxes: field.labelBoxes, labelCapBoxes: field.labelCapBoxes, labelIssue: field.labelIssue };
+    waferSlivers = field.slivers;
     cells.push(...field.cells);
     top.refs.push(...field.refs);
     cells.push(top);
@@ -282,6 +288,7 @@ export function buildDesign(spec: DesignSpec, profile: ProcessProfile, opt: Buil
     wafer,
     struts: waferStruts,
     frame: waferFrame,
+    slivers: waferSlivers,
     stats: {
       ...first.stats,
       gridCount: wafer.sites.length,

@@ -69,6 +69,7 @@
     "moat": 1000,
     "framePad": 3000,
     "ring": 1000,
+    "antiSliver": 1,
     "bridgeWidth": 285,
     "bridgeHalfLength": 365,
     "spokeStart": 1355,
