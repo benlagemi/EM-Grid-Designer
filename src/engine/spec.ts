@@ -67,11 +67,26 @@ export interface RoundHoleFilm {
   // process profile's holeFieldMargin (see filmFieldDiameter()).
 }
 
-export interface NoFilm {
-  type: 'none';
+/**
+ * Bare mesh: the foil is removed in every mesh window (layer 1 fills the
+ * windows), but stays under the bars and the rim, where the Ti/Au is the
+ * plating seed for the mesh.
+ */
+export interface BareMeshFilm {
+  type: 'bare';
+  /**
+   * Grows (positive) or shrinks (negative) each layer-1 opening relative to
+   * its window, µm, to allow for misalignment between the layers.
+   */
+  openingOffset: number;
 }
 
-export type FilmSpec = RoundHoleFilm | NoFilm;
+/** Continuous foil: layer 1 stays empty inside the grid. */
+export interface ContinuousFilm {
+  type: 'continuous';
+}
+
+export type FilmSpec = RoundHoleFilm | BareMeshFilm | ContinuousFilm;
 
 export interface WaferSpec {
   /** Id from the process profile's waferSizes, e.g. "4in". */
@@ -144,10 +159,12 @@ export function defaultSpec(): DesignSpec {
 /** Accept a spec of any supported version and return the current version. */
 export function loadSpec(json: unknown): DesignSpec {
   const s = json as DesignSpec | DesignSpecV1;
+  // The old "none" film left layer 1 empty, i.e. a continuous foil.
+  const film = (f: FilmSpec | { type: 'none' }): FilmSpec => (f.type === 'none' ? { type: 'continuous' } : f);
   if (s && s.version === 1) {
-    return { version: 2, name: s.name, designs: [{ name: 'Design A', grid: s.grid, film: s.film }], wafer: s.wafer };
+    return { version: 2, name: s.name, designs: [{ name: 'Design A', grid: s.grid, film: film(s.film) }], wafer: s.wafer };
   }
-  if (s && s.version === 2) return s;
+  if (s && s.version === 2) return { ...s, designs: s.designs.map((d) => ({ ...d, film: film(d.film) })) };
   throw new Error('unsupported design spec version');
 }
 
@@ -201,6 +218,16 @@ export function validateSpec(spec: DesignSpec, profile: ProcessProfile): SpecIss
     if (!profile.supportedFilmTypes.includes(f.type)) {
       issues.push({ path: at('film.type'), message: `film type "${f.type}" is not supported by this process` });
     }
+    if (f.type === 'bare') {
+      checkRange(issues, at('film.openingOffset'), f.openingOffset, L.openingOffset);
+      const smallest = g.mesh.type === 'bars' ? g.mesh.slot : g.mesh.pitch - g.mesh.bar;
+      if (f.openingOffset <= -smallest / 2) {
+        issues.push({ path: at('film.openingOffset'), message: 'openings would vanish: offset must be more than -window/2' });
+      }
+      if (f.openingOffset >= g.mesh.bar / 2) {
+        issues.push({ path: at('film.openingOffset'), message: 'openings would meet across the bars: offset must be less than bar/2' });
+      }
+    }
     if (f.type === 'round') {
       checkRange(issues, at('film.diameter'), f.diameter, L.holeDiameter);
       checkRange(issues, at('film.spacing'), f.spacing, L.holeSpacing);
@@ -231,11 +258,11 @@ export function filmFieldDiameter(gridDiameter: number, profile: ProcessProfile)
   return gridDiameter + 2 * profile.holeFieldMargin;
 }
 
-/** Diameter of everything drawn for one grid of any design (gold disc, or the hole field if larger). */
+/**
+ * Diameter reserved for one grid on the wafer: the hole field (grid diameter
+ * + margin), for every film type, so the wafer layout does not depend on the
+ * film (decision with Ben, matches the Ruby hole_field_r).
+ */
 export function gridFootprintDiameter(spec: DesignSpec, profile: ProcessProfile): number {
-  return Math.max(
-    ...spec.designs.map((d) =>
-      d.film.type === 'round' ? Math.max(d.grid.diameter, filmFieldDiameter(d.grid.diameter, profile)) : d.grid.diameter,
-    ),
-  );
+  return Math.max(...spec.designs.map((d) => Math.max(d.grid.diameter, filmFieldDiameter(d.grid.diameter, profile))));
 }

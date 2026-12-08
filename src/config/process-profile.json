@@ -200,7 +200,7 @@
     }
   ],
   "supportedGridTypes": ["square", "hex", "bars"],
-  "supportedFilmTypes": ["round", "none"],
+  "supportedFilmTypes": ["round", "bare", "continuous"],
   "limits": {
     "gridDiameter": { "min": 2000, "max": 3100 },
     "rimWidth": { "min": 50, "max": 600 },
@@ -210,6 +210,7 @@
     "slotWidth": { "min": 43, "max": 117 },
     "holeDiameter": { "min": 0.5, "max": 50 },
     "holeSpacing": { "min": 0.5, "max": 50 },
+    "openingOffset": { "min": -20, "max": 20 },
     "waferPitch": { "min": 3100, "max": 10000 }
   }
 }

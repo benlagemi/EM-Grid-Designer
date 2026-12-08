@@ -82,6 +82,23 @@ export function buildBars(mesh: BarsMesh, opt: MeshOptions): MeshBuild {
     add(xb, -top, xn, top);
   }
 
+  if (opt.openingOffset !== undefined) {
+    const d = opt.openingOffset;
+    const limit = circle(0, 0, IN_R, CLIP_VERTICES);
+    for (const s of slots) {
+      const pts = clipConvex(
+        [
+          [s.x - w - d, -s.halfLength - d],
+          [s.x + w + d, -s.halfLength - d],
+          [s.x + w + d, s.halfLength + d],
+          [s.x - w - d, s.halfLength + d],
+        ],
+        limit,
+      );
+      if (pts.length) boundaries.push({ layer: 'holes', pts });
+    }
+  }
+
   const windowPolys: Pt[][] = slots.map((s) => [
     [s.x - w, -s.halfLength],
     [s.x + w, -s.halfLength],

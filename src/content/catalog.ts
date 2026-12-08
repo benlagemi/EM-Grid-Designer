@@ -104,11 +104,29 @@ export const FILM_TYPES: CatalogEntry[] = [
     ],
   },
   {
-    id: 'none',
-    name: 'No film',
+    id: 'bare',
+    name: 'Bare mesh (no foil)',
     available: true,
-    summary: 'Mesh only; add your own film.',
-    info: ['Only the gold mesh is patterned (layer 2). Layer 1 stays empty.'],
+    summary: 'Foil removed in every window.',
+    info: [
+      // REVIEW
+      'Layer 1 opens every mesh window (every slot of a bar grid), so the foil is removed there and only the gold mesh remains, e.g. to add your own support film later.',
+      // REVIEW
+      'Under the bars and the rim layer 1 stays closed: the Ti/Au there is the plating seed for the mesh.',
+      // REVIEW: default 0; a small positive value removes foil right up to the bar edges despite misalignment.
+      'The window opening offset grows (positive) or shrinks (negative) each opening relative to its window, to allow for misalignment between the two layers. Openings never reach under the rim.',
+    ],
+  },
+  {
+    id: 'continuous',
+    name: 'Continuous foil (no holes)',
+    available: true,
+    summary: 'Closed foil over the whole grid.',
+    info: [
+      // REVIEW
+      'Layer 1 stays empty inside the grid, so a continuous foil covers every window, e.g. for negative stain or as a base for your own film.',
+      'The wafer field, bridges and alignment marks are the same as for the other films.',
+    ],
   },
   {
     id: 'square-holes',

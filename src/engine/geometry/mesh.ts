@@ -175,6 +175,12 @@ export interface MeshOptions {
   clipRadius: number;
   /** Cell-name prefix. */
   prefix: string;
+  /**
+   * Bare mesh: draw a layer-1 opening over every kept window, grown (positive)
+   * or shrunk (negative) by this many µm and clipped at the mesh radius, so
+   * there is never layer 1 under the rim. Undefined = no openings.
+   */
+  openingOffset?: number;
 }
 
 export function buildMesh(mesh: SquareMesh | HexMesh, opt: MeshOptions): MeshBuild {
@@ -209,7 +215,14 @@ export function buildMesh(mesh: SquareMesh | HexMesh, opt: MeshOptions): MeshBui
 
   // Place `shape` (defined around the origin) at every centre where include()
   // says so: unclipped ones as column arrays of `cellName`, clipped ones flat.
-  const place = (cellName: string, shape: Pt[], include: (i: number, j: number) => boolean) => {
+  const place = (
+    cellName: string,
+    shape: Pt[],
+    include: (i: number, j: number) => boolean,
+    layer: 'mesh' | 'holes' = 'mesh',
+    limitR = clipRadius,
+    limitPoly = clipPoly,
+  ) => {
     const shapeR = maxRadius(shape);
     for (let i = -lat.iRange; i <= lat.iRange; i++) {
       let runStart: number | null = null;
@@ -228,13 +241,13 @@ export function buildMesh(mesh: SquareMesh | HexMesh, opt: MeshOptions): MeshBui
           continue;
         }
         const [cx, cy] = lat.center(i, j);
-        if (Math.hypot(cx, cy) + shapeR <= clipRadius) {
+        if (Math.hypot(cx, cy) + shapeR <= limitR) {
           if (runStart === null) runStart = j;
           runLen++;
         } else {
           flush();
-          const clipped = clipConvex(translate(shape, cx, cy), clipPoly);
-          if (clipped.length) boundaries.push({ layer: 'mesh', pts: clipped });
+          const clipped = clipConvex(translate(shape, cx, cy), limitPoly);
+          if (clipped.length) boundaries.push({ layer, pts: clipped });
         }
       }
       flush();
@@ -251,6 +264,17 @@ export function buildMesh(mesh: SquareMesh | HexMesh, opt: MeshOptions): MeshBui
   const fillName = `${prefix}FILL`;
   cells.push({ ...emptyCell(fillName), boundaries: [{ layer: 'mesh', pts: lat.cellPoly }] });
   place(fillName, lat.cellPoly, (i, j) => state.get(key(i, j)) === 'fill');
+
+  if (opt.openingOffset !== undefined) {
+    // Windows are regular polygons: growing them by d is a scaling about the
+    // centre with the inradius going from window/2 to window/2 + d.
+    const inradius = (mesh.pitch - mesh.bar) / 2;
+    const opening = scale(windowPoly, (inradius + opt.openingOffset) / inradius);
+    const openName = `${prefix}OPEN`;
+    cells.push({ ...emptyCell(openName), boundaries: [{ layer: 'holes', pts: opening }] });
+    // Inscribed polygon: the clipped openings never pass the mesh radius.
+    place(openName, opening, (i, j) => state.get(key(i, j)) === 'keep', 'holes', IN_R, circle(0, 0, IN_R, CLIP_VERTICES));
+  }
 
   return {
     cells,

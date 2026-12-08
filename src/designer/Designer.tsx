@@ -210,10 +210,29 @@ export function Designer() {
             selected={f.type}
             onSelect={(id) =>
               updateDesign((d) => {
-                d.film = id === 'none' ? { type: 'none' } : { type: 'round', diameter: 2, spacing: 1, lattice: 'triangular' };
+                d.film =
+                  id === 'bare'
+                    ? { type: 'bare', openingOffset: 0 }
+                    : id === 'continuous'
+                      ? { type: 'continuous' }
+                      : { type: 'round', diameter: 2, spacing: 1, lattice: 'triangular' };
               })
             }
           />
+          {f.type === 'bare' && (
+            <div className="fields">
+              <NumberField
+                label="Window opening offset"
+                value={f.openingOffset}
+                range={L.openingOffset}
+                step={0.5}
+                onChange={(v) => updateDesign((d) => d.film.type === 'bare' && (d.film.openingOffset = v))}
+                hint="Positive grows the openings, negative shrinks them"
+                error={issueAt(at('film.openingOffset'))}
+              />
+            </div>
+          )}
+          {f.type === 'continuous' && <p className="note">Layer 1 stays empty inside the grid: one closed foil.</p>}
           {f.type === 'round' && (
             <>
               <div className="fields">

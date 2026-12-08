@@ -122,7 +122,12 @@ function buildGrid(spec: DesignSpec, k: number, profile: ProcessProfile): { cell
   const cells: Cell[] = [];
 
   // Layer 2: mesh + rim (with design ID dots on multi-design wafers).
-  const meshOpt = { meshRadius: meshR, clipRadius: clipR, prefix: `${CELL.meshPrefix}${sfx ? `${DESIGN_LETTERS[k]}_` : ''}` };
+  const meshOpt = {
+    meshRadius: meshR,
+    clipRadius: clipR,
+    prefix: `${CELL.meshPrefix}${sfx ? `${DESIGN_LETTERS[k]}_` : ''}`,
+    openingOffset: d.film.type === 'bare' ? d.film.openingOffset : undefined,
+  };
   const mesh = d.grid.mesh.type === 'bars' ? buildBars(d.grid.mesh, meshOpt) : buildMesh(d.grid.mesh, meshOpt);
   cells.push(...mesh.cells);
   // REVIEW: design k gets k + 1 dots at each angle, only when the wafer has several designs.

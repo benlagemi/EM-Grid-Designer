@@ -16,7 +16,7 @@ export interface FilmScene {
 export interface DesignScene {
   /** Mesh shapes of one grid (grid-local), counter-clockwise, as exported. */
   meshPath: Path2D;
-  /** Design ID dots (layer 1, grid-local). */
+  /** Layer-1 shapes of the grid cell (ID dots, bare-mesh openings), grid-local. */
   idDots: Path2D;
   film: FilmScene | null;
   meshR: number;
@@ -57,7 +57,9 @@ export function buildScene(spec: DesignSpec, profile: ProcessProfile, result: Bu
     const meshPath = new Path2D();
     addPolys(meshPath, flattenLayer(result.library, result.designs[k].cell, 'mesh'));
     const idDots = new Path2D();
-    addPolys(idDots, result.designs[k].grid.idDots);
+    // Layer-1 shapes of the grid cell itself: ID dots, and for a bare mesh the
+    // window openings (cheap to flatten: no film cell below).
+    addPolys(idDots, d.film.type === 'bare' ? flattenLayer(result.library, result.designs[k].cell, 'holes') : result.designs[k].grid.idDots);
     let film: FilmScene | null = null;
     if (d.film.type === 'round') {
       const field = filmFieldDiameter(d.grid.diameter, profile);

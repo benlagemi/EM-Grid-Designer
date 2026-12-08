@@ -135,6 +135,8 @@ export interface ProcessProfile {
     slotWidth: Range;
     holeDiameter: Range;
     holeSpacing: Range;
+    /** Bare mesh: growth of the layer-1 window openings (negative = shrink). */
+    openingOffset: Range;
     waferPitch: Range;
   };
 }
