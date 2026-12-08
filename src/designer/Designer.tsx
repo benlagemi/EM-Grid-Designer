@@ -37,8 +37,8 @@ function memoryFor(d: GridDesign): MeshMemory {
   };
 }
 
-export function Designer() {
-  const [spec, setSpec] = useState<DesignSpec>(defaultSpec);
+export function Designer({ initial }: { initial?: DesignSpec }) {
+  const [spec, setSpec] = useState<DesignSpec>(() => (initial ? structuredClone(initial) : defaultSpec()));
   const [active, setActive] = useState(0);
   // Remember the parameters of each mesh type per design while the user switches types.
   const meshMemory = useRef<MeshMemory[]>(spec.designs.map(memoryFor));

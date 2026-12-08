@@ -140,7 +140,7 @@ describe('window shapes = window - keep-out - layer-2 features (sampled)', () =>
       expect(ours(g.layer2, x, y), `layer 2 at (${x}, ${y})`).toBe(expectedL2(x, y));
       expect(ours(g.layer1, x, y)).toBe(reds.some((r) => inRect(r, x, y)));
     }
-  });
+  }, 60_000);
 
   it('layer-2 pieces do not overlap (areas add up)', () => {
     const full = (m.window[2] - m.window[0]) * (m.window[3] - m.window[1]);

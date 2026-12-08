@@ -21,15 +21,12 @@ export const HOME = {
 
 export const HELP = {
   title: 'Help me choose',
-  status: 'Coming soon. The questionnaire and its recommendation rules are being written and reviewed.',
-  // REVIEW: the questions the questionnaire will ask.
-  questions: [
-    'What is your sample: purified protein, cells grown on the grid, tissue sections, or something else?',
-    'Will you image at cryogenic temperature or at room temperature?',
-    'Do you grow cells directly on the grid?',
-    'Is it single-particle analysis or tomography (tilt series)?',
-    'Do you need correlative light and electron microscopy (CLEM)?',
-  ],
+  // REVIEW
+  intro:
+    'Answer a few questions about your experiment. The suggestions update as you answer; open one in the designer to adjust it. The rules are simple and transparent (no AI): every suggestion says why it was chosen.',
+  status: 'Draft rules, not yet reviewed by an expert. Check the suggestions before you fabricate.',
+  resultsTitle: 'Suggested designs',
+  openButton: 'Open in designer',
 };
 
 export const PROTOCOL = {

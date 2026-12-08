@@ -1,4 +1,4 @@
-import { ABOUT, HELP, HOME, PROTOCOL } from '../content/pages.ts';
+import { ABOUT, HOME, PROTOCOL } from '../content/pages.ts';
 import { href } from './routes.ts';
 
 export function HomePage() {
@@ -18,24 +18,6 @@ export function HomePage() {
           <span className="entry-button">{HOME.help.button} →</span>
         </a>
       </div>
-    </div>
-  );
-}
-
-export function HelpPage() {
-  return (
-    <div className="page-narrow">
-      <h1>{HELP.title}</h1>
-      <p className="placeholder-note">{HELP.status}</p>
-      <p>The questionnaire will ask:</p>
-      <ol>
-        {HELP.questions.map((q) => (
-          <li key={q}>{q}</li>
-        ))}
-      </ol>
-      <p>
-        Until then, start in the <a href={href('/designer')}>designer</a>; every option has an (i) with an explanation.
-      </p>
     </div>
   );
 }

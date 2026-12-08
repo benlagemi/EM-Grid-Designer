@@ -1,9 +1,18 @@
+import { useState } from 'react';
 import { Designer } from './designer/Designer.tsx';
-import { AboutPage, HelpPage, HomePage, ProtocolPage } from './pages/Pages.tsx';
+import { AboutPage, HomePage, ProtocolPage } from './pages/Pages.tsx';
+import { HelpPage } from './pages/HelpPage.tsx';
 import { ROUTES, href, useRoute } from './pages/routes.ts';
+import type { DesignSpec } from './engine/index.ts';
 
 export function App() {
   const route = useRoute();
+  // A design handed to the Designer from "Help me choose" (key forces a fresh Designer).
+  const [seed, setSeed] = useState<{ key: number; spec?: DesignSpec }>({ key: 0 });
+  const openInDesigner = (spec: DesignSpec) => {
+    setSeed((s) => ({ key: s.key + 1, spec }));
+    window.location.hash = href('/designer');
+  };
   return (
     <>
       <header className="site-header">
@@ -26,9 +35,9 @@ export function App() {
         {route === '/' && <HomePage />}
         {/* Kept mounted so the design survives a visit to another page. */}
         <div hidden={route !== '/designer'}>
-          <Designer />
+          <Designer key={seed.key} initial={seed.spec} />
         </div>
-        {route === '/help' && <HelpPage />}
+        {route === '/help' && <HelpPage onOpen={openInDesigner} />}
         {route === '/protocol' && <ProtocolPage />}
         {route === '/about' && <AboutPage />}
       </main>
