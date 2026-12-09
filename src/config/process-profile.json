@@ -222,7 +222,7 @@
     "squarePitch": { "min": 20, "max": 1000 },
     "hexPitch": { "min": 20, "max": 1000 },
     "meshBar": { "min": 5, "max": 200 },
-    "slotWidth": { "min": 43, "max": 117 },
+    "slotWidth": { "min": 43, "max": 200 },
     "holeDiameter": { "min": 0.5, "max": 50 },
     "holeSpacing": { "min": 0.5, "max": 50 },
     "openingOffset": { "min": -20, "max": 20 },

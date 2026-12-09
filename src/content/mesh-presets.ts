@@ -17,3 +17,34 @@ export const SQUARE_MESH_PRESETS: MeshPreset[] = [
   { mesh: 200, pitch: 125, bar: 40 },
   { mesh: 400, pitch: 63, bar: 33 },
 ];
+
+/** Parallel bar grid from the commercial catalog. */
+export interface BarPreset {
+  /** Catalog code. */
+  code: string;
+  /** Bar pitch (bar + slot), µm. */
+  pitch: number;
+  slot: number;
+  bar: number;
+  /** Shown next to the preset (where the catalog differs or is unclear). */
+  note?: string;
+}
+
+// Source: EMS / Veco specimen grids listing (emsdiasum.com/veco-specimen-grids),
+// parallel bar grids. REVIEW
+export const BAR_PRESETS: BarPreset[] = [
+  { code: 'R100', pitch: 250, slot: 200, bar: 50, note: 'listed as HDR100' },
+  { code: 'R200', pitch: 125, slot: 85, bar: 40 },
+  {
+    code: 'R300',
+    pitch: 83,
+    slot: 45,
+    bar: 38,
+    // REVIEW: Veco lists R300 with pitch 85 µm, slot 45 µm and bar 38 µm, which do not add up
+    // (45 + 38 = 83). We keep slot and bar as listed, so the pitch here is 83 µm.
+    note: 'Veco lists the pitch as 85 µm; slot 45 + bar 38 gives 83 µm',
+  },
+];
+
+/** Default parallel bar grid: R200. */
+export const DEFAULT_BAR_PRESET = BAR_PRESETS[1];

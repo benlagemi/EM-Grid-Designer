@@ -28,6 +28,7 @@ import { Preview } from './preview/Preview.tsx';
 import { buildScene } from './preview/scene.ts';
 import { downloadBytes, fileSlug } from './download.ts';
 import { MeshSizeField } from './MeshSizeField.tsx';
+import { BarPresetField } from './BarPresetField.tsx';
 import { ChecksPanel } from './ChecksPanel.tsx';
 
 /**
@@ -113,6 +114,9 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
             onChange={(mm) => updateDesign((d) => (d.grid.mesh = mm))}
           />
         );
+      case 'bar-preset':
+        if (m.type !== 'bars') return null;
+        return <BarPresetField key={id} mesh={m} onChange={(mm) => updateDesign((d) => (d.grid.mesh = mm))} />;
       case 'slot':
         if (m.type !== 'bars') return null;
         return (

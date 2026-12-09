@@ -44,7 +44,7 @@ export function defaultMesh(type: MeshType): Mesh {
       // REVIEW: the "standard" hexagon of the mask 2 script (50 µm across flats + 9 µm bar).
       return { type: 'hex', pitch: 59, bar: 9 };
     case 'bars':
-      return { type: 'bars', bar: 50, slot: 80 };
+      return { type: 'bars', bar: 40, slot: 85 }; // catalog R200 (src/content/mesh-presets.ts)
   }
 }
 
@@ -55,7 +55,7 @@ export function meshControls(mesh: Mesh): ControlId[] {
     case 'hex':
       return ['equivalent-mesh', 'bar'];
     case 'bars':
-      return ['slot', 'bar'];
+      return ['bar-preset', 'slot', 'bar'];
   }
 }
 

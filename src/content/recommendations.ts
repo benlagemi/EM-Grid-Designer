@@ -90,8 +90,8 @@ export const CANDIDATES: Candidate[] = [
   {
     id: 'tomo-bars',
     name: 'Parallel bars, R2/2 holey film',
-    summary: '50 µm bars with 80 µm slots and 2 µm holes, 2 µm apart.',
-    mesh: { type: 'bars', bar: 50, slot: 80 },
+    summary: 'R200 parallel bars (85 µm slots, 40 µm bars) and 2 µm holes, 2 µm apart.',
+    mesh: { type: 'bars', bar: 40, slot: 85 },
     film: { type: 'round', diameter: 2, spacing: 2, lattice: 'triangular' },
     base: 1,
     rules: [

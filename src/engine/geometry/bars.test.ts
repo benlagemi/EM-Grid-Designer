@@ -81,7 +81,7 @@ describe.each([
 describe('parallel bars: validation', () => {
   it('limits the slot width to the catalog range', () => {
     expect(validateSpec(barSpec(50, 30), profile).map((i) => i.path)).toContain('designs.0.grid.mesh.slot');
-    expect(validateSpec(barSpec(50, 130), profile).map((i) => i.path)).toContain('designs.0.grid.mesh.slot');
+    expect(validateSpec(barSpec(50, 210), profile).map((i) => i.path)).toContain('designs.0.grid.mesh.slot');
   });
 
   it('cuts the institution name out of the rim at the top', () => {

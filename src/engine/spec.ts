@@ -29,7 +29,7 @@ export interface BarsMesh {
   type: 'bars';
   /** Width of each parallel bar. */
   bar: number;
-  /** Width of the open slot between bars (catalog range 43–117 µm). */
+  /** Width of the open slot between bars (43–200 µm, covering the R100–R300 catalog grids). */
   slot: number;
 }
 

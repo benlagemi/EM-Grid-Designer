@@ -89,3 +89,22 @@ describe('standing rule: each type shows only its own parameters', () => {
     expect(filmParams(defaultFilm('continuous'))).toEqual([]);
   });
 });
+
+describe('parallel bar catalog presets', () => {
+  it('R100 / R200 / R300 have pitch = slot + bar, pass the checks, and R200 is the default', async () => {
+    const { BAR_PRESETS, DEFAULT_BAR_PRESET } = await import('../content/mesh-presets.ts');
+    expect(BAR_PRESETS.map((p) => p.code)).toEqual(['R100', 'R200', 'R300']);
+    for (const p of BAR_PRESETS) {
+      expect(p.slot + p.bar, p.code).toBe(p.pitch);
+      const s = defaultSpec();
+      s.designs[0].grid.mesh = { type: 'bars', slot: p.slot, bar: p.bar };
+      expect(validateSpec(s, profile), p.code).toEqual([]);
+    }
+    expect(defaultMesh('bars')).toEqual({ type: 'bars', slot: DEFAULT_BAR_PRESET.slot, bar: DEFAULT_BAR_PRESET.bar });
+    expect(DEFAULT_BAR_PRESET.code).toBe('R200');
+  });
+
+  it('slot limit is 43–200 µm', () => {
+    expect(profile.limits.slotWidth).toEqual({ min: 43, max: 200 });
+  });
+});

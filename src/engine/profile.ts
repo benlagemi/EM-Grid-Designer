@@ -139,7 +139,7 @@ export interface ProcessProfile {
     squarePitch: Range;
     hexPitch: Range;
     meshBar: Range;
-    /** Slot width of parallel bar grids (catalog range). */
+    /** Slot width of parallel bar grids (covers the catalog R100–R300). */
     slotWidth: Range;
     holeDiameter: Range;
     holeSpacing: Range;
