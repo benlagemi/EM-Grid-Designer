@@ -57,6 +57,15 @@ Author: Ben Lagemi (master's thesis work on fabricated EM grids).
 12. **Grid text = the institution name only** (Hershey font, like the Ruby logo);
     it replaces the earlier rim notches as the side indicator.
 
+13. **Standing rule: everything matches the selected type.** Controls, labels,
+    units, (i) text, checks and methods text must match the selected grid and
+    film type (e.g. "side" instead of "diameter" for square holes; no mesh-size
+    dropdown for radial). Switching types must not leave stale controls or values
+    of the previous type. `src/engine/params.ts` is the single list per type
+    (defaults, Designer controls, named values for the manifest and methods);
+    `src/engine/params.test.ts` checks each type exposes only its own parameters.
+    Add every new type there.
+
 ## Planned features (not built yet, do not drop)
 - **Fabrication target choice: "Maskless (MLA)" or "Photomask".** MLA stays the
   default and is the first route we validate. Photomask adds the mask-shop

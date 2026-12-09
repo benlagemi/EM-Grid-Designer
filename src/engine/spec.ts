@@ -4,6 +4,7 @@ import type { ProcessProfile } from './profile.ts';
 import { isDrawable } from './text/text.ts';
 import { idDotPolygons } from './geometry/rim.ts';
 import { rimText } from './geometry/rimtext.ts';
+import { defaultFilm, defaultMesh } from './params.ts';
 
 // Mesh number convention (commercial catalogs): mesh = 25000 / pitch in µm,
 // so 200 mesh = 125 µm. See MESH_CONVENTION_UM.
@@ -158,19 +159,8 @@ export interface DesignSpecV1 {
 export function defaultDesign(name = 'Design A'): GridDesign {
   return {
     name,
-    grid: {
-      diameter: 3009,
-      rimWidth: 215,
-      mesh: { type: 'square', pitch: 125, bar: 40 }, // catalog 200 mesh
-    },
-    film: {
-      type: 'round',
-      diameter: 2,
-      spacing: 1,
-      // REVIEW: triangular matches the Ruby scripts (lattice :rows). Check
-      // whether commercial R2/1 foils use a square or a triangular array.
-      lattice: 'triangular',
-    },
+    grid: { diameter: 3009, rimWidth: 215, mesh: defaultMesh('square') },
+    film: defaultFilm('round'),
   };
 }
 

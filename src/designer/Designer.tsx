@@ -1,8 +1,12 @@
 import { useMemo, useRef, useState } from 'react';
-import type { BarsMesh, BuildResult, DesignSpec, GridDesign, HexMesh, SquareMesh } from '../engine/index.ts';
+import type { BuildResult, ControlId, DesignSpec, FilmSpec, FilmType, GridDesign, Mesh, MeshType } from '../engine/index.ts';
 import {
   MAX_DESIGNS,
   buildDesign,
+  defaultFilm,
+  defaultMesh,
+  filmControls,
+  meshControls,
   defaultSpec,
   designLetter,
   filmFieldDiameter,
@@ -23,28 +27,25 @@ import { downloadBytes, fileSlug } from './download.ts';
 import { MeshSizeField } from './MeshSizeField.tsx';
 import { ChecksPanel } from './ChecksPanel.tsx';
 
-// REVIEW: default hexagonal mesh = the "standard" hexagon of the mask 2 script
-// (50 µm across flats + 9 µm bar = 59 µm centre spacing, ≈ 424 equivalent mesh).
-const DEFAULT_HEX: HexMesh = { type: 'hex', pitch: 59, bar: 9 };
-// REVIEW: starting values for parallel bars (not a catalog preset; presets come from a vendor datasheet).
-const DEFAULT_BARS: BarsMesh = { type: 'bars', bar: 50, slot: 80 };
+/**
+ * Per design: the last values of each grid and film type the user had, so
+ * switching back restores them. A type never sees another type's values:
+ * new types start from defaultMesh() / defaultFilm().
+ */
+interface TypeMemory {
+  mesh: Partial<Record<MeshType, Mesh>>;
+  film: Partial<Record<FilmType, FilmSpec>>;
+}
 
-type MeshMemory = { square: SquareMesh; hex: HexMesh; bars: BarsMesh };
-
-function memoryFor(d: GridDesign): MeshMemory {
-  const m = d.grid.mesh;
-  return {
-    square: m.type === 'square' ? m : { type: 'square', pitch: 125, bar: 40 },
-    hex: m.type === 'hex' ? m : DEFAULT_HEX,
-    bars: m.type === 'bars' ? m : DEFAULT_BARS,
-  };
+function memoryFor(d: GridDesign): TypeMemory {
+  return { mesh: { [d.grid.mesh.type]: d.grid.mesh }, film: { [d.film.type]: d.film } };
 }
 
 export function Designer({ initial }: { initial?: DesignSpec }) {
   const [spec, setSpec] = useState<DesignSpec>(() => (initial ? structuredClone(initial) : defaultSpec()));
   const [active, setActive] = useState(0);
   // Remember the parameters of each mesh type per design while the user switches types.
-  const meshMemory = useRef<MeshMemory[]>(spec.designs.map(memoryFor));
+  const memory = useRef<TypeMemory[]>(spec.designs.map(memoryFor));
 
   const issues = useMemo(() => validateSpec(spec, PROFILE), [spec]);
   const lastGood = useRef<{ result: BuildResult; spec: DesignSpec } | null>(null);
@@ -71,11 +72,9 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
       const next: DesignSpec = structuredClone(prev);
       fn(next);
       next.designs.forEach((d, k) => {
-        const mem = (meshMemory.current[k] ??= memoryFor(d));
-        const m = d.grid.mesh;
-        if (m.type === 'square') mem.square = m;
-        else if (m.type === 'hex') mem.hex = m;
-        else mem.bars = m;
+        const mem = (memory.current[k] ??= memoryFor(d));
+        mem.mesh[d.grid.mesh.type] = d.grid.mesh;
+        mem.film[d.film.type] = d.film;
       });
       return next;
     });
@@ -91,8 +90,109 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
       }
       s.designs.length = count;
     });
-    meshMemory.current.length = Math.min(meshMemory.current.length, count);
+    memory.current.length = Math.min(memory.current.length, count);
     setActive((x) => Math.min(x, count - 1));
+  };
+
+  /** One Designer control; which ones appear is decided by meshControls() / filmControls(). */
+  const control = (id: ControlId) => {
+    const m = g.mesh;
+    switch (id) {
+      case 'mesh-size':
+      case 'equivalent-mesh':
+        if (m.type !== 'square' && m.type !== 'hex') return null;
+        return (
+          <MeshSizeField
+            key={`${a}-${m.type}`}
+            mesh={m}
+            pitchRange={m.type === 'square' ? L.squarePitch : L.hexPitch}
+            pitchError={issueAt(at('grid.mesh.pitch'))}
+            onChange={(mm) => updateDesign((d) => (d.grid.mesh = mm))}
+          />
+        );
+      case 'slot':
+        if (m.type !== 'bars') return null;
+        return (
+          <NumberField
+            key={id}
+            label="Slot width"
+            value={m.slot}
+            range={L.slotWidth}
+            onChange={(v) => updateDesign((d) => d.grid.mesh.type === 'bars' && (d.grid.mesh.slot = v))}
+            hint={`Bar pitch ${+(m.bar + m.slot).toFixed(2)} µm · open area ${Math.round((100 * m.slot) / (m.bar + m.slot))}%`}
+            error={issueAt(at('grid.mesh.slot'))}
+          />
+        );
+      case 'bar':
+        return (
+          <NumberField
+            key={id}
+            label="Bar width"
+            value={m.bar}
+            range={L.meshBar}
+            onChange={(v) => updateDesign((d) => (d.grid.mesh.bar = v))}
+            error={issueAt(at('grid.mesh.bar'))}
+          />
+        );
+      case 'hole-diameter':
+        if (f.type !== 'round') return null;
+        return (
+          <NumberField
+            key={id}
+            label="Hole diameter"
+            value={f.diameter}
+            range={L.holeDiameter}
+            step={0.1}
+            onChange={(v) => updateDesign((d) => d.film.type === 'round' && (d.film.diameter = v))}
+            error={issueAt(at('film.diameter'))}
+          />
+        );
+      case 'hole-spacing':
+        if (f.type !== 'round') return null;
+        return (
+          <NumberField
+            key={id}
+            label="Spacing (edge to edge)"
+            value={f.spacing}
+            range={L.holeSpacing}
+            step={0.1}
+            onChange={(v) => updateDesign((d) => d.film.type === 'round' && (d.film.spacing = v))}
+            hint={`Pitch ${+(f.diameter + f.spacing).toFixed(3)} µm`}
+            error={issueAt(at('film.spacing'))}
+          />
+        );
+      case 'lattice':
+        if (f.type !== 'round') return null;
+        return (
+          <div className="field" key={id}>
+            <label htmlFor="lattice">Lattice</label>
+            <select
+              id="lattice"
+              value={f.lattice}
+              onChange={(e) => updateDesign((d) => d.film.type === 'round' && (d.film.lattice = e.target.value as 'triangular' | 'square'))}
+            >
+              <option value="triangular">Triangular (as reference masks)</option>
+              <option value="square">Square</option>
+            </select>
+          </div>
+        );
+      case 'opening-offset':
+        if (f.type !== 'bare') return null;
+        return (
+          <NumberField
+            key={id}
+            label="Window opening offset"
+            value={f.openingOffset}
+            range={L.openingOffset}
+            step={0.5}
+            onChange={(v) => updateDesign((d) => d.film.type === 'bare' && (d.film.openingOffset = v))}
+            hint="Positive grows the openings, negative shrinks them"
+            error={issueAt(at('film.openingOffset'))}
+          />
+        );
+      default:
+        return null;
+    }
   };
 
   const download = () => {
@@ -156,7 +256,12 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
             label="Grid type"
             entries={GRID_TYPES}
             selected={g.mesh.type}
-            onSelect={(id) => updateDesign((d) => (d.grid.mesh = structuredClone(meshMemory.current[a][id as keyof MeshMemory])))}
+            onSelect={(id) =>
+              updateDesign((d) => {
+                const type = id as MeshType;
+                d.grid.mesh = structuredClone(memory.current[a]?.mesh[type] ?? defaultMesh(type));
+              })
+            }
           />
           <div className="fields">
             <NumberField
@@ -175,33 +280,7 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
               error={issueAt(at('grid.rimWidth'))}
             />
           </div>
-          <div className="fields fields-mesh">
-            {g.mesh.type === 'bars' ? (
-              <NumberField
-                label="Slot width"
-                value={g.mesh.slot}
-                range={L.slotWidth}
-                onChange={(v) => updateDesign((d) => d.grid.mesh.type === 'bars' && (d.grid.mesh.slot = v))}
-                hint={`Bar pitch ${+(g.mesh.bar + g.mesh.slot).toFixed(2)} µm · open area ${Math.round((100 * g.mesh.slot) / (g.mesh.bar + g.mesh.slot))}%`}
-                error={issueAt(at('grid.mesh.slot'))}
-              />
-            ) : (
-              <MeshSizeField
-                key={`${a}-${g.mesh.type}`}
-                mesh={g.mesh}
-                pitchRange={g.mesh.type === 'square' ? L.squarePitch : L.hexPitch}
-                pitchError={issueAt(at('grid.mesh.pitch'))}
-                onChange={(m) => updateDesign((d) => (d.grid.mesh = m))}
-              />
-            )}
-            <NumberField
-              label="Bar width"
-              value={g.mesh.bar}
-              range={L.meshBar}
-              onChange={(v) => updateDesign((d) => (d.grid.mesh.bar = v))}
-              error={issueAt(at('grid.mesh.bar'))}
-            />
-          </div>
+          <div className="fields fields-mesh">{meshControls(g.mesh).map((c) => control(c))}</div>
           <div className={`field institution-field${issueAt('institution') ? ' field-invalid' : ''}`}>
             <label htmlFor="institution">Institution name{n > 1 ? ' (all designs)' : ''}</label>
             <input
@@ -230,69 +309,19 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
             selected={f.type}
             onSelect={(id) =>
               updateDesign((d) => {
-                d.film =
-                  id === 'bare'
-                    ? { type: 'bare', openingOffset: 0 }
-                    : id === 'continuous'
-                      ? { type: 'continuous' }
-                      : { type: 'round', diameter: 2, spacing: 1, lattice: 'triangular' };
+                const type = id as FilmType;
+                d.film = structuredClone(memory.current[a]?.film[type] ?? defaultFilm(type));
               })
             }
           />
-          {f.type === 'bare' && (
-            <div className="fields">
-              <NumberField
-                label="Window opening offset"
-                value={f.openingOffset}
-                range={L.openingOffset}
-                step={0.5}
-                onChange={(v) => updateDesign((d) => d.film.type === 'bare' && (d.film.openingOffset = v))}
-                hint="Positive grows the openings, negative shrinks them"
-                error={issueAt(at('film.openingOffset'))}
-              />
-            </div>
-          )}
+          {filmControls(f).length > 0 && <div className="fields">{filmControls(f).map((c) => control(c))}</div>}
           {f.type === 'continuous' && <p className="note">Layer 1 stays empty inside the grid: one closed foil.</p>}
           {f.type === 'round' && (
-            <>
-              <div className="fields">
-                <NumberField
-                  label="Hole diameter"
-                  value={f.diameter}
-                  range={L.holeDiameter}
-                  step={0.1}
-                  onChange={(v) => updateDesign((d) => d.film.type === 'round' && (d.film.diameter = v))}
-                  error={issueAt(at('film.diameter'))}
-                />
-                <NumberField
-                  label="Spacing (edge to edge)"
-                  value={f.spacing}
-                  range={L.holeSpacing}
-                  step={0.1}
-                  onChange={(v) => updateDesign((d) => d.film.type === 'round' && (d.film.spacing = v))}
-                  error={issueAt(at('film.spacing'))}
-                />
-                <div className="field">
-                  <label htmlFor="lattice">Lattice</label>
-                  <select
-                    id="lattice"
-                    value={f.lattice}
-                    onChange={(e) =>
-                      updateDesign((d) => d.film.type === 'round' && (d.film.lattice = e.target.value as 'triangular' | 'square'))
-                    }
-                  >
-                    <option value="triangular">Triangular (as reference masks)</option>
-                    <option value="square">Square</option>
-                  </select>
-                  <span className="field-help">Pitch {+(f.diameter + f.spacing).toFixed(3)} µm</span>
-                </div>
-              </div>
-              <p className="note">
-                R{+f.diameter.toFixed(2)}/{+f.spacing.toFixed(2)}. Holes extend {PROFILE.holeFieldMargin} µm beyond the
-                grid edge ({+filmFieldDiameter(g.diameter, PROFILE).toFixed(1)} µm field), so they still reach the rim if
-                the layers are slightly misaligned. This margin is a process setting.
-              </p>
-            </>
+            <p className="note">
+              R{+f.diameter.toFixed(2)}/{+f.spacing.toFixed(2)}. Holes extend {PROFILE.holeFieldMargin} µm beyond the grid
+              edge ({+filmFieldDiameter(g.diameter, PROFILE).toFixed(1)} µm field), so they still reach the rim if the layers
+              are slightly misaligned. This margin is a process setting.
+            </p>
           )}
         </div>
 
