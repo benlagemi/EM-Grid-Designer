@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "name": "Radial, 60 um bars, rings 300 um apart, 200 um hub",
+  "designs": [
+    {
+      "name": "Design A",
+      "grid": { "diameter": 3009, "rimWidth": 215, "mesh": { "type": "radial", "bar": 60, "ringSpacing": 300, "hubRadius": 200 } },
+      "film": { "type": "continuous" }
+    }
+  ],
+  "institution": "",
+  "wafer": { "size": "4in", "pitch": 3440 }
+}

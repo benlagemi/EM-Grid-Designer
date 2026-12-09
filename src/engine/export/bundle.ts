@@ -5,6 +5,7 @@ import { filmFieldDiameter, labelTexts } from '../spec.ts';
 import type { ProcessProfile } from '../profile.ts';
 import type { BuildResult } from '../build.ts';
 import { designLetter } from '../build.ts';
+import { describeSpokes, radialLayout } from '../geometry/radial.ts';
 import { MESH_NAMES, filmParams, meshParams, type ParamValue } from '../params.ts';
 import { writeGds } from '../gds/writer.ts';
 import { makeZip } from './zip.ts';
@@ -125,9 +126,17 @@ export function methodsText(spec: DesignSpec, profile: ProcessProfile, result: B
         : d.film.type === 'bare'
           ? `The film is removed in every window (bare mesh; ${list(filmParams(d.film))}) and kept under the bars and the rim.`
           : 'The support film is continuous (no holes).';
+    const m = d.grid.mesh;
+    const radial =
+      m.type === 'radial'
+        ? (() => {
+            const lay = radialLayout(m, d.grid.diameter / 2 - d.grid.rimWidth);
+            return `: ${lay.rings.length} rings at r = ${lay.rings.map((x) => +x.toFixed(1)).join(', ')} µm and ${describeSpokes(lay)}`;
+          })()
+        : '';
     parts.push(
       `${who} is a ${um(d.grid.diameter)} diameter gold disc with a ${um(d.grid.rimWidth)} solid rim and a ${MESH_NAMES[d.grid.mesh.type]} ` +
-        `(${list(meshParams(d.grid.mesh))}); ${r.stats.windowsPerGrid} ${d.grid.mesh.type === 'bars' ? 'slots' : 'windows'} give an open area of ` +
+        `(${list(meshParams(d.grid.mesh))}${radial}); ${r.stats.windowsPerGrid} ${d.grid.mesh.type === 'bars' ? 'slots' : 'windows'} give an open area of ` +
         `${(100 * r.stats.openAreaFractionInsideRim).toFixed(1)} % inside the rim. ${film}` +
         (multi ? ` The rim carries ${k + 1} design ID ${k ? 'dots' : 'dot'} (${um(profile.designId.dotDiameter)}) at each of three positions.` : ''),
     );

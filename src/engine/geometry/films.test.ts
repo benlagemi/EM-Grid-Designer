@@ -26,6 +26,7 @@ function grown(poly: Pt[], d: number, mesh: Mesh): Pt[] {
     return [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
   }
   const cx = poly.reduce((a, p) => a + p[0], 0) / poly.length;
+  if (mesh.type === 'radial') throw new Error('radial openings are tested separately');
   const cy = poly.reduce((a, p) => a + p[1], 0) / poly.length;
   const inr = (mesh.pitch - mesh.bar) / 2;
   return translate(scale(translate(poly, -cx, -cy), (inr + d) / inr), cx, cy);

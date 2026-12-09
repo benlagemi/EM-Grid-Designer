@@ -214,7 +214,7 @@
       ]
     }
   ],
-  "supportedGridTypes": ["square", "hex", "bars"],
+  "supportedGridTypes": ["square", "hex", "bars", "radial"],
   "supportedFilmTypes": ["round", "square", "bare", "continuous"],
   "limits": {
     "gridDiameter": { "min": 2000, "max": 3100 },
@@ -223,6 +223,8 @@
     "hexPitch": { "min": 20, "max": 1000 },
     "meshBar": { "min": 5, "max": 200 },
     "slotWidth": { "min": 43, "max": 200 },
+    "ringSpacing": { "min": 60, "max": 600 },
+    "hubRadius": { "min": 50, "max": 600 },
     "holeDiameter": { "min": 0.5, "max": 50 },
     "holeSide": { "min": 0.5, "max": 50 },
     "holeSpacing": { "min": 0.5, "max": 50 },

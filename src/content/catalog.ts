@@ -41,9 +41,15 @@ export const GRID_TYPES: CatalogEntry[] = [
   {
     id: 'radial',
     name: 'Radial',
-    available: false,
-    summary: 'Spokes from the centre.',
-    info: ['Coming soon.'],
+    available: true,
+    summary: 'Spokes and rings from a solid hub.',
+    info: [
+      // REVIEW
+      'Straight spokes from a solid hub, crossed by concentric rings. All bars have the same width. The windows are ring sectors, so their size grows little from the centre to the rim, and the hub marks the grid centre.',
+      // REVIEW: our definition; catalog radial grids differ in detail.
+      'Rings are centred at hub radius + k × ring spacing. The grid starts with 8 spokes; at a ring where the next windows would be wider than 2 × ring spacing, the spokes double, and the new spokes start on that ring midway between the old ones.',
+      'No ring is closer than half a ring spacing to the rim, so the outer windows end at the rim and never become thin slivers.',
+    ],
   },
   {
     id: 'bars',

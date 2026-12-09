@@ -141,6 +141,10 @@ export interface ProcessProfile {
     meshBar: Range;
     /** Slot width of parallel bar grids (covers the catalog R100–R300). */
     slotWidth: Range;
+    /** Radial grid: ring centre to ring centre. */
+    ringSpacing: Range;
+    /** Radial grid: solid hub radius. */
+    hubRadius: Range;
     holeDiameter: Range;
     /** Side of square film holes. */
     holeSide: Range;

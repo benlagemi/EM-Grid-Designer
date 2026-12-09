@@ -9,6 +9,7 @@ import { designLetter } from '../build.ts';
 import { flattenLayer } from '../library.ts';
 import { pointInPolygon } from '../geometry/polygon.ts';
 import { holeGap } from '../geometry/film.ts';
+import { smallestOpening } from '../spec.ts';
 
 export type CheckStatus = 'pass' | 'fail' | 'warn' | 'info';
 
@@ -125,9 +126,12 @@ export function runChecks(spec: DesignSpec, profile: ProcessProfile, result: Bui
     const g = multi ? `Design ${designLetter(k)}: ${d.name}` : 'Grid';
     const id = (s: string) => `d${k}.${s}`;
     const m = d.grid.mesh;
-    out.push(minCheck(id('bar'), g, m.type === 'bars' ? 'Bar width' : 'Mesh bar width', m.bar, F, 'feature'));
-    const opening = m.type === 'bars' ? m.slot : m.pitch - m.bar;
-    out.push(minCheck(id('window'), g, m.type === 'bars' ? 'Slot width' : 'Window size', opening, S, 'spacing'));
+    const meshR = d.grid.diameter / 2 - d.grid.rimWidth;
+    const barLabel = m.type === 'bars' ? 'Bar width' : m.type === 'radial' ? 'Ring and spoke width' : 'Mesh bar width';
+    out.push(minCheck(id('bar'), g, barLabel, m.bar, F, 'feature'));
+    const opening = smallestOpening(m, meshR);
+    const winLabel = m.type === 'bars' ? 'Slot width' : m.type === 'radial' ? 'Smallest window (depth or width at its inner edge)' : 'Window size';
+    out.push(minCheck(id('window'), g, winLabel, opening, S, 'spacing'));
     out.push(minCheck(id('rim'), g, 'Rim width', d.grid.rimWidth, F, 'feature'));
 
     const f = d.film;

@@ -16,6 +16,7 @@ import { buildBars } from './geometry/bars.ts';
 import { idDotPolygons, rimShapes } from './geometry/rim.ts';
 import { rimText } from './geometry/rimtext.ts';
 import { holePolygon, placeFilm } from './geometry/film.ts';
+import { buildRadial } from './geometry/radial.ts';
 import type { WaferLayout } from './wafer.ts';
 import { waferLayout } from './wafer.ts';
 import { markGeometry } from './marks.ts';
@@ -141,7 +142,8 @@ function buildGrid(spec: DesignSpec, k: number, profile: ProcessProfile): { cell
     prefix: `${CELL.meshPrefix}${sfx ? `${DESIGN_LETTERS[k]}_` : ''}`,
     openingOffset: d.film.type === 'bare' ? d.film.openingOffset : undefined,
   };
-  const mesh = d.grid.mesh.type === 'bars' ? buildBars(d.grid.mesh, meshOpt) : buildMesh(d.grid.mesh, meshOpt);
+  const m = d.grid.mesh;
+  const mesh = m.type === 'bars' ? buildBars(m, meshOpt) : m.type === 'radial' ? buildRadial(m, meshOpt) : buildMesh(m, meshOpt);
   cells.push(...mesh.cells);
   // REVIEW: design k gets k + 1 dots at each angle, only when the wafer has several designs.
   const idDots =

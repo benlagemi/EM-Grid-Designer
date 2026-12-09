@@ -11,6 +11,8 @@ import {
   designLetter,
   filmFieldDiameter,
   bundleFiles,
+  describeSpokes,
+  radialLayout,
   holeGap,
   holeSize,
   isHoleFilm,
@@ -133,11 +135,38 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
             error={issueAt(at('grid.mesh.slot'))}
           />
         );
+      case 'ring-spacing': {
+        if (m.type !== 'radial') return null;
+        const lay = radialLayout(m, g.diameter / 2 - g.rimWidth);
+        return (
+          <NumberField
+            key={id}
+            label="Ring spacing (centre to centre)"
+            value={m.ringSpacing}
+            range={L.ringSpacing}
+            onChange={(v) => updateDesign((d) => d.grid.mesh.type === 'radial' && (d.grid.mesh.ringSpacing = v))}
+            hint={`${lay.rings.length} rings · ${describeSpokes(lay)}`}
+            error={issueAt(at('grid.mesh.ringSpacing'))}
+          />
+        );
+      }
+      case 'hub-radius':
+        if (m.type !== 'radial') return null;
+        return (
+          <NumberField
+            key={id}
+            label="Hub radius"
+            value={m.hubRadius}
+            range={L.hubRadius}
+            onChange={(v) => updateDesign((d) => d.grid.mesh.type === 'radial' && (d.grid.mesh.hubRadius = v))}
+            error={issueAt(at('grid.mesh.hubRadius'))}
+          />
+        );
       case 'bar':
         return (
           <NumberField
             key={id}
-            label="Bar width"
+            label={m.type === 'radial' ? 'Ring and spoke width' : 'Bar width'}
             value={m.bar}
             range={L.meshBar}
             onChange={(v) => updateDesign((d) => (d.grid.mesh.bar = v))}

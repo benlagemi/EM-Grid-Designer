@@ -18,7 +18,7 @@ import profileJson from '../config/process-profile.json';
 const profile = profileJson as unknown as ProcessProfile;
 
 // Keep in step with the spec types: every grid and film type the engine knows.
-const MESH_TYPES: MeshType[] = ['square', 'hex', 'bars'];
+const MESH_TYPES: MeshType[] = ['square', 'hex', 'bars', 'radial'];
 const FILM_TYPES: FilmType[] = ['round', 'square', 'bare', 'continuous'];
 
 /** The spec field each control edits (null: a preset picker that sets several fields). */

@@ -174,3 +174,28 @@ Result (2026-12-09), `compare_wafer.rb` against mask 1 and mask 2: **match on
 both layers**. The 26 corner slivers are gone, and every remaining XOR piece is
 narrower than 20 nm. On the 4" wafer, 54 corners are trimmed (2.16 µm² in all)
 and no thin bands occur.
+
+## Radial grids
+
+There is no Ruby radial-grid script either, so `compare_radial.rb` rebuilds the
+reference in KLayout from the definition (disc minus the window sectors, arcs
+with 2 nm sag, the doubling rule written again in Ruby) and XORs it against our
+merged layer 2. The specs have no institution name, so only the mesh is compared.
+
+```
+node scripts/export-gds.ts reference/validate/specs/radial-40-150-100.json radial_ours.gds --grid-only
+C:/Klayout/klayout_app.exe -b -r reference/validate/compare_radial.rb -rd ours=radial_ours.gds -rd bar=40 -rd spacing=150 -rd hub=100
+```
+
+Result (2026-12-09), KLayout 0.30.5:
+
+| Spec (bar / ring spacing / hub, µm) | Rings | Spokes per band | Windows | XOR after 20 nm filter |
+|---|---|---|---|---|
+| 40 / 150 / 100 (default) | 250 … 1150 (7) | 8 8 16 16 16 32 32 32 | 160 | 0 pieces |
+| 20 / 90 / 60 | 150 … 1230 (13) | 8 8 16 16 16 32 ×5 64 ×4 | 480 | 0 pieces |
+| 60 / 300 / 200 | 500, 800, 1100 | 8 8 16 16 | 48 | 0 pieces |
+
+Our layer 2 merges to one polygon in every case. The raw XOR (166–506 µm², all
+thinner than 10 nm) is intended: curved gold edges are polygons that never fall
+short of the nominal circle (chords within 10 nm), so the gold is up to 10 nm
+wider than the reference along every curved edge.

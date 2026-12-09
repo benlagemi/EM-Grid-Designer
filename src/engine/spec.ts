@@ -5,6 +5,7 @@ import { isDrawable } from './text/text.ts';
 import { idDotPolygons } from './geometry/rim.ts';
 import { rimText } from './geometry/rimtext.ts';
 import { holeGap } from './geometry/film.ts';
+import { radialLayout } from './geometry/radial.ts';
 import { defaultFilm, defaultMesh } from './params.ts';
 
 // Mesh number convention (commercial catalogs): mesh = 25000 / pitch in µm,
@@ -34,8 +35,31 @@ export interface BarsMesh {
   slot: number;
 }
 
+/** Radial grid: solid hub, concentric rings, straight spokes (geometry/radial.ts). */
+export interface RadialMesh {
+  type: 'radial';
+  /** Width of every ring and spoke. */
+  bar: number;
+  /** Ring centre to ring centre. */
+  ringSpacing: number;
+  /** Radius of the solid hub. */
+  hubRadius: number;
+}
+
 /** Catalog convention: mesh number = MESH_CONVENTION_UM / pitch (µm). */
 export const MESH_CONVENTION_UM = 25000;
+
+/** Smallest window opening of a mesh (slot width, window, or the smallest radial window). */
+export function smallestOpening(mesh: Mesh, meshR: number): number {
+  switch (mesh.type) {
+    case 'bars':
+      return mesh.slot;
+    case 'radial':
+      return radialLayout(mesh, meshR).minWindow;
+    default:
+      return mesh.pitch - mesh.bar;
+  }
+}
 
 /** Window size: square side, or hexagon across flats. */
 export function meshWindow(mesh: SquareMesh | HexMesh): number {
@@ -47,7 +71,7 @@ export function latticeOpenFraction(mesh: SquareMesh | HexMesh): number {
   return (meshWindow(mesh) / mesh.pitch) ** 2;
 }
 
-export type Mesh = SquareMesh | HexMesh | BarsMesh;
+export type Mesh = SquareMesh | HexMesh | BarsMesh | RadialMesh;
 
 export interface GridSpec {
   /** Grid diameter = the physical gold disc (layer 2). Ruby scripts: 2 x 1504.5 = 3009 µm. */
@@ -274,6 +298,15 @@ export function validateSpec(spec: DesignSpec, profile: ProcessProfile): SpecIss
     } else if (g.mesh.type === 'bars') {
       checkRange(issues, at('grid.mesh.bar'), g.mesh.bar, L.meshBar);
       checkRange(issues, at('grid.mesh.slot'), g.mesh.slot, L.slotWidth);
+    } else if (g.mesh.type === 'radial') {
+      checkRange(issues, at('grid.mesh.bar'), g.mesh.bar, L.meshBar);
+      checkRange(issues, at('grid.mesh.ringSpacing'), g.mesh.ringSpacing, L.ringSpacing);
+      checkRange(issues, at('grid.mesh.hubRadius'), g.mesh.hubRadius, L.hubRadius);
+      const lay = radialLayout(g.mesh, g.diameter / 2 - g.rimWidth);
+      if (lay.issue) {
+        const field = /hub/.test(lay.issue) ? 'hubRadius' : 'ringSpacing';
+        issues.push({ path: at(`grid.mesh.${field}`), message: lay.issue });
+      }
     }
 
     const f = d.film;
@@ -282,7 +315,7 @@ export function validateSpec(spec: DesignSpec, profile: ProcessProfile): SpecIss
     }
     if (f.type === 'bare') {
       checkRange(issues, at('film.openingOffset'), f.openingOffset, L.openingOffset);
-      const smallest = g.mesh.type === 'bars' ? g.mesh.slot : g.mesh.pitch - g.mesh.bar;
+      const smallest = smallestOpening(g.mesh, g.diameter / 2 - g.rimWidth);
       if (f.openingOffset <= -smallest / 2) {
         issues.push({ path: at('film.openingOffset'), message: 'openings would vanish: offset must be more than -window/2' });
       }

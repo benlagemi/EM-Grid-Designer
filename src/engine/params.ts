@@ -45,6 +45,9 @@ export function defaultMesh(type: MeshType): Mesh {
       return { type: 'hex', pitch: 59, bar: 9 };
     case 'bars':
       return { type: 'bars', bar: 40, slot: 85 }; // catalog R200 (src/content/mesh-presets.ts)
+    case 'radial':
+      // REVIEW: 40 µm bars, rings 150 µm apart, 100 µm hub (definition in geometry/radial.ts).
+      return { type: 'radial', bar: 40, ringSpacing: 150, hubRadius: 100 };
   }
 }
 
@@ -56,6 +59,8 @@ export function meshControls(mesh: Mesh): ControlId[] {
       return ['equivalent-mesh', 'bar'];
     case 'bars':
       return ['bar-preset', 'slot', 'bar'];
+    case 'radial':
+      return ['ring-spacing', 'hub-radius', 'bar'];
   }
 }
 
@@ -81,6 +86,12 @@ export function meshParams(mesh: Mesh): ParamValue[] {
         { key: 'slot', label: 'slot width', value: n(mesh.slot), unit: 'µm' },
         { key: 'bar', label: 'bar width', value: n(mesh.bar), unit: 'µm' },
       ];
+    case 'radial':
+      return [
+        { key: 'bar', label: 'ring and spoke width', value: n(mesh.bar), unit: 'µm' },
+        { key: 'ring_spacing', label: 'ring spacing (centre to centre)', value: n(mesh.ringSpacing), unit: 'µm' },
+        { key: 'hub_radius', label: 'hub radius', value: n(mesh.hubRadius), unit: 'µm' },
+      ];
   }
 }
 
@@ -88,6 +99,7 @@ export const MESH_NAMES: Record<MeshType, string> = {
   square: 'square mesh',
   hex: 'hexagonal mesh',
   bars: 'parallel bars',
+  radial: 'radial mesh',
 };
 
 // ---------- film types ----------

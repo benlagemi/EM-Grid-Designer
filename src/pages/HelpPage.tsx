@@ -12,6 +12,8 @@ function describe(c: Candidate): string {
   const mesh =
     m.type === 'bars'
       ? `parallel bars: ${m.bar} µm bars, ${m.slot} µm slots`
+      : m.type === 'radial'
+        ? `radial: ${m.bar} µm rings and spokes, rings ${m.ringSpacing} µm apart, ${m.hubRadius} µm hub`
       : `${m.type === 'hex' ? 'hexagonal' : 'square'} mesh: ${m.pitch} µm pitch (≈ ${Math.round(MESH_CONVENTION_UM / m.pitch)} mesh), ${m.bar} µm bars`;
   const f = c.film;
   const film =
