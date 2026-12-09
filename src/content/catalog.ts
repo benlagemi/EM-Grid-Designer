@@ -63,6 +63,13 @@ export const GRID_TYPES: CatalogEntry[] = [
       'Slots that would be cut by the rim are left solid, like the edge windows of a mesh.',
     ],
   },
+  // REVIEW: what "Type D" means is not settled, so it stays "coming soon".
+  //   * In the Veco codes the "D" suffix marks "oyster" (folding) grids: two
+  //     grids hinged together that close over the sample (see Folding grid).
+  //   * One retailer lists R300D as "Parallel Bar with Divider", with the
+  //     same dimensions as R300, so "D" may also mean a divider bar across
+  //     the slots.
+  // Confirm which reading is meant (and the dimensions) before building it.
   {
     id: 'type-d',
     name: 'Type D',
