@@ -8,7 +8,9 @@ export interface FilmScene {
   /** Rows indexed by row number a (rowsByA[a - aMin]). */
   rowsByA: (FilmRow | undefined)[];
   aMin: number;
+  /** Round: hole radius. Square: half the side. */
   holeR: number;
+  square: boolean;
   /** Radius of the hole field. */
   fieldR: number;
 }
@@ -64,13 +66,13 @@ export function buildScene(spec: DesignSpec, profile: ProcessProfile, result: Bu
         : [...result.designs[k].grid.idDots, ...result.designs[k].grid.rimText],
     );
     let film: FilmScene | null = null;
-    if (d.film.type === 'round') {
+    if (d.film.type === 'round' || d.film.type === 'square') {
       const field = filmFieldDiameter(d.grid.diameter, profile);
       const rows = filmRows(d.film, field);
       const aMin = rows.length ? rows[0].a : 0;
       const rowsByA: (FilmRow | undefined)[] = [];
       for (const r of rows) rowsByA[r.a - aMin] = r;
-      film = { lat: filmLattice(d.film), rowsByA, aMin, holeR: d.film.diameter / 2, fieldR: field / 2 };
+      film = { lat: filmLattice(d.film), rowsByA, aMin, holeR: (d.film.type === 'round' ? d.film.diameter : d.film.side) / 2, square: d.film.type === 'square', fieldR: field / 2 };
     }
     return { meshPath, idDots, film, meshR: result.designs[k].grid.meshR };
   });

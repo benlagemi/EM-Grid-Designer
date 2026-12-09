@@ -94,3 +94,30 @@ describe('opening offset limits', () => {
     expect(validateSpec(spec(m, { type: 'bare', openingOffset: 20 }), profile).map((i) => i.path)).toContain('designs.0.film.openingOffset');
   });
 });
+
+describe('square holes in the build', () => {
+  it('one square hole cell, placed by row arrays inside the film cell; checks test the real gap', async () => {
+    const { runChecks } = await import('../checks/checks.ts');
+    const s = spec({ type: 'square', pitch: 125, bar: 40 }, { type: 'square', side: 2, spacing: 2, lattice: 'square' });
+    expect(validateSpec(s, profile)).toEqual([]);
+    const r = buildDesign(s, profile, { gridOnly: true });
+    const hole = r.library.cells.find((c) => c.name === CELL.hole)!;
+    expect(hole.boundaries).toHaveLength(1);
+    expect(hole.boundaries[0].layer).toBe('holes');
+    expect(hole.boundaries[0].pts).toHaveLength(4);
+    const film = r.library.cells.find((c) => c.name === CELL.film)!;
+    expect(film.arrays.length).toBeGreaterThan(700);
+    expect(film.arrays.every((a) => a.cell === CELL.hole && a.rows === 1)).toBe(true);
+    // 4 µm square lattice over the 3050 µm field: about pi * 1523.6^2 / 16 holes
+    expect(r.designs[0].stats.holesPerGrid / ((Math.PI * (1525 - Math.SQRT2) ** 2) / 16)).toBeCloseTo(1, 2);
+
+    const t = structuredClone(s);
+    t.designs[0].film = { type: 'square', side: 2, spacing: 2, lattice: 'triangular' };
+    const gap = runChecks(t, profile, buildDesign(t, profile, { gridOnly: true })).find((c) => c.id === 'd0.holegap')!;
+    expect(gap.detail).toContain('1.46');
+
+    // 10 µm squares, 11 µm pitch: rows 9.53 µm apart, so neighbouring rows overlap
+    t.designs[0].film = { type: 'square', side: 10, spacing: 1, lattice: 'triangular' };
+    expect(validateSpec(t, profile).map((i) => i.path)).toContain('designs.0.film.spacing');
+  }, 60_000);
+});

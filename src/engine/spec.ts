@@ -4,6 +4,7 @@ import type { ProcessProfile } from './profile.ts';
 import { isDrawable } from './text/text.ts';
 import { idDotPolygons } from './geometry/rim.ts';
 import { rimText } from './geometry/rimtext.ts';
+import { holeGap } from './geometry/film.ts';
 import { defaultFilm, defaultMesh } from './params.ts';
 
 // Mesh number convention (commercial catalogs): mesh = 25000 / pitch in µm,
@@ -69,6 +70,27 @@ export interface RoundHoleFilm {
   // process profile's holeFieldMargin (see filmFieldDiameter()).
 }
 
+export interface SquareHoleFilm {
+  type: 'square';
+  /** Side of each square hole, µm. */
+  side: number;
+  /** Edge-to-edge spacing between holes along a row, µm. Pitch = side + spacing. */
+  spacing: number;
+  lattice: FilmLattice;
+}
+
+/** Films with a regular hole lattice on layer 1. */
+export type HoleFilm = RoundHoleFilm | SquareHoleFilm;
+
+export function isHoleFilm(f: FilmSpec): f is HoleFilm {
+  return f.type === 'round' || f.type === 'square';
+}
+
+/** Hole size along a row: diameter (round) or side (square). */
+export function holeSize(f: HoleFilm): number {
+  return f.type === 'round' ? f.diameter : f.side;
+}
+
 /**
  * Bare mesh: the foil is removed in every mesh window (layer 1 fills the
  * windows), but stays under the bars and the rim, where the Ti/Au is the
@@ -88,7 +110,7 @@ export interface ContinuousFilm {
   type: 'continuous';
 }
 
-export type FilmSpec = RoundHoleFilm | BareMeshFilm | ContinuousFilm;
+export type FilmSpec = RoundHoleFilm | SquareHoleFilm | BareMeshFilm | ContinuousFilm;
 
 export interface FrameSpec {
   /** Layer-1 ring around the whole design (Ruby frame ring). */
@@ -268,11 +290,14 @@ export function validateSpec(spec: DesignSpec, profile: ProcessProfile): SpecIss
         issues.push({ path: at('film.openingOffset'), message: 'openings would meet across the bars: offset must be less than bar/2' });
       }
     }
-    if (f.type === 'round') {
-      checkRange(issues, at('film.diameter'), f.diameter, L.holeDiameter);
+    if (isHoleFilm(f)) {
+      if (f.type === 'round') checkRange(issues, at('film.diameter'), f.diameter, L.holeDiameter);
+      else checkRange(issues, at('film.side'), f.side, L.holeSide);
       checkRange(issues, at('film.spacing'), f.spacing, L.holeSpacing);
       if (f.lattice !== 'triangular' && f.lattice !== 'square') {
         issues.push({ path: at('film.lattice'), message: 'lattice must be "triangular" or "square"' });
+      } else if (holeGap(f) <= 0) {
+        issues.push({ path: at('film.spacing'), message: 'holes in neighbouring rows overlap: increase the spacing or use the square lattice' });
       }
     }
   });

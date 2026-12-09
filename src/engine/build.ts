@@ -9,7 +9,7 @@
 import type { Boundary, Cell, Library, Pt } from './types.ts';
 import { emptyCell } from './types.ts';
 import type { DesignSpec } from './spec.ts';
-import { filmFieldDiameter, labelTexts, validateSpec } from './spec.ts';
+import { filmFieldDiameter, isHoleFilm, labelTexts, validateSpec } from './spec.ts';
 import type { ProcessProfile } from './profile.ts';
 import { buildMesh } from './geometry/mesh.ts';
 import { buildBars } from './geometry/bars.ts';
@@ -162,7 +162,7 @@ function buildGrid(spec: DesignSpec, k: number, profile: ProcessProfile): { cell
 
   // Layer 1: film holes.
   let holesPerGrid = 0;
-  if (d.film.type === 'round') {
+  if (isHoleFilm(d.film)) {
     const holeName = `${CELL.hole}${sfx}`;
     const filmName = `${CELL.film}${sfx}`;
     cells.push({ ...emptyCell(holeName), boundaries: [{ layer: 'holes', pts: holePolygon(d.film) }] });

@@ -8,6 +8,7 @@ import type { BuildResult } from '../build.ts';
 import { designLetter } from '../build.ts';
 import { flattenLayer } from '../library.ts';
 import { pointInPolygon } from '../geometry/polygon.ts';
+import { holeGap } from '../geometry/film.ts';
 
 export type CheckStatus = 'pass' | 'fail' | 'warn' | 'info';
 
@@ -133,6 +134,10 @@ export function runChecks(spec: DesignSpec, profile: ProcessProfile, result: Bui
     if (f.type === 'round') {
       out.push(minCheck(id('hole'), g, 'Film hole diameter', f.diameter, F, 'feature'));
       out.push(minCheck(id('holegap'), g, 'Foil between holes', f.spacing, S, 'spacing'));
+    } else if (f.type === 'square') {
+      out.push(minCheck(id('hole'), g, 'Film hole side', f.side, F, 'feature'));
+      // Triangular lattice: neighbouring rows can come closer than the spacing.
+      out.push(minCheck(id('holegap'), g, 'Foil between holes', holeGap(f), S, 'spacing'));
     } else if (f.type === 'bare') {
       out.push(minCheck(id('open'), g, 'Window opening (layer 1)', opening + 2 * f.openingOffset, F, 'feature'));
       if (f.openingOffset > 0) out.push(minCheck(id('lip'), g, 'Foil kept under each bar', m.bar - 2 * f.openingOffset, S, 'spacing'));

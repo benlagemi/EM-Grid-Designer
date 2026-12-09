@@ -236,8 +236,11 @@ export function render(
         const y = gy + a * hy;
         for (let b = bLo; b <= bHi; b++) {
           const x = gx + b * hx + off;
-          path.moveTo(x + f.holeR, y);
-          path.arc(x, y, f.holeR, 0, 2 * Math.PI);
+          if (f.square) path.rect(x - f.holeR, y - f.holeR, 2 * f.holeR, 2 * f.holeR);
+          else {
+            path.moveTo(x + f.holeR, y);
+            path.arc(x, y, f.holeR, 0, 2 * Math.PI);
+          }
           if (++holesDrawn >= MAX_HOLES) {
             note = 'Too many holes on screen: zoom in further to see all of them.';
             break outer;

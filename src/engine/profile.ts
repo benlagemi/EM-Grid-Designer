@@ -142,6 +142,8 @@ export interface ProcessProfile {
     /** Slot width of parallel bar grids (covers the catalog R100–R300). */
     slotWidth: Range;
     holeDiameter: Range;
+    /** Side of square film holes. */
+    holeSide: Range;
     holeSpacing: Range;
     /** Bare mesh: growth of the layer-1 window openings (negative = shrink). */
     openingOffset: Range;

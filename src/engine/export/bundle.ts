@@ -120,8 +120,8 @@ export function methodsText(spec: DesignSpec, profile: ProcessProfile, result: B
     const r = result.designs[k];
     const who = multi ? `Design ${designLetter(k)} ("${d.name}")` : 'Each grid';
     const film =
-      d.film.type === 'round'
-        ? `The support film carries round holes (${list(filmParams(d.film))}) over a ${um(filmFieldDiameter(d.grid.diameter, profile))} diameter field, which extends ${um(profile.holeFieldMargin)} beyond the gold disc to tolerate layer misalignment.`
+      d.film.type === 'round' || d.film.type === 'square'
+        ? `The support film carries ${d.film.type} holes (${list(filmParams(d.film))}) over a ${um(filmFieldDiameter(d.grid.diameter, profile))} diameter field, which extends ${um(profile.holeFieldMargin)} beyond the gold disc to tolerate layer misalignment.`
         : d.film.type === 'bare'
           ? `The film is removed in every window (bare mesh; ${list(filmParams(d.film))}) and kept under the bars and the rim.`
           : 'The support film is continuous (no holes).';

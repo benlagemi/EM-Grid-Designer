@@ -129,11 +129,18 @@ export const FILM_TYPES: CatalogEntry[] = [
     ],
   },
   {
-    id: 'square-holes',
+    id: 'square',
     name: 'Square holes',
-    available: false,
-    summary: 'Square holes on a lattice.',
-    info: ['Coming soon.'],
+    available: true,
+    summary: 'Regular square holes.',
+    info: [
+      // REVIEW
+      'A perforated support film with square holes, set like round holes: the side of each hole and the edge-to-edge spacing along a row; the pitch is side + spacing.',
+      // REVIEW: default 2 µm squares at 4 µm pitch, square lattice.
+      'Square lattice (default: rows and columns of holes, so every hole has the same foil width on all four sides) or triangular (rows offset by half a pitch, as for round holes).',
+      'On the triangular lattice square holes in neighbouring rows come closer than the spacing; the checks test that smallest gap.',
+      'The holes extend a little beyond the gold disc (set by the process), so they still reach the rim if the two layers are slightly misaligned.',
+    ],
   },
   {
     id: 'slots',

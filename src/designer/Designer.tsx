@@ -11,6 +11,9 @@ import {
   designLetter,
   filmFieldDiameter,
   bundleFiles,
+  holeGap,
+  holeSize,
+  isHoleFilm,
   bundleZip,
   labelTexts,
   loadSpec,
@@ -154,8 +157,22 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
             error={issueAt(at('film.diameter'))}
           />
         );
-      case 'hole-spacing':
-        if (f.type !== 'round') return null;
+      case 'hole-side':
+        if (f.type !== 'square') return null;
+        return (
+          <NumberField
+            key={id}
+            label="Hole side"
+            value={f.side}
+            range={L.holeSide}
+            step={0.1}
+            onChange={(v) => updateDesign((d) => d.film.type === 'square' && (d.film.side = v))}
+            error={issueAt(at('film.side'))}
+          />
+        );
+      case 'hole-spacing': {
+        if (f.type !== 'round' && f.type !== 'square') return null;
+        const gap = holeGap(f);
         return (
           <NumberField
             key={id}
@@ -163,22 +180,28 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
             value={f.spacing}
             range={L.holeSpacing}
             step={0.1}
-            onChange={(v) => updateDesign((d) => d.film.type === 'round' && (d.film.spacing = v))}
-            hint={`Pitch ${+(f.diameter + f.spacing).toFixed(3)} µm`}
+            onChange={(v) => updateDesign((d) => (d.film.type === 'round' || d.film.type === 'square') && (d.film.spacing = v))}
+            hint={
+              `Pitch ${+(holeSize(f) + f.spacing).toFixed(3)} µm` +
+              (gap < f.spacing ? ` · neighbouring rows ${+gap.toFixed(3)} µm apart` : '')
+            }
             error={issueAt(at('film.spacing'))}
           />
         );
+      }
       case 'lattice':
-        if (f.type !== 'round') return null;
+        if (f.type !== 'round' && f.type !== 'square') return null;
         return (
           <div className="field" key={id}>
             <label htmlFor="lattice">Lattice</label>
             <select
               id="lattice"
               value={f.lattice}
-              onChange={(e) => updateDesign((d) => d.film.type === 'round' && (d.film.lattice = e.target.value as 'triangular' | 'square'))}
+              onChange={(e) =>
+                updateDesign((d) => (d.film.type === 'round' || d.film.type === 'square') && (d.film.lattice = e.target.value as 'triangular' | 'square'))
+              }
             >
-              <option value="triangular">Triangular (as reference masks)</option>
+              <option value="triangular">{f.type === 'round' ? 'Triangular (as reference masks)' : 'Triangular (rows offset by half a pitch)'}</option>
               <option value="square">Square</option>
             </select>
           </div>
@@ -232,7 +255,7 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
   };
 
   const shownFilm = shown?.spec.designs[Math.min(a, shown.spec.designs.length - 1)].film;
-  const holePitch = shownFilm && shownFilm.type === 'round' ? shownFilm.diameter + shownFilm.spacing : 0;
+  const holePitch = shownFilm && isHoleFilm(shownFilm) ? holeSize(shownFilm) + shownFilm.spacing : 0;
   const stats = built?.stats;
   const checks = useMemo(() => (built ? runChecks(spec, PROFILE, built) : null), [built, spec]);
 
@@ -362,9 +385,9 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
           />
           {filmControls(f).length > 0 && <div className="fields">{filmControls(f).map((c) => control(c))}</div>}
           {f.type === 'continuous' && <p className="note">Layer 1 stays empty inside the grid: one closed foil.</p>}
-          {f.type === 'round' && (
+          {isHoleFilm(f) && (
             <p className="note">
-              R{+f.diameter.toFixed(2)}/{+f.spacing.toFixed(2)}. Holes extend {PROFILE.holeFieldMargin} µm beyond the grid
+              {f.type === 'round' ? `R${+f.diameter.toFixed(2)}/${+f.spacing.toFixed(2)}. ` : ''}Holes extend {PROFILE.holeFieldMargin} µm beyond the grid
               edge ({+filmFieldDiameter(g.diameter, PROFILE).toFixed(1)} µm field), so they still reach the rim if the layers
               are slightly misaligned. This margin is a process setting.
             </p>

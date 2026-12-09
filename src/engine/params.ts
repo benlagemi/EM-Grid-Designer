@@ -97,6 +97,9 @@ export function defaultFilm(type: FilmType): FilmSpec {
     case 'round':
       // REVIEW: triangular matches the Ruby scripts (lattice :rows).
       return { type: 'round', diameter: 2, spacing: 1, lattice: 'triangular' };
+    case 'square':
+      // REVIEW: 2 µm squares at 4 µm pitch on a square lattice.
+      return { type: 'square', side: 2, spacing: 2, lattice: 'square' };
     case 'bare':
       return { type: 'bare', openingOffset: 0 };
     case 'continuous':
@@ -108,6 +111,8 @@ export function filmControls(film: FilmSpec): ControlId[] {
   switch (film.type) {
     case 'round':
       return ['hole-diameter', 'hole-spacing', 'lattice'];
+    case 'square':
+      return ['hole-side', 'hole-spacing', 'lattice'];
     case 'bare':
       return ['opening-offset'];
     case 'continuous':
@@ -124,6 +129,13 @@ export function filmParams(film: FilmSpec): ParamValue[] {
         { key: 'hole_pitch', label: 'pitch', value: n(film.diameter + film.spacing), unit: 'µm' },
         { key: 'lattice', label: 'lattice', value: film.lattice, unit: '' },
       ];
+    case 'square':
+      return [
+        { key: 'hole_side', label: 'hole side', value: n(film.side), unit: 'µm' },
+        { key: 'hole_spacing', label: 'edge-to-edge spacing', value: n(film.spacing), unit: 'µm' },
+        { key: 'hole_pitch', label: 'pitch', value: n(film.side + film.spacing), unit: 'µm' },
+        { key: 'lattice', label: 'lattice', value: film.lattice, unit: '' },
+      ];
     case 'bare':
       return [{ key: 'opening_offset', label: 'window opening offset', value: n(film.openingOffset), unit: 'µm' }];
     case 'continuous':
@@ -133,6 +145,7 @@ export function filmParams(film: FilmSpec): ParamValue[] {
 
 export const FILM_NAMES: Record<FilmType, string> = {
   round: 'round holes',
+  square: 'square holes',
   bare: 'bare mesh (no foil)',
   continuous: 'continuous foil (no holes)',
 };

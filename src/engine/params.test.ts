@@ -19,7 +19,7 @@ const profile = profileJson as unknown as ProcessProfile;
 
 // Keep in step with the spec types: every grid and film type the engine knows.
 const MESH_TYPES: MeshType[] = ['square', 'hex', 'bars'];
-const FILM_TYPES: FilmType[] = ['round', 'bare', 'continuous'];
+const FILM_TYPES: FilmType[] = ['round', 'square', 'bare', 'continuous'];
 
 /** The spec field each control edits (null: a preset picker that sets several fields). */
 const FIELD: Record<ControlId, string | null> = {

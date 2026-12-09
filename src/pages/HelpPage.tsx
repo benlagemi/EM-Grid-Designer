@@ -17,7 +17,9 @@ function describe(c: Candidate): string {
   const film =
     f.type === 'round'
       ? `R${f.diameter}/${f.spacing} holes, ${f.lattice} lattice`
-      : f.type === 'bare'
+      : f.type === 'square'
+        ? `${f.side} µm square holes, ${f.spacing} µm apart, ${f.lattice} lattice`
+        : f.type === 'bare'
         ? 'bare mesh, foil removed in the windows'
         : 'continuous foil';
   return `${mesh} · ${film}`;
