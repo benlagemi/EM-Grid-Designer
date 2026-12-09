@@ -192,6 +192,22 @@ export function buildRadial(mesh: RadialMesh, opt: MeshOptions): MeshBuild {
     for (let i = 0; i < b.spokes; i++) windowPolys.push(radialWindow((2 * Math.PI * i) / b.spokes, b.spokes, b.rIn, b.rOut, w));
   }
 
+  // Bare mesh: a layer-1 opening over every window, its edges moved out by the
+  // offset (arcs to radii rIn - d and rOut + d, sides to bar/2 - d from the
+  // spoke lines, so corners stay sharp, as for the other meshes), capped at
+  // the mesh radius so no layer 1 lies under the rim.
+  if (opt.openingOffset !== undefined) {
+    const d = opt.openingOffset;
+    for (const b of lay.bands) {
+      const ri = b.rIn - d;
+      const ro = Math.min(b.rOut + d, IN_R);
+      if (ro <= ri || windowArc(ri, b.spokes, w - 2 * d) <= 0) continue; // opening vanishes
+      for (let i = 0; i < b.spokes; i++) {
+        boundaries.push({ layer: 'holes', pts: radialWindow((2 * Math.PI * i) / b.spokes, b.spokes, b.rIn, b.rOut, w, d, IN_R) });
+      }
+    }
+  }
+
   return {
     cells: [],
     boundaries,

@@ -6,6 +6,7 @@ import type { ProcessProfile } from '../profile.ts';
 import type { Pt } from '../types.ts';
 import profileJson from '../../config/process-profile.json';
 import { pointInPolygon, scale, translate } from './polygon.ts';
+import { radialLayout } from './radial.ts';
 
 const profile = profileJson as unknown as ProcessProfile;
 
@@ -25,17 +26,38 @@ function grown(poly: Pt[], d: number, mesh: Mesh): Pt[] {
     const [x0, x1, y0, y1] = [Math.min(...xs) - d, Math.max(...xs) + d, Math.min(...ys) - d, Math.max(...ys) + d];
     return [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
   }
+  if (mesh.type === 'radial') throw new Error('radial openings use radialOpening()');
   const cx = poly.reduce((a, p) => a + p[0], 0) / poly.length;
-  if (mesh.type === 'radial') throw new Error('radial openings are tested separately');
   const cy = poly.reduce((a, p) => a + p[1], 0) / poly.length;
   const inr = (mesh.pitch - mesh.bar) / 2;
   return translate(scale(translate(poly, -cx, -cy), (inr + d) / inr), cx, cy);
 }
 
+/**
+ * Radial: independent model of a grown window. Band b's opening spans radii
+ * rIn - d .. min(rOut + d, meshR) and keeps bar/2 - d from each of the band's
+ * spoke lines (spokes at angles 2πi/N).
+ */
+function radialOpening(mesh: Extract<Mesh, { type: 'radial' }>, meshR: number, d: number, x: number, y: number): boolean {
+  const r = Math.hypot(x, y);
+  const a = Math.atan2(y, x);
+  for (const b of radialLayout(mesh, meshR).bands) {
+    if (r <= b.rIn - d || r >= Math.min(b.rOut + d, meshR)) continue;
+    // nearest spoke line of this band
+    const step = (2 * Math.PI) / b.spokes;
+    const phi = Math.round(a / step) * step;
+    const perp = Math.abs(-x * Math.sin(phi) + y * Math.cos(phi));
+    return perp > mesh.bar / 2 - d;
+  }
+  return false;
+}
+
 describe.each([
   ['square 200 mesh', { type: 'square', pitch: 125, bar: 40 } as Mesh],
   ['hex', { type: 'hex', pitch: 59, bar: 9 } as Mesh],
-  ['parallel bars', { type: 'bars', bar: 50, slot: 80 } as Mesh],
+  ['parallel bars R100', { type: 'bars', bar: 50, slot: 200 } as Mesh],
+  ['parallel bars R200', { type: 'bars', bar: 40, slot: 85 } as Mesh],
+  ['radial', { type: 'radial', bar: 40, ringSpacing: 150, hubRadius: 100 } as Mesh],
 ])('bare mesh (%s)', (_n, mesh) => {
   it.each([0, 3, -4])('layer 1 = windows grown by %i µm, clipped at the mesh radius; nothing under bars or rim', (d) => {
     const s = spec(mesh, { type: 'bare', openingOffset: d });
@@ -44,8 +66,11 @@ describe.each([
     const open = flattenLayer(r.library, CELL.grid, 'holes');
     const gold = flattenLayer(r.library, CELL.grid, 'mesh');
     const meshR = r.grid.meshR;
-    const expected = r.grid.windowPolys.map((w) => grown(w, d, mesh));
-    const exp = (x: number, y: number) => Math.hypot(x, y) < meshR && expected.some((p) => pointInPolygon(x, y, p));
+    const expected = mesh.type === 'radial' ? [] : r.grid.windowPolys.map((w) => grown(w, d, mesh));
+    const exp = (x: number, y: number) =>
+      mesh.type === 'radial'
+        ? radialOpening(mesh, meshR, d, x, y)
+        : Math.hypot(x, y) < meshR && expected.some((p) => pointInPolygon(x, y, p));
     let seed = 31;
     const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31);
     let compared = 0;

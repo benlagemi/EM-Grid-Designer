@@ -199,3 +199,14 @@ Our layer 2 merges to one polygon in every case. The raw XOR (166–506 µm², a
 thinner than 10 nm) is intended: curved gold edges are polygons that never fall
 short of the nominal circle (chords within 10 nm), so the gold is up to 10 nm
 wider than the reference along every curved edge.
+
+### Bare radial mesh
+
+With "Bare mesh (no foil)" at offset 0, the layer-1 openings should equal the
+mesh disc minus the gold. Checked in KLayout (2026-12-09) on the default radial
+grid: 160 openings, 3 238 146 µm² vs 3 237 903 µm² for disc − gold. The XOR
+is empty after an 11 nm filter. At the 20 nm filter, 8 pieces remain (0.04 µm²),
+because two 10 nm chord sags add up there: a ring vertex sits just outside
+r = 420 µm, and the opening's chord dips just inside it. So an opening and the
+gold overlap by at most about 20 nm, which is intended (the gold is never
+short of its nominal width).
