@@ -13,3 +13,5 @@ export { signedArea } from './geometry/polygon.ts';
 export { barSlots } from './geometry/bars.ts';
 export * from './checks/checks.ts';
 export * from './params.ts';
+export * from './export/bundle.ts';
+export { makeZip, crc32 } from './export/zip.ts';

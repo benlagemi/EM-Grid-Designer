@@ -10,7 +10,10 @@ import {
   defaultSpec,
   designLetter,
   filmFieldDiameter,
+  bundleFiles,
+  bundleZip,
   labelTexts,
+  loadSpec,
   runChecks,
   summarize,
   validateSpec,
@@ -195,9 +198,33 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
     }
   };
 
-  const download = () => {
+  const download = (which: 'gds' | 'csv' | 'json' | 'txt' | 'zip') => {
     if (!built) return;
-    downloadBytes(writeGds(built.library), `${fileSlug(spec.name)}.gds`, 'application/octet-stream');
+    const base = fileSlug(spec.name);
+    if (which === 'gds') {
+      downloadBytes(writeGds(built.library), `${base}.gds`, 'application/octet-stream');
+      return;
+    }
+    const files = bundleFiles(spec, PROFILE, built, base);
+    if (which === 'zip') {
+      downloadBytes(bundleZip(files), `${base}.zip`, 'application/zip');
+      return;
+    }
+    const f = files.find((x) => x.name.endsWith(`.${which}`))!;
+    downloadBytes(f.data, f.name, f.type);
+  };
+
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const loadFile = async (file: File) => {
+    try {
+      const next = loadSpec(JSON.parse(await file.text()));
+      memory.current = next.designs.map(memoryFor);
+      setActive(0);
+      setSpec(next);
+      setLoadError(null);
+    } catch (e) {
+      setLoadError(`Could not load ${file.name}: ${e instanceof Error ? e.message : String(e)}`);
+    }
   };
 
   const shownFilm = shown?.spec.designs[Math.min(a, shown.spec.designs.length - 1)].film;
@@ -212,6 +239,21 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
           <div className="field">
             <label htmlFor="design-name">Wafer design name</label>
             <input id="design-name" type="text" value={spec.name} onChange={(e) => update((s) => (s.name = e.target.value))} />
+          </div>
+          <div className="load-row">
+            <label className="secondary file-button">
+              Load design (.json)
+              <input
+                type="file"
+                accept=".json,application/json"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) void loadFile(file);
+                  e.target.value = '';
+                }}
+              />
+            </label>
+            {loadError && <span className="issues">{loadError}</span>}
           </div>
           <div className="field sector-field">
             <span className="field-label" id="sectors-label">
@@ -464,12 +506,38 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
             </ul>
           )}
           <div className="actions">
-            <button type="button" className="primary" disabled={!built} onClick={download}>
+            <button type="button" className="primary" disabled={!built} onClick={() => download('gds')}>
               Download GDS
+            </button>
+            <button type="button" className="secondary" disabled={!built} onClick={() => download('zip')}>
+              Download all (.zip)
             </button>
             <ProvisionalBadge />
             {checks && summarize(checks).fail > 0 && <span className="issues">The design has failed checks (see below).</span>}
           </div>
+        </div>
+        <div className="panel downloads">
+          <h2>Other files</h2>
+          <ul className="download-list">
+            <li>
+              <button type="button" className="link-button" disabled={!built} onClick={() => download('csv')}>
+                Grid manifest (.csv)
+              </button>{' '}
+              one row per grid: position, sector, design, mesh and film parameters
+            </li>
+            <li>
+              <button type="button" className="link-button" disabled={!built} onClick={() => download('json')}>
+                Design spec (.json)
+              </button>{' '}
+              load it back here with "Load design"
+            </li>
+            <li>
+              <button type="button" className="link-button" disabled={!built} onClick={() => download('txt')}>
+                Methods paragraph (.txt)
+              </button>{' '}
+              every dimension, ready to adapt for a paper
+            </li>
+          </ul>
         </div>
         {checks && <ChecksPanel checks={checks} />}
       </section>
