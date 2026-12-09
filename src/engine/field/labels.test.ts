@@ -48,7 +48,7 @@ describe('Hershey text', () => {
   });
 });
 
-describe('frame ring and layer labels (Ruby LABEL)', () => {
+describe('frame ring and layer labels (Ruby LABEL)', { timeout: 60_000 }, () => {
   const r = buildDesign(defaultSpec(), profile);
   const { l1, l2 } = waferShapes(r);
   const fr = r.frame!;

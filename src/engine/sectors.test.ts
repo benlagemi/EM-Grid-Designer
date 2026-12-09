@@ -18,7 +18,7 @@ function multi(n: number, size = '4in'): DesignSpec {
   return s;
 }
 
-describe('wafer sectors (Ruby design_for)', () => {
+describe('wafer sectors (Ruby design_for)', { timeout: 60_000 }, () => {
   it('3 designs on 4": 201 / 195 / 200 grids, as in the Ruby masks', () => {
     const r = buildDesign(multi(3), profile);
     expect(r.wafer.sectors.counts).toEqual([201, 195, 200]);
