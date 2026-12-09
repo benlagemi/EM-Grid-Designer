@@ -1,0 +1,83 @@
+# REVIEW list
+
+Every `// REVIEW` marker in the repo on 2026-12-09 (39 items), grouped by file, with the current value and a note.
+When an item is settled, change the value if needed and remove its `// REVIEW` marker.
+This file is a snapshot: the markers in the code are the source of truth.
+
+## `src/config/process-profile.json` (Fabrication limits)
+
+- [ ] **Process limits (whole profile)**: min feature 1 µm, min spacing 1 µm, ranges for every parameter; "provisional": true. Placeholders until the real MLA limits are in. Every check and range in the Designer depends on them.
+- [ ] **Institution name in the rim**: 70 µm letters, 10 µm stroke, 20 µm clearance to rim edges and ID dots. Height matches the Ruby logo; the clearance is a first proposal.
+
+## `src/engine/params.ts` (Defaults per type)
+
+- [ ] **Hexagonal mesh default**: centre spacing 59 µm, bar 9 µm (hexagon 50 µm across flats). Taken from the "standard" hexagon of the mask 2 script.
+- [ ] **Radial grid default**: bars 40 µm, rings 150 µm apart, hub radius 100 µm. Gives 7 rings and 8 → 16 → 32 spokes on the standard grid.
+- [ ] **Round holes default**: R2/1: 2 µm holes, 1 µm spacing, triangular lattice. Triangular matches the Ruby scripts (lattice :rows).
+- [ ] **Square holes default**: 2 µm side, 2 µm spacing (4 µm pitch), square lattice. On the triangular lattice the gap between rows would be 1.46 µm.
+
+## `src/engine/geometry/radial.ts` (Radial definition, mirrored in compare_radial.rb)
+
+- [ ] **Ring positions**: centres at hub + k × spacing; none closer than spacing/2 to the mesh edge. Approved as (a) and (c). The last band ends on the rim.
+- [ ] **Spoke doubling**: 8 spokes; double when the next band is wider than 2 × spacing at its outer edge. Approved as (b). New spokes start on the ring centre line.
+- [ ] **Spoke orientation**: first spoke at 0° (pointing right); spokes at 0°, 45°, 90° …. Not discussed yet: one spoke points up to the institution name. Rotate by half a step if you want a window there instead.
+
+## `src/engine/geometry/bars.ts` (Parallel bar layout)
+
+- [ ] **What sits on the grid centre**: a slot is centred on the grid. The alternative is a bar on the centre line.
+- [ ] **Which slots stay open**: inside the mesh radius and at least as long as wide. Shorter edge slots are left solid, like cut windows of a mesh.
+
+## `src/engine/geometry/polygon.ts` (Circle vertices)
+
+- [ ] **Circle vertex angles**: n vertices at 2πk/n, as KLayout DPolygon.ellipse. Already confirmed by the validation XOR (2026-12-01): the marker can be removed.
+
+## `src/engine/build.ts` (Design ID dots)
+
+- [ ] **Dots per design**: design k gets k + 1 dots at each of three angles, only when the wafer has 2–3 designs. Matches the Ruby X2 / X3 rims.
+
+## `src/engine/wafer.ts` (Wafer sectors)
+
+- [ ] **Two designs on one wafer**: left and right halves, split by a vertical line. Three sectors follow the Ruby scripts (330°, 90°, 210°); two has no Ruby precedent.
+
+## `src/engine/export/bundle.ts` (Methods paragraph)
+
+- [ ] **Methods text wording**: generated paragraph; ends with "[process details to be added]". Wording, and the process sentence once the protocol exists.
+
+## `src/content/mesh-presets.ts` (Catalog presets)
+
+- [ ] **Parallel bar presets**: R100 250/200/50, R200 125/85/40 (default), R300 83/45/38 µm (pitch/slot/bar). From the EMS / Veco listing; R100 is listed as HDR100.
+- [ ] **R300 pitch**: pitch 83 µm (slot 45 + bar 38). Veco lists 85 µm, which does not add up; the note shows in the Designer.
+
+## `src/content/catalog.ts` ((i) texts)
+
+- [ ] **Square mesh: use**: "The standard support for single-particle cryo-EM …". Claim about typical use.
+- [ ] **Square mesh: mesh numbers**: "mesh = 25000 / pitch … finer mesh supports the film better but leaves less open area". Convention and trade-off.
+- [ ] **Hexagonal mesh**: "distributes stress evenly and gives a higher open-area fraction …". Both claims.
+- [ ] **Radial: description**: "windows are ring sectors, size grows little from centre to rim; the hub marks the centre". Describes our definition.
+- [ ] **Radial: our definition**: rings, 8 spokes, doubling rule, last band ends at the rim. Catalog radial grids differ in detail; say so or adjust.
+- [ ] **Parallel bars: use**: "with the tilt axis along the bars, the bars do not block the beam at high tilt". Tomography claim.
+- [ ] **Type D**: coming soon; two readings noted. Veco "D" = oyster (folding) grids, or "Parallel Bar with Divider" (R300D). Which one?
+- [ ] **Round holes: R notation**: "R2/1 = 2 µm holes with 1 µm between hole edges (3 µm pitch)". Notation.
+- [ ] **Round holes: lattice**: triangular default "as in our reference masks". Check which lattice commercial holey films use before calling either standard.
+- [ ] **Bare mesh: what it does**: "Layer 1 opens every mesh window (every slot of a bar grid)". Use case: add your own film later.
+- [ ] **Bare mesh: plating seed**: "Under the bars and the rim layer 1 stays closed: the Ti/Au there is the plating seed". Process claim.
+- [ ] **Bare mesh: opening offset**: default 0 µm; positive grows the openings. Is a small positive default better for misalignment?
+- [ ] **Continuous foil**: "e.g. for negative stain or as a base for your own film". Use cases.
+- [ ] **Square holes: description**: side + edge-to-edge spacing; pitch = side + spacing. Same convention as round holes.
+- [ ] **Square holes: default lattice text**: square lattice default; triangular rows offset by half a pitch. Matches the params.ts default.
+
+## `src/content/pages.ts` (Page texts)
+
+- [ ] **Home intro**: "Design a custom electron-microscopy grid in your browser … no account, no upload.". Wording.
+- [ ] **Help me choose intro**: "… The rules are simple and transparent (no AI) …". Wording.
+- [ ] **Fabrication protocol**: 4 outline steps with [placeholders]; verniers "0.5 µm per step, ±5 µm range". To be replaced by the cleanroom protocol. The vernier numbers agree with the profile (10 / 10.5 µm pitch, 10 steps).
+- [ ] **About / Cite**: short text; paper, DOI and citation are [placeholders]. Fill in when the paper is out.
+
+## `src/content/questionnaire.ts` (Help me choose questions)
+
+- [ ] **The five questions**: sample type, cryo or room temperature, cells grown on the grid, method (SPA / tomography / screening), correlative LM. Wording and answer options of every question.
+
+## `src/content/recommendations.ts` (Help me choose suggestions)
+
+- [ ] **The eight candidate designs**: 200 mesh R1.2/1.3 · 200 mesh R2/1 · R200 bars R2/2 · 100 mesh R2/2 · 75 mesh R2/2 (CLEM) · 400 mesh continuous · 200 mesh bare · hexagonal R2/1. Which designs to offer at all.
+- [ ] **Scoring rules, reasons and sources**: points per answer, the reason shown, and a source note for each rule. The whole file is unreviewed.
