@@ -306,6 +306,12 @@ a {
 
 /* ---------- (i) popover ---------- */
 .info {
+  display: inline-block;
+  vertical-align: middle;
+}
+
+/* On catalog cards the (i) sits in the top-right corner. */
+.card .info {
   position: absolute;
   top: 6px;
   right: 6px;
@@ -396,19 +402,6 @@ a {
 
 .field-invalid .field-help {
   color: var(--danger);
-}
-
-.badge-provisional {
-  display: inline-block;
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: var(--warn-bg);
-  color: var(--warn-fg);
-  font-size: 0.72rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  cursor: help;
 }
 
 /* ---------- preview ---------- */
@@ -904,4 +897,37 @@ a {
 .file-button:focus-within {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+/* ---------- section (i), card tags, mask plate options ---------- */
+.panel h2 .info {
+  margin-left: 4px;
+  font-size: 0.9rem;
+  font-weight: 400;
+}
+
+.card-tag {
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: var(--accent);
+  color: var(--accent-fg);
+  font-size: 0.75rem;
+  font-weight: 600;
+  vertical-align: 1px;
+}
+
+.plate-options {
+  margin-top: 14px;
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+}
+
+.plate-options summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.plate-options .summary-info {
+  margin-left: 6px;
 }

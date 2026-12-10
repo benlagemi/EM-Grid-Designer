@@ -65,6 +65,14 @@ Author: Ben Lagemi (master's thesis work on fabricated EM grids).
     (defaults, Designer controls, named values for the manifest and methods);
     `src/engine/params.test.ts` checks each type exposes only its own parameters.
     Add every new type there.
+14. **Less text in the Designer.** At most one short helper line under a
+    control, and only for a computed value the user needs (e.g. "Pitch 3 µm",
+    open area). Explanations, allowed ranges and process notes go in the (i)
+    popovers: each grid/film card's (i) ends with its own "Allowed: …" line
+    (`src/designer/allowed.ts`, from the process profile), and the Grid, Film,
+    Wafer and Mask plate sections have their own (i) (`src/content/sections.ts`).
+    Out-of-range input still shows an error under the field. Applies to every
+    grid and film type.
 
 ## Planned features (not built yet, do not drop)
 - **Fabrication target choice: "Maskless (MLA)" or "Photomask".** MLA stays the

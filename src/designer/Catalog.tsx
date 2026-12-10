@@ -6,10 +6,14 @@ interface Props {
   entries: CatalogEntry[];
   selected: string;
   onSelect: (id: string) => void;
+  /** Extra (i) lines per entry (allowed values from the process profile). */
+  extraInfo?: (id: string) => string[];
+  /** Short tag after the title of an entry (e.g. "R2/1"). */
+  tags?: Record<string, string>;
 }
 
 /** Selectable cards (a radio group); unavailable entries are shown as "coming soon". */
-export function Catalog({ label, entries, selected, onSelect }: Props) {
+export function Catalog({ label, entries, selected, onSelect, extraInfo, tags }: Props) {
   return (
     <div className="catalog" role="radiogroup" aria-label={label}>
       {entries.map((e) => {
@@ -24,10 +28,13 @@ export function Catalog({ label, entries, selected, onSelect }: Props) {
               className="card-main"
               onClick={() => onSelect(e.id)}
             >
-              <span className="card-title">{e.name}</span>
+              <span className="card-title">
+                {e.name}
+                {tags?.[e.id] && <span className="card-tag">{tags[e.id]}</span>}
+              </span>
               <span className="card-summary">{e.available ? e.summary : 'Coming soon'}</span>
             </button>
-            <InfoPopover title={e.name} paragraphs={e.info} />
+            <InfoPopover title={e.name} paragraphs={e.available && extraInfo ? [...e.info, ...extraInfo(e.id)] : e.info} />
           </div>
         );
       })}

@@ -9,7 +9,6 @@ import {
   meshControls,
   defaultSpec,
   designLetter,
-  filmFieldDiameter,
   bundleFiles,
   describeSpokes,
   radialLayout,
@@ -27,7 +26,9 @@ import {
 import { PROFILE } from '../config/profile.ts';
 import { FILM_TYPES, GRID_TYPES } from '../content/catalog.ts';
 import { NumberField } from '../components/NumberField.tsx';
-import { ProvisionalBadge } from '../components/ProvisionalBadge.tsx';
+import { InfoPopover } from '../components/InfoPopover.tsx';
+import { filmSectionInfo, gridSectionInfo, maskPlateInfo, waferSectionInfo } from '../content/sections.ts';
+import { allowedLine } from './allowed.ts';
 import { Catalog } from './Catalog.tsx';
 import { Preview } from './preview/Preview.tsx';
 import { buildScene } from './preview/scene.ts';
@@ -230,7 +231,7 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
                 updateDesign((d) => (d.film.type === 'round' || d.film.type === 'square') && (d.film.lattice = e.target.value as 'triangular' | 'square'))
               }
             >
-              <option value="triangular">{f.type === 'round' ? 'Triangular (as reference masks)' : 'Triangular (rows offset by half a pitch)'}</option>
+              <option value="triangular">Triangular</option>
               <option value="square">Square</option>
             </select>
           </div>
@@ -245,7 +246,6 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
             range={L.openingOffset}
             step={0.5}
             onChange={(v) => updateDesign((d) => d.film.type === 'bare' && (d.film.openingOffset = v))}
-            hint="Positive grows the openings, negative shrinks them"
             error={issueAt(at('film.openingOffset'))}
           />
         );
@@ -287,6 +287,9 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
   const holePitch = shownFilm && isHoleFilm(shownFilm) ? holeSize(shownFilm) + shownFilm.spacing : 0;
   const stats = built?.stats;
   const checks = useMemo(() => (built ? runChecks(spec, PROFILE, built) : null), [built, spec]);
+  // Summary table: "Windows", or "Slots" for parallel bars (both when the designs mix them).
+  const slotKinds = new Set(spec.designs.map((d) => (d.grid.mesh.type === 'bars' ? 'Slots' : 'Windows')));
+  const openingsHeading = slotKinds.size > 1 ? 'Windows / slots' : [...slotKinds][0];
 
   return (
     <div className="designer">
@@ -322,11 +325,6 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
                 </button>
               ))}
             </div>
-            <span className="field-help">
-              {n === 1
-                ? 'One design on every grid position.'
-                : `The wafer is split into ${n} sectors. Each grid gets ${n > 1 ? 'design ID dots in its rim (A = 1, B = 2, C = 3 dots)' : ''}.`}
-            </span>
           </div>
           {n > 1 && (
             <div className="design-tabs" role="tablist" aria-label="Design to edit">
@@ -348,11 +346,12 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
 
         <div className="panel">
           <h2>
-            Grid{n > 1 ? ` (design ${designLetter(a)})` : ''} <ProvisionalBadge />
+            Grid{n > 1 ? ` (design ${designLetter(a)})` : ''} <InfoPopover title="Grid" paragraphs={gridSectionInfo(PROFILE)} />
           </h2>
           <Catalog
             label="Grid type"
             entries={GRID_TYPES}
+            extraInfo={(id) => allowedLine('mesh', id, PROFILE)}
             selected={g.mesh.type}
             onSelect={(id) =>
               updateDesign((d) => {
@@ -367,7 +366,6 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
               value={g.diameter}
               range={L.gridDiameter}
               onChange={(v) => update((s) => s.designs.forEach((d) => (d.grid.diameter = v)))}
-              hint={n > 1 ? 'Shared by all designs' : undefined}
               error={issueAt(at('grid.diameter'))}
             />
             <NumberField
@@ -388,22 +386,21 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
               maxLength={40}
               onChange={(e) => update((s) => (s.institution = e.target.value))}
             />
-            <span className="field-help">
-              {issueAt('institution') ??
-                (spec.institution
-                  ? 'Written in the top of the rim (layer 1, cut out of layer 2). It reads mirrored from the back, so it shows which side is up.'
-                  : 'Empty: the grid then has no side indicator, so front and back cannot be told apart.')}
-            </span>
+            {(issueAt('institution') || !spec.institution) && (
+              <span className="field-help">{issueAt('institution') ?? 'No side indicator'}</span>
+            )}
           </div>
         </div>
 
         <div className="panel">
           <h2>
-            Film{n > 1 ? ` (design ${designLetter(a)})` : ''} <ProvisionalBadge />
+            Film{n > 1 ? ` (design ${designLetter(a)})` : ''} <InfoPopover title="Film" paragraphs={filmSectionInfo(PROFILE)} />
           </h2>
           <Catalog
             label="Film type"
             entries={FILM_TYPES}
+            extraInfo={(id) => allowedLine('film', id, PROFILE)}
+            tags={f.type === 'round' ? { round: `R${+f.diameter.toFixed(2)}/${+f.spacing.toFixed(2)}` } : undefined}
             selected={f.type}
             onSelect={(id) =>
               updateDesign((d) => {
@@ -413,18 +410,12 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
             }
           />
           {filmControls(f).length > 0 && <div className="fields">{filmControls(f).map((c) => control(c))}</div>}
-          {f.type === 'continuous' && <p className="note">Layer 1 stays empty inside the grid: one closed foil.</p>}
-          {isHoleFilm(f) && (
-            <p className="note">
-              {f.type === 'round' ? `R${+f.diameter.toFixed(2)}/${+f.spacing.toFixed(2)}. ` : ''}Holes extend {PROFILE.holeFieldMargin} µm beyond the grid
-              edge ({+filmFieldDiameter(g.diameter, PROFILE).toFixed(1)} µm field), so they still reach the rim if the layers
-              are slightly misaligned. This margin is a process setting.
-            </p>
-          )}
         </div>
 
         <div className="panel">
-          <h2>Wafer <ProvisionalBadge /></h2>
+          <h2>
+            Wafer <InfoPopover title="Wafer" paragraphs={waferSectionInfo(PROFILE)} />
+          </h2>
           <div className="fields">
             <div className="field">
               <label htmlFor="wafer-size">Wafer size</label>
@@ -435,25 +426,26 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
                   </option>
                 ))}
               </select>
-              <span className="field-help">
-                {built?.wafer.placementRule === 'centre-in-outline'
-                  ? 'Usable area from the reference masks'
-                  : `${PROFILE.edgeExclusion / 1000} mm edge exclusion`}
-              </span>
             </div>
             <NumberField
               label="Grid spacing on wafer"
               value={spec.wafer.pitch}
               range={L.waferPitch}
               onChange={(v) => update((s) => (s.wafer.pitch = v))}
-              hint="Centre to centre, hexagonal layout"
               error={issueAt('wafer.pitch')}
             />
           </div>
+          <details className="plate-options">
+            <summary>
+              Mask plate options
+              <span className="summary-info" onClick={(e) => e.preventDefault()}>
+                <InfoPopover title="Mask plate options" paragraphs={maskPlateInfo(PROFILE)} />
+              </span>
+            </summary>
           <div className="checks-row">
             <label className="toggle">
               <input type="checkbox" checked={spec.wafer.frame.ring} onChange={(e) => update((s) => (s.wafer.frame.ring = e.target.checked))} />
-              Frame ring (layer 1, {PROFILE.waferField.ring / 1000} mm)
+              Frame ring
             </label>
             <label className="toggle">
               <input type="checkbox" checked={spec.wafer.frame.labels} onChange={(e) => update((s) => (s.wafer.frame.labels = e.target.checked))} />
@@ -463,7 +455,7 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
           {spec.wafer.frame.labels && (
             <div className="fields fields-labels">
               <div className={`field${issueAt('wafer.frame.layer1Label') ? ' field-invalid' : ''}`}>
-                <label htmlFor="label-1">Layer 1 label (drawn on layer 1)</label>
+                <label htmlFor="label-1">Layer 1 label</label>
                 <input
                   id="label-1"
                   type="text"
@@ -471,10 +463,10 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
                   placeholder={labelTexts(spec)[0]}
                   onChange={(e) => update((s) => (s.wafer.frame.layer1Label = e.target.value))}
                 />
-                <span className="field-help">{issueAt('wafer.frame.layer1Label') ?? 'Empty = automatic from the wafer design name'}</span>
+                {issueAt('wafer.frame.layer1Label') && <span className="field-help">{issueAt('wafer.frame.layer1Label')}</span>}
               </div>
               <div className={`field${issueAt('wafer.frame.layer2Label') ? ' field-invalid' : ''}`}>
-                <label htmlFor="label-2">Layer 2 label (cut out of layer 2)</label>
+                <label htmlFor="label-2">Layer 2 label</label>
                 <input
                   id="label-2"
                   type="text"
@@ -482,11 +474,12 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
                   placeholder={labelTexts(spec)[1]}
                   onChange={(e) => update((s) => (s.wafer.frame.layer2Label = e.target.value))}
                 />
-                <span className="field-help">{issueAt('wafer.frame.layer2Label') ?? 'Each plate shows only its own line'}</span>
+                {issueAt('wafer.frame.layer2Label') && <span className="field-help">{issueAt('wafer.frame.layer2Label')}</span>}
               </div>
             </div>
           )}
           {built?.frame?.labelIssue && <p className="issues">Labels: {built.frame.labelIssue}.</p>}
+          </details>
         </div>
       </section>
 
@@ -505,10 +498,8 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
                 </dd>
                 <dt>Alignment marks</dt>
                 <dd>
-                  {built.wafer.marks.length} windows
-                  {built.wafer.removedForMarks > 0
-                    ? ` · ${built.wafer.removedForMarks} grids removed to make room`
-                    : ' · no grids removed'}
+                  {built.wafer.marks.length}
+                  {built.wafer.removedForMarks > 0 ? ` · ${built.wafer.removedForMarks} grids removed to make room` : ''}
                 </dd>
                 {built.struts && (
                   <>
@@ -526,7 +517,7 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
                 <thead>
                   <tr>
                     {n > 1 && <th scope="col">Design</th>}
-                    <th scope="col">Windows / slots per grid</th>
+                    <th scope="col">{openingsHeading} per grid</th>
                     <th scope="col">Open area inside rim</th>
                     <th scope="col">Holes per grid</th>
                     {n > 1 && <th scope="col">ID dots</th>}
@@ -568,8 +559,7 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
             <button type="button" className="secondary" disabled={!built} onClick={() => download('zip')}>
               Download all (.zip)
             </button>
-            <ProvisionalBadge />
-            {checks && summarize(checks).fail > 0 && <span className="issues">The design has failed checks (see below).</span>}
+            {checks && summarize(checks).fail > 0 && <span className="issues">Failed checks below</span>}
           </div>
         </div>
         <div className="panel downloads">
@@ -578,20 +568,18 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
             <li>
               <button type="button" className="link-button" disabled={!built} onClick={() => download('csv')}>
                 Grid manifest (.csv)
-              </button>{' '}
-              one row per grid: position, sector, design, mesh and film parameters
+              </button>
             </li>
             <li>
               <button type="button" className="link-button" disabled={!built} onClick={() => download('json')}>
                 Design spec (.json)
-              </button>{' '}
-              load it back here with "Load design"
+              </button>
+              , reload with Load design
             </li>
             <li>
               <button type="button" className="link-button" disabled={!built} onClick={() => download('txt')}>
                 Methods paragraph (.txt)
-              </button>{' '}
-              every dimension, ready to adapt for a paper
+              </button>
             </li>
           </ul>
         </div>

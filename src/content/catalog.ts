@@ -59,7 +59,7 @@ export const GRID_TYPES: CatalogEntry[] = [
     info: [
       // REVIEW
       'Straight bars in one direction with long open slots between them. Useful for tomography tilt series: with the tilt axis along the bars, the bars do not block the beam at high tilt.',
-      'Pick a catalog grid (R100: 200 µm slots, 50 µm bars; R200: 85 µm slots, 40 µm bars; R300: 45 µm slots, 38 µm bars) or Custom, and adjust the slot and bar widths (slot 43–200 µm); the bar pitch is bar + slot. The bars run vertically, from the institution name at the top of the rim to the bottom.',
+      'Pick a catalog grid (R100: 200 µm slots, 50 µm bars; R200: 85 µm slots, 40 µm bars; R300: 45 µm slots, 38 µm bars) or Custom, and adjust the slot and bar widths; the bar pitch is bar + slot. The bars run vertically, from the institution name at the top of the rim to the bottom.',
       'Slots that would be cut by the rim are left solid, like the edge windows of a mesh.',
     ],
   },
@@ -170,7 +170,3 @@ export const FILM_TYPES: CatalogEntry[] = [
     info: ['Coming soon.'],
   },
 ];
-
-/** Text shown with every "provisional" badge. */
-export const PROVISIONAL_NOTE =
-  'The fabrication limits are placeholders until the real MLA process limits are entered. Do not fabricate from this design yet.';

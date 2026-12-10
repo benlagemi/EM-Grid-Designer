@@ -39,7 +39,7 @@ export function NumberField({ label, value, onChange, range, unit = 'µm', step 
           step={step}
           value={text}
           aria-invalid={!!message}
-          aria-describedby={`${id}-help`}
+          aria-describedby={message ?? hint ? `${id}-help` : undefined}
           onChange={(e) => {
             setText(e.target.value);
             const v = Number(e.target.value);
@@ -49,9 +49,11 @@ export function NumberField({ label, value, onChange, range, unit = 'µm', step 
         />
         <span className="unit">{unit}</span>
       </div>
-      <span className="field-help" id={`${id}-help`}>
-        {message ?? hint ?? `${range.min}–${range.max} ${unit}`}
-      </span>
+      {(message ?? hint) && (
+        <span className="field-help" id={`${id}-help`}>
+          {message ?? hint}
+        </span>
+      )}
     </div>
   );
 }

@@ -21,7 +21,7 @@ export function BarPresetField({ mesh, onChange }: Props) {
   return (
     <div className="field">
       <label htmlFor={id}>Catalog grid</label>
-      <select id={id} value={match?.code ?? 'custom'} onChange={(e) => select(e.target.value)} aria-describedby={`${id}-note`}>
+      <select id={id} value={match?.code ?? 'custom'} onChange={(e) => select(e.target.value)} aria-describedby={match?.note ? `${id}-note` : undefined}>
         {BAR_PRESETS.map((p) => (
           <option key={p.code} value={p.code}>
             {p.code} ({p.slot} µm slots, {p.bar} µm bars)
@@ -29,9 +29,11 @@ export function BarPresetField({ mesh, onChange }: Props) {
         ))}
         <option value="custom">Custom</option>
       </select>
-      <span className="field-help" id={`${id}-note`}>
-        {match ? (match.note ? `${match.code}: ${match.note}` : `${match.code} from the EMS / Veco catalog`) : 'Set the slot and bar widths below'}
-      </span>
+      {match?.note && (
+        <span className="field-help" id={`${id}-note`}>
+          {match.code}: {match.note}
+        </span>
+      )}
     </div>
   );
 }

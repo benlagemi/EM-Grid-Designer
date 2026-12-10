@@ -116,9 +116,9 @@ export function runChecks(spec: DesignSpec, profile: ProcessProfile, result: Bui
     out.push({
       id: 'profile',
       group: 'Process',
-      label: 'Process limits',
+      label: 'Process limits are placeholders',
       status: 'warn',
-      detail: `Placeholder values (min feature ${um(F)}, min spacing ${um(S)}): replace them with the real MLA limits before fabricating.`,
+      detail: 'Set your real MLA limits before fabricating.',
     });
   }
 
