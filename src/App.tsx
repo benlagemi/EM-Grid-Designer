@@ -4,6 +4,7 @@ import { AboutPage, HomePage, ProtocolPage } from './pages/Pages.tsx';
 import { HelpPage } from './pages/HelpPage.tsx';
 import { ROUTES, href, useRoute } from './pages/routes.ts';
 import type { DesignSpec } from './engine/index.ts';
+import { Logo } from './components/Logo.tsx';
 
 export function App() {
   const route = useRoute();
@@ -17,6 +18,7 @@ export function App() {
     <>
       <header className="site-header">
         <a className="site-title" href={href('/')}>
+          <Logo />
           EM Grid Designer
         </a>
         <nav aria-label="Main">

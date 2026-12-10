@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 70 70">
+  <style>
+    .g{stroke:#1f8a84}.t{fill:#2a2a2a}
+    @media (prefers-color-scheme:dark){.g{stroke:#4fb3ad}.t{fill:#e8e8e8}}
+  </style>
+  <mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="70" height="70">
+    <rect width="70" height="70" fill="#fff"/>
+    <line x1="67" y1="67" x2="42" y2="42" stroke="#000" stroke-width="15"
+          stroke-linecap="round"/>
+  </mask>
+  <g class="g" fill="none" mask="url(#m)">
+    <circle cx="30" cy="30" r="25.5" stroke-width="7"/>
+    <g stroke-width="4">
+      <line x1="22.5" y1="9.32" x2="22.5" y2="50.68"/>
+      <line x1="37.5" y1="9.32" x2="37.5" y2="50.68"/>
+      <line x1="9.32" y1="22.5" x2="50.68" y2="22.5"/>
+      <line x1="9.32" y1="37.5" x2="50.68" y2="37.5"/>
+    </g>
+  </g>
+  <g transform="translate(62 62) rotate(-135)">
+    <rect x="-6" y="-5.5" width="24" height="11" rx="1.5" fill="#e3a33a"/>
+    <polygon class="t" points="18,-5.5 28,0 18,5.5"/>
+  </g>
+</svg>

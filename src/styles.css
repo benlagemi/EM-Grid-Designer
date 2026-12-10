@@ -6,6 +6,9 @@
   --border: #d9dde3;
   --accent: #2f7f7c;
   --accent-fg: #ffffff;
+  /* Logo (public/logo.svg colours) */
+  --logo-grid: #1f8a84;
+  --logo-tip: #2a2a2a;
   --danger: #b42318;
   --warn-bg: #fff4d6;
   --warn-fg: #7a5200;
@@ -42,6 +45,8 @@
     --border: #2e353d;
     --accent: #5fc1bd;
     --accent-fg: #0b1214;
+    --logo-grid: #4fb3ad;
+    --logo-tip: #e8e8e8;
     --danger: #ff8a80;
     --warn-bg: #3a2f12;
     --warn-fg: #ffd77a;
@@ -100,7 +105,7 @@ select {
 .site-header {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   gap: 4px 16px;
   padding: 12px 16px;
   background: var(--surface);
@@ -930,4 +935,15 @@ a {
 
 .plate-options .summary-info {
   margin-left: 6px;
+}
+
+/* ---------- logo ---------- */
+.site-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.logo {
+  flex: none;
 }
