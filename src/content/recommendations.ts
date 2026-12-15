@@ -7,8 +7,16 @@
 // points (negative points push a candidate down) and, if it has one, shows
 // its reason. The 2-3 highest-scoring candidates are shown, best first.
 // A condition lists accepted option ids per question; all listed questions
-// must match (unanswered questions never match).
+// must match (unanswered and hidden questions never match).
+//
+// "Not sure" (UNSURE) falls back to the safest default of its branch: cryo
+// for the temperature, 200 mesh R2/1 for the sample, the data and FIB
+// milling, and "no" for CLEM. It may add points, never take them away.
 import type { FilmSpec, Mesh } from '../engine/spec.ts';
+import { UNSURE } from './questionnaire.ts';
+
+/** Cryo, or not sure (cryo is the safe default). */
+const CRYO = ['cryo', UNSURE];
 
 export interface Rule {
   /** question id -> accepted option ids */
@@ -42,7 +50,7 @@ export const CANDIDATES: Candidate[] = [
     base: 2,
     rules: [
       {
-        when: { method: ['spa'], temperature: ['cryo'] },
+        when: { method: ['spa'], temperature: CRYO },
         points: 4,
         reason: 'A common default for cryo single-particle work: many small holes give many exposures per window.',
         source: 'Common practice: Quantifoil/C-flat R1.2/1.3 on 200-300 mesh are among the most used SPA grids.',
@@ -69,7 +77,7 @@ export const CANDIDATES: Candidate[] = [
     base: 2,
     rules: [
       {
-        when: { method: ['spa'], temperature: ['cryo'] },
+        when: { method: ['spa'], temperature: CRYO },
         points: 3,
         reason: 'Larger holes leave room for several exposures per hole and suit larger particles.',
         source: 'Common practice: R2/1 is a standard SPA film; several shots per hole with beam-image shift.',
@@ -81,9 +89,38 @@ export const CANDIDATES: Candidate[] = [
         source: 'Reasoning: large or elongated objects need more space than a 1.2 µm hole offers.',
       },
       {
-        when: { sample: ['cells', 'tissue'] },
+        when: { sample: [UNSURE] },
+        points: 2,
+        reason: 'A general-purpose choice while the sample is not settled.',
+        source: 'Safest default for an unknown sample: the most widely used grid type.',
+      },
+      {
+        when: { method: [UNSURE] },
+        points: 2,
+        reason: 'R2/1 on 200 mesh suits single-particle work and tomography alike, so it is a safe start.',
+        source: 'Safest default for an unknown data type.',
+      },
+      {
+        when: { fib: ['yes'] },
+        points: 10,
+        reason: 'For FIB milling, 200 mesh gives many windows to mill lamellae in, and the bars keep the film stable.',
+        source: 'Common practice: cells for FIB milling are often grown on gold 200 mesh R2/1 grids.',
+      },
+      {
+        when: { fib: [UNSURE] },
+        points: 3,
+        reason: 'If you may FIB-mill later, 200 mesh R2/1 keeps that option open.',
+        source: 'Safest default when FIB milling is undecided.',
+      },
+      {
+        when: { sample: ['tissue'] },
         points: -4,
-        source: 'Cells and sections need large open areas, not small-hole films.',
+        source: 'Sections need large open areas, not small-hole films.',
+      },
+      {
+        when: { fib: ['no'] },
+        points: -3,
+        source: 'Cells grown on the grid without milling need larger windows (see 100 mesh).',
       },
     ],
   },
@@ -123,9 +160,9 @@ export const CANDIDATES: Candidate[] = [
         source: 'Common practice for cells grown on grids: gold, low mesh (e.g. 100-200), R2/2 SiO2 or carbon films.',
       },
       {
-        when: { sample: ['cells', 'tissue'] },
+        when: { sample: ['cells', 'tissue'], temperature: CRYO },
         points: 3,
-        reason: 'Big open windows help to find cells and lamellae, e.g. for FIB milling.',
+        reason: 'Big open windows help to find cells and lamellae.',
         source: 'Reasoning: fewer bars means less of the sample lies on a bar.',
       },
       {
@@ -133,6 +170,38 @@ export const CANDIDATES: Candidate[] = [
         points: 2,
         reason: 'Fewer bars also means fewer tilt angles where a bar blocks the view.',
         source: 'Geometry of tilted square meshes.',
+      },
+    ],
+  },
+  {
+    id: 'cells-slots-hex',
+    name: 'Hexagonal mesh, slots with clear window centres',
+    summary: 'Our patterned foil (mask 1, design 2): 2 × 6 µm slots at 5 × 9 µm, no slots in the middle 35 µm of each 60 µm hexagon.',
+    mesh: { type: 'hex', pitch: 60, bar: 9 },
+    film: { type: 'slots', width: 2, length: 6, pitchX: 5, pitchY: 9, lattice: 'offset', clearCenter: 35 },
+    base: 0,
+    rules: [
+      {
+        when: { cellControl: ['yes'] },
+        points: 14,
+        reason: 'The slots guide how cells align, and the hole-free window centres give them a flat spot to settle on.',
+        source: 'Contact guidance: cells align along micro-grooves and elongated features; mask 1 was made to test this on grids. Unverified for this foil.',
+      },
+    ],
+  },
+  {
+    id: 'cells-slots-200',
+    name: '200 mesh, 2 × 8 µm slots',
+    summary: 'Our patterned foil (mask 1, design 3): 2 × 8 µm slots at 5 × 11 µm on a 200 mesh.',
+    mesh: { type: 'square', pitch: 125, bar: 35 },
+    film: { type: 'slots', width: 2, length: 8, pitchX: 5, pitchY: 11, lattice: 'offset', clearCenter: 0 },
+    base: 0,
+    rules: [
+      {
+        when: { cellControl: ['yes'] },
+        points: 12,
+        reason: 'Longer slots across larger windows: an alignment cue for cells that need more room.',
+        source: 'Mask 1 design 3, the square-mesh variant of the contact-guidance foil. Unverified.',
       },
     ],
   },
@@ -150,6 +219,38 @@ export const CANDIDATES: Candidate[] = [
         reason:
           'Large windows are easy to match between light and electron microscope images; the institution name in the rim shows which side is up.',
         source: 'Reasoning: few, large windows are easy to count and match; a finder grid would be better but is not available in this catalog yet. 75 mesh trades film support for findability.',
+      },
+    ],
+  },
+  {
+    id: 'sections-slot',
+    name: 'Slot grid L2X1, bare',
+    summary: 'One 2000 × 1000 µm slot, no foil: add your own Formvar film for the section ribbon.',
+    mesh: { type: 'slot', length: 2000, width: 1000 },
+    film: { type: 'bare', openingOffset: 0 },
+    base: 0,
+    rules: [
+      {
+        when: { sample: ['tissue'], temperature: ['rt'] },
+        points: 8,
+        reason: 'A ribbon of serial sections lies along the slot without bars hiding any of it.',
+        source: 'Common practice: serial resin sections are collected on Formvar-coated 2 × 1 mm slot grids.',
+      },
+    ],
+  },
+  {
+    id: 'sections-hole',
+    name: 'Hole grid 1000 µm, bare',
+    summary: 'One 1000 µm round opening, no foil: add your own Formvar film.',
+    mesh: { type: 'hole', diameter: 1000 },
+    film: { type: 'bare', openingOffset: 0 },
+    base: 0,
+    rules: [
+      {
+        when: { sample: ['tissue'], temperature: ['rt'] },
+        points: 7,
+        reason: 'A single round opening shows a whole section without bars.',
+        source: 'Common practice: single-hole grids with a Formvar film for single sections.',
       },
     ],
   },
@@ -178,6 +279,11 @@ export const CANDIDATES: Candidate[] = [
         points: -3,
         source: 'A continuous foil adds background in cryo data collection.',
       },
+      {
+        when: { sample: ['tissue'] },
+        points: -3,
+        source: 'Sections need large openings, not a fine mesh.',
+      },
     ],
   },
   {
@@ -205,7 +311,7 @@ export const CANDIDATES: Candidate[] = [
     base: 1,
     rules: [
       {
-        when: { method: ['spa'], temperature: ['cryo'] },
+        when: { method: ['spa'], temperature: CRYO },
         points: 2,
         reason: 'Thin bars leave more open area, so more of the grid can be imaged.',
         source: 'Geometry: open area (window/pitch)^2 is about 72 % here vs about 46 % for 200 mesh.',

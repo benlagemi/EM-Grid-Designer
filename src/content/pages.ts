@@ -22,8 +22,7 @@ export const HOME = {
 export const HELP = {
   title: 'Help me choose',
   // REVIEW
-  intro:
-    'Answer a few questions about your experiment. The suggestions update as you answer; open one in the designer to adjust it. The rules are simple and transparent (no AI): every suggestion says why it was chosen.',
+  intro: 'Answer what you know; the suggestions update as you go.',
   status: 'Draft rules, not yet reviewed by an expert. Check the suggestions before you fabricate.',
   resultsTitle: 'Suggested designs',
   openButton: 'Open in designer',

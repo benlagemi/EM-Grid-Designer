@@ -74,15 +74,16 @@ This file is a snapshot: the markers in the code are the source of truth.
 ## `src/content/pages.ts` (Page texts)
 
 - [ ] **Home intro**: "Design a custom electron-microscopy grid in your browser … no account, no upload.". Wording.
-- [ ] **Help me choose intro**: "… The rules are simple and transparent (no AI) …". Wording.
+- [ ] **Help me choose intro**: "Answer what you know; the suggestions update as you go." Wording.
 - [ ] **Fabrication protocol**: 4 outline steps with [placeholders]; verniers "0.5 µm per step, ±5 µm range". To be replaced by the cleanroom protocol. The vernier numbers agree with the profile (10 / 10.5 µm pitch, 10 steps).
 - [ ] **About / Cite**: short text; paper, DOI and citation are [placeholders]. Fill in when the paper is out.
 
 ## `src/content/questionnaire.ts` (Help me choose questions)
 
-- [ ] **The five questions**: sample type, cryo or room temperature, cells grown on the grid, method (SPA / tomography / screening), correlative LM. Wording and answer options of every question.
+- [ ] **The questions**: sample (6 options incl. Not sure), cells on the grid (only for whole cells), then FIB milling and controlling where cells settle (only if cells grow on the grid), cryo / RT / Not sure, data (SPA / tomography / 2D imaging or screening / Not sure), CLEM (yes / no / Not sure). Wording and options.
+- [ ] **"Not sure" defaults**: temperature → cryo; sample, data and FIB → 200 mesh R2/1; CLEM → no. "Not sure" only adds points.
 
 ## `src/content/recommendations.ts` (Help me choose suggestions)
 
-- [ ] **The eight candidate designs**: 200 mesh R1.2/1.3 · 200 mesh R2/1 · R200 bars R2/2 · 100 mesh R2/2 · 75 mesh R2/2 (CLEM) · 400 mesh continuous · 200 mesh bare · hexagonal R2/1. Which designs to offer at all.
+- [ ] **The twelve candidate designs**: 200 mesh R1.2/1.3 · 200 mesh R2/1 (also the FIB pick) · R200 bars R2/2 · 100 mesh R2/2 · hex 60/9 + 2 × 6 µm slots, 35 µm clear centres (mask 1 D2) · 200 mesh + 2 × 8 µm slots (mask 1 D3) · 75 mesh R2/2 (CLEM) · slot grid L2X1 bare · hole grid 1000 µm bare · 400 mesh continuous · 200 mesh bare · hexagonal R2/1. Which designs to offer at all.
 - [ ] **Scoring rules, reasons and sources**: points per answer, the reason shown, and a source note for each rule. The whole file is unreviewed.

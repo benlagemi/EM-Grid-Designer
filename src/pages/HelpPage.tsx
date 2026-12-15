@@ -1,8 +1,7 @@
 import { useMemo, useState } from 'react';
 import { HELP } from '../content/pages.ts';
-import { QUESTIONS } from '../content/questionnaire.ts';
 import { CANDIDATES } from '../content/recommendations.ts';
-import { recommend, specFor, type Answers } from '../designer/recommend.ts';
+import { pruneAnswers, recommend, specFor, visibleQuestions, type Answers } from '../designer/recommend.ts';
 import type { DesignSpec } from '../engine/index.ts';
 import { MESH_CONVENTION_UM } from '../engine/index.ts';
 import type { Candidate } from '../content/recommendations.ts';
@@ -28,7 +27,9 @@ function describe(c: Candidate): string {
       : f.type === 'slots'
         ? `${f.width} × ${f.length} µm slots at ${f.pitchX} × ${f.pitchY} µm${f.lattice === 'offset' ? ', offset columns' : ''}${f.clearCenter > 0 ? `, ${f.clearCenter} µm hole-free window centres` : ''}`
         : f.type === 'bare'
-        ? 'bare mesh, foil removed in the windows'
+        ? m.type === 'slot' || m.type === 'hole'
+          ? 'no foil (bare): add your own film'
+          : 'bare mesh, foil removed in the windows'
         : 'continuous foil';
   return `${mesh} · ${film}`;
 }
@@ -36,7 +37,8 @@ function describe(c: Candidate): string {
 export function HelpPage({ onOpen }: { onOpen: (spec: DesignSpec) => void }) {
   const [answers, setAnswers] = useState<Answers>({});
   const results = useMemo(() => recommend(answers, CANDIDATES), [answers]);
-  const answered = QUESTIONS.filter((q) => answers[q.id]).length;
+  const shown = visibleQuestions(answers);
+  const answered = shown.filter((q) => answers[q.id]).length;
 
   return (
     <div className="page-narrow">
@@ -44,7 +46,7 @@ export function HelpPage({ onOpen }: { onOpen: (spec: DesignSpec) => void }) {
       <p className="lead">{HELP.intro}</p>
       <p className="placeholder-note">{HELP.status}</p>
       <form className="questionnaire" onSubmit={(e) => e.preventDefault()}>
-        {QUESTIONS.map((q) => (
+        {shown.map((q) => (
           <fieldset key={q.id} className="question">
             <legend>{q.text}</legend>
             {q.help && <p className="field-help">{q.help}</p>}
@@ -56,7 +58,7 @@ export function HelpPage({ onOpen }: { onOpen: (spec: DesignSpec) => void }) {
                     name={q.id}
                     value={o.id}
                     checked={answers[q.id] === o.id}
-                    onChange={() => setAnswers({ ...answers, [q.id]: o.id })}
+                    onChange={() => setAnswers(pruneAnswers({ ...answers, [q.id]: o.id }))}
                   />
                   {o.label}
                 </label>
@@ -70,7 +72,7 @@ export function HelpPage({ onOpen }: { onOpen: (spec: DesignSpec) => void }) {
         <h2>
           {HELP.resultsTitle}
           <span className="results-count">
-            {answered} of {QUESTIONS.length} questions answered
+            {answered} of {shown.length} questions answered
           </span>
         </h2>
         <ol className="result-list">
