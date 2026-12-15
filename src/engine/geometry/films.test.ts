@@ -20,13 +20,17 @@ function spec(mesh: Mesh, film: DesignSpec['designs'][0]['film']): DesignSpec {
 
 /** Window (or slot) grown by d, as the expected opening (before clipping at the mesh radius). */
 function grown(poly: Pt[], d: number, mesh: Mesh): Pt[] {
-  if (mesh.type === 'bars') {
+  if (mesh.type === 'hole') {
+    const r = mesh.diameter / 2;
+    return scale(poly, (r + d) / r);
+  }
+  if (mesh.type === 'bars' || mesh.type === 'slot') {
     const xs = poly.map((p) => p[0]);
     const ys = poly.map((p) => p[1]);
     const [x0, x1, y0, y1] = [Math.min(...xs) - d, Math.max(...xs) + d, Math.min(...ys) - d, Math.max(...ys) + d];
     return [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
   }
-  if (mesh.type === 'radial') throw new Error('radial openings use radialOpening()');
+  if (mesh.type !== 'square' && mesh.type !== 'hex') throw new Error('radial openings use radialOpening()');
   const cx = poly.reduce((a, p) => a + p[0], 0) / poly.length;
   const cy = poly.reduce((a, p) => a + p[1], 0) / poly.length;
   const inr = (mesh.pitch - mesh.bar) / 2;
@@ -58,6 +62,8 @@ describe.each([
   ['parallel bars R100', { type: 'bars', bar: 50, slot: 200 } as Mesh],
   ['parallel bars R200', { type: 'bars', bar: 40, slot: 85 } as Mesh],
   ['radial', { type: 'radial', bar: 40, ringSpacing: 150, hubRadius: 100 } as Mesh],
+  ['slot grid L2X1', { type: 'slot', length: 2000, width: 1000 } as Mesh],
+  ['hole grid 1000 µm', { type: 'hole', diameter: 1000 } as Mesh],
 ])('bare mesh (%s)', (_n, mesh) => {
   it.each([0, 3, -4])('layer 1 = windows grown by %i µm, clipped at the mesh radius; nothing under bars or rim', (d) => {
     const s = spec(mesh, { type: 'bare', openingOffset: d });
@@ -124,7 +130,7 @@ describe('opening offset limits', () => {
 describe('square holes in the build', () => {
   it('one square hole cell, placed by row arrays inside the film cell; checks test the real gap', async () => {
     const { runChecks } = await import('../checks/checks.ts');
-    const s = spec({ type: 'square', pitch: 125, bar: 40 }, { type: 'square', side: 2, spacing: 2, lattice: 'square' });
+    const s = spec({ type: 'square', pitch: 125, bar: 40 }, { type: 'square', side: 2, spacing: 2, lattice: 'square', clearCenter: 0 });
     expect(validateSpec(s, profile)).toEqual([]);
     const r = buildDesign(s, profile, { gridOnly: true });
     const hole = r.library.cells.find((c) => c.name === CELL.hole)!;
@@ -138,12 +144,12 @@ describe('square holes in the build', () => {
     expect(r.designs[0].stats.holesPerGrid / ((Math.PI * (1525 - Math.SQRT2) ** 2) / 16)).toBeCloseTo(1, 2);
 
     const t = structuredClone(s);
-    t.designs[0].film = { type: 'square', side: 2, spacing: 2, lattice: 'triangular' };
+    t.designs[0].film = { type: 'square', side: 2, spacing: 2, lattice: 'triangular', clearCenter: 0 };
     const gap = runChecks(t, profile, buildDesign(t, profile, { gridOnly: true })).find((c) => c.id === 'd0.holegap')!;
     expect(gap.detail).toContain('1.46');
 
     // 10 µm squares, 11 µm pitch: rows 9.53 µm apart, so neighbouring rows overlap
-    t.designs[0].film = { type: 'square', side: 10, spacing: 1, lattice: 'triangular' };
+    t.designs[0].film = { type: 'square', side: 10, spacing: 1, lattice: 'triangular', clearCenter: 0 };
     expect(validateSpec(t, profile).map((i) => i.path)).toContain('designs.0.film.spacing');
   }, 60_000);
 });

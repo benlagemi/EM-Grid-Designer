@@ -3,6 +3,7 @@
 //   grid view   - the exported mesh shapes of the grids on screen
 //   close-up    - film holes, only those inside the visible area
 import type { Scene } from './scene.ts';
+import { lineSteps } from '../../engine/index.ts';
 
 export interface View {
   /** World point (µm) at the canvas centre. */
@@ -221,29 +222,43 @@ export function render(
     outer: for (const [gx, gy, d] of visible) {
       const f = scene.designs[d].film;
       if (!f) continue;
-      const { px: hx, py: hy, offsetOddRows } = f.lat;
-      // Visible rectangle in grid-local coordinates, padded by one hole.
-      const lx0 = x0 - gx - f.holeR;
-      const lx1 = x1 - gx + f.holeR;
-      const aLo = Math.max(f.aMin, Math.ceil((y0 - gy - f.holeR) / hy));
-      const aHi = Math.min(f.aMin + f.rowsByA.length - 1, Math.floor((y1 - gy + f.holeR) / hy));
+      const { along, across } = lineSteps(f.lat);
+      const rowsAxis = f.lat.axis === 'x';
+      // Visible rectangle in grid-local coordinates, padded by one hole:
+      // u = along a line, v = across the lines.
+      const r = f.reach;
+      const [u0, u1, v0, v1] = rowsAxis ? [x0 - gx - r, x1 - gx + r, y0 - gy - r, y1 - gy + r] : [y0 - gy - r, y1 - gy + r, x0 - gx - r, x1 - gx + r];
+      const aLo = Math.max(f.aMin, Math.ceil(v0 / across));
+      const aHi = Math.min(f.aMin + f.runsByA.length - 1, Math.floor(v1 / across));
       for (let a = aLo; a <= aHi; a++) {
-        const row = f.rowsByA[a - f.aMin];
-        if (!row) continue;
-        const off = offsetOddRows && Math.abs(a) % 2 === 1 ? hx / 2 : 0;
-        const bLo = Math.max(row.bFirst, Math.ceil((lx0 - off) / hx));
-        const bHi = Math.min(row.bLast, Math.floor((lx1 - off) / hx));
-        const y = gy + a * hy;
-        for (let b = bLo; b <= bHi; b++) {
-          const x = gx + b * hx + off;
-          if (f.square) path.rect(x - f.holeR, y - f.holeR, 2 * f.holeR, 2 * f.holeR);
-          else {
-            path.moveTo(x + f.holeR, y);
-            path.arc(x, y, f.holeR, 0, 2 * Math.PI);
-          }
-          if (++holesDrawn >= MAX_HOLES) {
-            note = 'Too many holes on screen: zoom in further to see all of them.';
-            break outer;
+        const runs = f.runsByA[a - f.aMin];
+        if (!runs) continue;
+        const off = f.lat.offsetOdd && Math.abs(a) % 2 === 1 ? along / 2 : 0;
+        for (const run of runs) {
+          const bLo = Math.max(run.bFirst, Math.ceil((u0 - off) / along));
+          const bHi = Math.min(run.bLast, Math.floor((u1 - off) / along));
+          for (let b = bLo; b <= bHi; b++) {
+            const u = b * along + off;
+            const v = a * across;
+            const x = gx + (rowsAxis ? u : v);
+            const y = gy + (rowsAxis ? v : u);
+            const sh = f.shape;
+            if (sh.kind === 'square') path.rect(x - sh.h, y - sh.h, 2 * sh.h, 2 * sh.h);
+            else if (sh.kind === 'round') {
+              path.moveTo(x + sh.r, y);
+              path.arc(x, y, sh.r, 0, 2 * Math.PI);
+            } else {
+              const rr = sh.w / 2;
+              const c = sh.len / 2 - rr;
+              path.moveTo(x + rr, y - c);
+              path.arc(x, y + c, rr, 0, Math.PI);
+              path.arc(x, y - c, rr, Math.PI, 2 * Math.PI);
+              path.closePath();
+            }
+            if (++holesDrawn >= MAX_HOLES) {
+              note = 'Too many holes on screen: zoom in further to see all of them.';
+              break outer;
+            }
           }
         }
       }

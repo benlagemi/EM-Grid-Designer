@@ -48,3 +48,37 @@ export const BAR_PRESETS: BarPreset[] = [
 
 /** Default parallel bar grid: R200. */
 export const DEFAULT_BAR_PRESET = BAR_PRESETS[1];
+
+/** Slot grid from the commercial catalog: one rectangular opening. */
+export interface SlotGridPreset {
+  /** Catalog code or name. */
+  code: string;
+  /** Opening length (horizontal) and width, µm. */
+  length: number;
+  width: number;
+}
+
+// Source: Veco slot grids (EMS / Veco specimen grids listing). REVIEW: the
+// catalog code of the 2 x 0.6 mm slot.
+export const SLOT_GRID_PRESETS: SlotGridPreset[] = [
+  { code: 'L2X1', length: 2000, width: 1000 },
+  { code: '2 × 0.6 mm', length: 2000, width: 600 },
+];
+
+/** Hole grid from the commercial catalog: one round opening, µm. REVIEW: Veco 600 / 1000 / 1500 / 2000 µm. */
+export const HOLE_GRID_PRESETS: number[] = [600, 1000, 1500, 2000];
+
+/** Film slot pattern from our reference masks. */
+export interface FilmSlotPreset {
+  label: string;
+  width: number;
+  length: number;
+  pitchX: number;
+  pitchY: number;
+}
+
+// Ruby mask 1 ("contact guidance example"), offset columns (lattice :cols).
+export const FILM_SLOT_PRESETS: FilmSlotPreset[] = [
+  { label: '2 × 6 µm at 5 × 9 µm (mask 1, design 2)', width: 2, length: 6, pitchX: 5, pitchY: 9 },
+  { label: '2 × 8 µm at 5 × 11 µm (mask 1, design 3)', width: 2, length: 8, pitchX: 5, pitchY: 11 },
+];

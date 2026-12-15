@@ -1,16 +1,17 @@
 // Everything the preview needs from one engine build, prepared once per build.
 import type { BuildResult, DesignSpec, FilmLatticeInfo, FilmRow, Pt } from '../../engine/index.ts';
-import { CELL, filmFieldDiameter, filmLattice, filmRows, flattenLayer, signedArea } from '../../engine/index.ts';
+import { CELL, clearCenterTest, filmFieldDiameter, filmLattice, filmRows, flattenLayer, holeReach, isHoleFilm, signedArea } from '../../engine/index.ts';
 import type { ProcessProfile } from '../../engine/index.ts';
 
 export interface FilmScene {
   lat: FilmLatticeInfo;
-  /** Rows indexed by row number a (rowsByA[a - aMin]). */
-  rowsByA: (FilmRow | undefined)[];
+  /** Runs of holes per line, indexed by line number a (runsByA[a - aMin]). */
+  runsByA: (FilmRow[] | undefined)[];
   aMin: number;
-  /** Round: hole radius. Square: half the side. */
-  holeR: number;
-  square: boolean;
+  /** Hole shape around its centre. */
+  shape: { kind: 'round'; r: number } | { kind: 'square'; h: number } | { kind: 'slot'; w: number; len: number };
+  /** Distance from a hole centre to its farthest point. */
+  reach: number;
   /** Radius of the hole field. */
   fieldR: number;
 }
@@ -66,13 +67,16 @@ export function buildScene(spec: DesignSpec, profile: ProcessProfile, result: Bu
         : [...result.designs[k].grid.idDots, ...result.designs[k].grid.rimText],
     );
     let film: FilmScene | null = null;
-    if (d.film.type === 'round' || d.film.type === 'square') {
+    if (isHoleFilm(d.film)) {
+      const f = d.film;
       const field = filmFieldDiameter(d.grid.diameter, profile);
-      const rows = filmRows(d.film, field);
+      const rows = filmRows(f, field, clearCenterTest(f, d.grid.mesh, result.designs[k].grid.meshR));
       const aMin = rows.length ? rows[0].a : 0;
-      const rowsByA: (FilmRow | undefined)[] = [];
-      for (const r of rows) rowsByA[r.a - aMin] = r;
-      film = { lat: filmLattice(d.film), rowsByA, aMin, holeR: (d.film.type === 'round' ? d.film.diameter : d.film.side) / 2, square: d.film.type === 'square', fieldR: field / 2 };
+      const runsByA: (FilmRow[] | undefined)[] = [];
+      for (const r of rows) (runsByA[r.a - aMin] ??= []).push(r);
+      const shape: FilmScene['shape'] =
+        f.type === 'round' ? { kind: 'round', r: f.diameter / 2 } : f.type === 'square' ? { kind: 'square', h: f.side / 2 } : { kind: 'slot', w: f.width, len: f.length };
+      film = { lat: filmLattice(f), runsByA, aMin, shape, reach: holeReach(f), fieldR: field / 2 };
     }
     return { meshPath, idDots, film, meshR: result.designs[k].grid.meshR };
   });

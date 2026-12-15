@@ -947,3 +947,24 @@ a {
 .logo {
   flex: none;
 }
+
+/* Full-width rows in a .fields grid (long preset names, the hole-free centre toggle). */
+.field-wide {
+  grid-column: 1 / -1;
+}
+
+.clear-center-field {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 8px 12px;
+}
+
+.clear-center-field > .toggle {
+  grid-column: 1 / -1;
+}
+
+.field .toggle input[type='checkbox'] {
+  width: auto;
+  padding: 0;
+}

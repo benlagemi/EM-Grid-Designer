@@ -98,6 +98,8 @@ export interface ProcessProfile {
    * they still reach the rim when layer 1 and layer 2 are misaligned.
    */
   holeFieldMargin: number;
+  /** Widest opening a foil is tested to span, µm; wider gives a warning (REVIEW: 200 µm). */
+  maxFoilSpan: number;
   alignmentMarks: AlignmentMarkProfile;
   /** Institution name in each grid's rim: capital height incl. stroke, stroke width, clearance (µm). */
   institutionText: { height: number; strokeWidth: number; clearance: number };
@@ -151,6 +153,14 @@ export interface ProcessProfile {
     holeSpacing: Range;
     /** Bare mesh: growth of the layer-1 window openings (negative = shrink). */
     openingOffset: Range;
+    /** Film slots: width, total length, and the x / y pitch. */
+    filmSlotWidth: Range;
+    filmSlotLength: Range;
+    filmSlotPitch: Range;
+    /** Hole-free centre of each mesh window (hexagon across flats or square side). */
+    clearCenter: Range;
+    /** Slot grid and hole grid: opening length, width or diameter. */
+    gridOpening: Range;
     waferPitch: Range;
   };
 }

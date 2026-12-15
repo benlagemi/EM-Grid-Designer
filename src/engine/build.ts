@@ -15,7 +15,8 @@ import { buildMesh } from './geometry/mesh.ts';
 import { buildBars } from './geometry/bars.ts';
 import { idDotPolygons, rimShapes } from './geometry/rim.ts';
 import { rimText } from './geometry/rimtext.ts';
-import { holePolygon, placeFilm } from './geometry/film.ts';
+import { clearCenterTest, holePolygon, placeFilm } from './geometry/film.ts';
+import { buildHoleGrid, buildSlotGrid } from './geometry/opening.ts';
 import { buildRadial } from './geometry/radial.ts';
 import type { WaferLayout } from './wafer.ts';
 import { waferLayout } from './wafer.ts';
@@ -143,7 +144,16 @@ function buildGrid(spec: DesignSpec, k: number, profile: ProcessProfile): { cell
     openingOffset: d.film.type === 'bare' ? d.film.openingOffset : undefined,
   };
   const m = d.grid.mesh;
-  const mesh = m.type === 'bars' ? buildBars(m, meshOpt) : m.type === 'radial' ? buildRadial(m, meshOpt) : buildMesh(m, meshOpt);
+  const mesh =
+    m.type === 'bars'
+      ? buildBars(m, meshOpt)
+      : m.type === 'radial'
+        ? buildRadial(m, meshOpt)
+        : m.type === 'slot'
+          ? buildSlotGrid(m, meshOpt)
+          : m.type === 'hole'
+            ? buildHoleGrid(m, meshOpt)
+            : buildMesh(m, meshOpt);
   cells.push(...mesh.cells);
   // REVIEW: design k gets k + 1 dots at each angle, only when the wafer has several designs.
   const idDots =
@@ -168,7 +178,7 @@ function buildGrid(spec: DesignSpec, k: number, profile: ProcessProfile): { cell
     const holeName = `${CELL.hole}${sfx}`;
     const filmName = `${CELL.film}${sfx}`;
     cells.push({ ...emptyCell(holeName), boundaries: [{ layer: 'holes', pts: holePolygon(d.film) }] });
-    const film = placeFilm(d.film, filmFieldDiameter(d.grid.diameter, profile), holeName);
+    const film = placeFilm(d.film, filmFieldDiameter(d.grid.diameter, profile), holeName, clearCenterTest(d.film, m, meshR));
     cells.push({ ...emptyCell(filmName), refs: film.refs, arrays: film.arrays });
     grid.refs.push({ cell: filmName, at: [0, 0] });
     holesPerGrid = film.holeCount;

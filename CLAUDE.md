@@ -41,9 +41,10 @@ Author: Ben Lagemi (master's thesis work on fabricated EM grids).
    the outline" → 596 grids, identical to the real masks. Wafer sizes without an
    outline use footprint inside (radius − `edgeExclusion`).
 8. **Grid catalog rule:** only grid types that appear in the standard commercial
-   catalog: square mesh (75–400), hexagonal, radial, parallel bars, Type D, hole
-   grids, slot grids, folding grids. No invented types. Types not built yet are
-   shown as "coming soon".
+   catalog: square mesh (75–400), hexagonal, radial, parallel bars, hole grids,
+   slot grids. No invented types. Removed (2026-12-16, notes in catalog.ts):
+   Type D (undefined), folding grids (need a hinge the two-layer process can't
+   make), random "holey" films (add nothing over a regular lattice).
 9. **Mesh number convention:** commercial catalogs use mesh = 25000 / pitch (µm),
    not 25400. Catalog presets: 75 → 333, 100 → 250, 150 → 167, 200 → 125,
    400 → 63 µm (table in `src/content/mesh-presets.ts`). Custom pitch and the
@@ -90,8 +91,8 @@ Author: Ben Lagemi (master's thesis work on fabricated EM grids).
 ## Domain model
 - A design has two layers:
   - **Layer 1 — film/foil holes** (perforated support film: regular round holes like
-    Quantifoil "R2/1" = 2 µm holes with 1 µm spacing, square holes, slots, seeded
-    random "holey" pattern, or none).
+    Quantifoil "R2/1" = 2 µm holes with 1 µm spacing, square holes, elongated
+    slots, a bare mesh with the foil removed in the windows, or continuous foil).
   - **Layer 2 — grid/mesh** (gold support structure: square mesh 75–400 defined as
     pitch/hole/bar in µm, hexagonal, radial, parallel bars, single hole, slot, finder).
 - Standard grid outer diameter: 3.05 mm, with a solid rim.

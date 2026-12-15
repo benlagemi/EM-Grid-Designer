@@ -5,6 +5,7 @@ import { filmFieldDiameter, labelTexts } from '../spec.ts';
 import type { ProcessProfile } from '../profile.ts';
 import type { BuildResult } from '../build.ts';
 import { designLetter } from '../build.ts';
+import { openingsLabel } from '../checks/checks.ts';
 import { describeSpokes, radialLayout } from '../geometry/radial.ts';
 import { MESH_NAMES, filmParams, meshParams, type ParamValue } from '../params.ts';
 import { writeGds } from '../gds/writer.ts';
@@ -31,7 +32,7 @@ export function manifestCsv(spec: DesignSpec, result: BuildResult): string {
   };
   for (const d of spec.designs) {
     add(meshCols, meshParams(d.grid.mesh), 'mesh_');
-    add(filmCols, filmParams(d.film), 'film_');
+    add(filmCols, filmParams(d.film, d.grid.mesh), 'film_');
   }
   const strutCount = new Map<number, { bridges: number; spokes: number }>();
   for (const s of result.struts?.struts ?? []) {
@@ -63,7 +64,7 @@ export function manifestCsv(spec: DesignSpec, result: BuildResult): string {
   result.wafer.sites.forEach((s, k) => {
     const d = spec.designs[s.design];
     const mp = new Map(meshParams(d.grid.mesh).map((p) => [`mesh_${p.key}${p.unit === 'µm' ? '_um' : ''}`, p.value]));
-    const fp = new Map(filmParams(d.film).map((p) => [`film_${p.key}${p.unit === 'µm' ? '_um' : ''}`, p.value]));
+    const fp = new Map(filmParams(d.film, d.grid.mesh).map((p) => [`film_${p.key}${p.unit === 'µm' ? '_um' : ''}`, p.value]));
     const st = strutCount.get(k) ?? { bridges: 0, spokes: 0 };
     rows.push(
       [
@@ -120,11 +121,14 @@ export function methodsText(spec: DesignSpec, profile: ProcessProfile, result: B
   spec.designs.forEach((d, k) => {
     const r = result.designs[k];
     const who = multi ? `Design ${designLetter(k)} ("${d.name}")` : 'Each grid';
+    const holeWords = { round: 'round holes', square: 'square holes', slots: 'slots' } as const;
     const film =
-      d.film.type === 'round' || d.film.type === 'square'
-        ? `The support film carries ${d.film.type} holes (${list(filmParams(d.film))}) over a ${um(filmFieldDiameter(d.grid.diameter, profile))} diameter field, which extends ${um(profile.holeFieldMargin)} beyond the gold disc to tolerate layer misalignment.`
+      d.film.type === 'round' || d.film.type === 'square' || d.film.type === 'slots'
+        ? `The support film carries ${holeWords[d.film.type]} (${list(filmParams(d.film, d.grid.mesh))}) over a ${um(filmFieldDiameter(d.grid.diameter, profile))} diameter field, which extends ${um(profile.holeFieldMargin)} beyond the gold disc to tolerate layer misalignment.`
         : d.film.type === 'bare'
-          ? `The film is removed in every window (bare mesh; ${list(filmParams(d.film))}) and kept under the bars and the rim.`
+          ? d.grid.mesh.type === 'slot' || d.grid.mesh.type === 'hole'
+            ? `The film is removed in the opening (${list(filmParams(d.film, d.grid.mesh))}) and kept under the solid disc and the rim.`
+            : `The film is removed in every window (bare mesh; ${list(filmParams(d.film, d.grid.mesh))}) and kept under the bars and the rim.`
           : 'The support film is continuous (no holes).';
     const m = d.grid.mesh;
     const radial =
@@ -136,7 +140,7 @@ export function methodsText(spec: DesignSpec, profile: ProcessProfile, result: B
         : '';
     parts.push(
       `${who} is a ${um(d.grid.diameter)} diameter gold disc with a ${um(d.grid.rimWidth)} solid rim and a ${MESH_NAMES[d.grid.mesh.type]} ` +
-        `(${list(meshParams(d.grid.mesh))}${radial}); ${r.stats.windowsPerGrid} ${d.grid.mesh.type === 'bars' ? 'slots' : 'windows'} give an open area of ` +
+        `(${list(meshParams(d.grid.mesh))}${radial}); ${openingsLabel(d.grid.mesh.type, r.stats.windowsPerGrid)} ${r.stats.windowsPerGrid === 1 ? 'gives' : 'give'} an open area of ` +
         `${(100 * r.stats.openAreaFractionInsideRim).toFixed(1)} % inside the rim. ${film}` +
         (multi ? ` The rim carries ${k + 1} design ID ${k ? 'dots' : 'dot'} (${um(profile.designId.dotDiameter)}) at each of three positions.` : ''),
     );

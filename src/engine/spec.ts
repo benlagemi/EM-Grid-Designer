@@ -5,7 +5,7 @@ import { isDrawable } from './text/text.ts';
 import { idDotPolygons } from './geometry/rim.ts';
 import { rimText } from './geometry/rimtext.ts';
 import { holeGap } from './geometry/film.ts';
-import { radialLayout } from './geometry/radial.ts';
+import { radialLayout, windowArc } from './geometry/radial.ts';
 import { defaultFilm, defaultMesh } from './params.ts';
 
 // Mesh number convention (commercial catalogs): mesh = 25000 / pitch in µm,
@@ -46,8 +46,35 @@ export interface RadialMesh {
   hubRadius: number;
 }
 
+/**
+ * Slot grid: one rectangular opening, centred, long axis horizontal, in an
+ * otherwise solid disc (geometry/opening.ts). The opening stays inside the
+ * rim, so it never reaches the institution name.
+ */
+export interface SlotGridMesh {
+  type: 'slot';
+  /** Opening length (horizontal), µm. Veco L2X1: 2000. */
+  length: number;
+  /** Opening width (vertical), µm. Veco L2X1: 1000. */
+  width: number;
+}
+
+/** Hole grid: one round opening, centred, in an otherwise solid disc. */
+export interface HoleGridMesh {
+  type: 'hole';
+  /** Opening diameter, µm. */
+  diameter: number;
+}
+
 /** Catalog convention: mesh number = MESH_CONVENTION_UM / pitch (µm). */
 export const MESH_CONVENTION_UM = 25000;
+
+/** Mesh types with bars (all except the single-opening slot and hole grids). */
+export type BarMesh = SquareMesh | HexMesh | BarsMesh | RadialMesh;
+
+export function hasBars(mesh: Mesh): mesh is BarMesh {
+  return mesh.type !== 'slot' && mesh.type !== 'hole';
+}
 
 /** Smallest window opening of a mesh (slot width, window, or the smallest radial window). */
 export function smallestOpening(mesh: Mesh, meshR: number): number {
@@ -56,9 +83,46 @@ export function smallestOpening(mesh: Mesh, meshR: number): number {
       return mesh.slot;
     case 'radial':
       return radialLayout(mesh, meshR).minWindow;
+    case 'slot':
+      return Math.min(mesh.width, mesh.length);
+    case 'hole':
+      return mesh.diameter;
     default:
       return mesh.pitch - mesh.bar;
   }
+}
+
+/**
+ * Widest span a foil has to bridge over any opening of the mesh, µm: the
+ * smaller dimension of the widest opening (window or hexagon across flats,
+ * slot width, opening width or diameter; for a radial grid the largest band
+ * depth or outer-edge width, whichever is smaller).
+ */
+export function largestFoilSpan(mesh: Mesh, meshR: number): number {
+  switch (mesh.type) {
+    case 'bars':
+      return mesh.slot;
+    case 'radial': {
+      const lay = radialLayout(mesh, meshR);
+      return Math.max(...lay.bands.map((b) => Math.min(b.rOut - b.rIn, windowArc(b.rOut, b.spokes, mesh.bar))));
+    }
+    case 'slot':
+      return Math.min(mesh.width, mesh.length);
+    case 'hole':
+      return mesh.diameter;
+    default:
+      return mesh.pitch - mesh.bar;
+  }
+}
+
+/** Meshes with regular windows, where films can leave a hole-free centre in each window. */
+export function supportsClearCenter(mesh: Mesh): mesh is SquareMesh | HexMesh {
+  return mesh.type === 'square' || mesh.type === 'hex';
+}
+
+/** Distance from the grid centre to the farthest point of a slot or hole grid's opening. */
+export function openingReach(mesh: SlotGridMesh | HoleGridMesh): number {
+  return mesh.type === 'hole' ? mesh.diameter / 2 : Math.hypot(mesh.length / 2, mesh.width / 2);
 }
 
 /** Window size: square side, or hexagon across flats. */
@@ -71,7 +135,7 @@ export function latticeOpenFraction(mesh: SquareMesh | HexMesh): number {
   return (meshWindow(mesh) / mesh.pitch) ** 2;
 }
 
-export type Mesh = SquareMesh | HexMesh | BarsMesh | RadialMesh;
+export type Mesh = SquareMesh | HexMesh | BarsMesh | RadialMesh | SlotGridMesh | HoleGridMesh;
 
 export interface GridSpec {
   /** Grid diameter = the physical gold disc (layer 2). Ruby scripts: 2 x 1504.5 = 3009 µm. */
@@ -90,6 +154,8 @@ export interface RoundHoleFilm {
   /** Edge-to-edge spacing between holes ("R2/1": 1). Pitch = diameter + spacing. */
   spacing: number;
   lattice: FilmLattice;
+  /** Hole-free centre in each mesh window, µm (0 = off). See ClearCenter. */
+  clearCenter: number;
   // The hole field is not a user parameter: it is the grid diameter plus the
   // process profile's holeFieldMargin (see filmFieldDiameter()).
 }
@@ -101,18 +167,50 @@ export interface SquareHoleFilm {
   /** Edge-to-edge spacing between holes along a row, µm. Pitch = side + spacing. */
   spacing: number;
   lattice: FilmLattice;
+  /** Hole-free centre in each mesh window, µm (0 = off). */
+  clearCenter: number;
 }
+
+/**
+ * Offset columns: odd columns shifted by half the y pitch (Ruby mask 1,
+ * lattice :cols). Rectangular: rows and columns.
+ */
+export type SlotLattice = 'offset' | 'rectangular';
+
+/**
+ * Elongated holes (Ruby mask 1 "slot"): long axis vertical, semicircular
+ * ends, placed in columns.
+ */
+export interface SlotFilm {
+  type: 'slots';
+  /** Slot width, µm. */
+  width: number;
+  /** Total slot length including the round ends, µm. */
+  length: number;
+  /** Column spacing (centre to centre), µm. */
+  pitchX: number;
+  /** Spacing of slots along a column (centre to centre), µm. */
+  pitchY: number;
+  lattice: SlotLattice;
+  /** Hole-free centre in each mesh window, µm (0 = off). */
+  clearCenter: number;
+}
+
+// ClearCenter (Ruby mask 1 clear_center): on square and hexagonal meshes, no
+// film hole whose centre lies in the middle of a window: a hexagon of that
+// size across flats (hex windows) or a square of that side (square windows).
+// Only windows kept inside the mesh radius are cleared.
 
 /** Films with a regular hole lattice on layer 1. */
-export type HoleFilm = RoundHoleFilm | SquareHoleFilm;
+export type HoleFilm = RoundHoleFilm | SquareHoleFilm | SlotFilm;
 
 export function isHoleFilm(f: FilmSpec): f is HoleFilm {
-  return f.type === 'round' || f.type === 'square';
+  return f.type === 'round' || f.type === 'square' || f.type === 'slots';
 }
 
-/** Hole size along a row: diameter (round) or side (square). */
+/** Hole size across: diameter (round), side (square) or width (slots). */
 export function holeSize(f: HoleFilm): number {
-  return f.type === 'round' ? f.diameter : f.side;
+  return f.type === 'round' ? f.diameter : f.type === 'square' ? f.side : f.width;
 }
 
 /**
@@ -134,7 +232,7 @@ export interface ContinuousFilm {
   type: 'continuous';
 }
 
-export type FilmSpec = RoundHoleFilm | SquareHoleFilm | BareMeshFilm | ContinuousFilm;
+export type FilmSpec = RoundHoleFilm | SquareHoleFilm | SlotFilm | BareMeshFilm | ContinuousFilm;
 
 export interface FrameSpec {
   /** Layer-1 ring around the whole design (Ruby frame ring). */
@@ -225,7 +323,9 @@ export function defaultSpec(): DesignSpec {
 export function loadSpec(json: unknown): DesignSpec {
   const s = json as DesignSpec | DesignSpecV1;
   // The old "none" film left layer 1 empty, i.e. a continuous foil.
-  const film = (f: FilmSpec | { type: 'none' }): FilmSpec => (f.type === 'none' ? { type: 'continuous' } : f);
+  // Hole films saved before the hole-free centre existed get it switched off.
+  const film = (f: FilmSpec | { type: 'none' }): FilmSpec =>
+    f.type === 'none' ? { type: 'continuous' } : isHoleFilm(f) ? { ...f, clearCenter: f.clearCenter ?? 0 } : f;
   // Specs saved before the frame options existed get the defaults.
   const wafer = (w: WaferSpec): WaferSpec => ({ ...w, frame: { ...defaultFrame(), ...w.frame } });
   // The rim notches were removed (the institution name shows the side now).
@@ -307,6 +407,20 @@ export function validateSpec(spec: DesignSpec, profile: ProcessProfile): SpecIss
         const field = /hub/.test(lay.issue) ? 'hubRadius' : 'ringSpacing';
         issues.push({ path: at(`grid.mesh.${field}`), message: lay.issue });
       }
+    } else if (g.mesh.type === 'slot' || g.mesh.type === 'hole') {
+      const meshR = g.diameter / 2 - g.rimWidth;
+      const field = g.mesh.type === 'slot' ? 'length' : 'diameter';
+      if (g.mesh.type === 'slot') {
+        checkRange(issues, at('grid.mesh.length'), g.mesh.length, L.gridOpening);
+        checkRange(issues, at('grid.mesh.width'), g.mesh.width, L.gridOpening);
+        if (g.mesh.width > g.mesh.length) issues.push({ path: at('grid.mesh.width'), message: 'width must not exceed the length' });
+      } else {
+        checkRange(issues, at('grid.mesh.diameter'), g.mesh.diameter, L.gridOpening);
+      }
+      // Inside the rim, so it never reaches the institution name or the ID dots.
+      if (openingReach(g.mesh) > meshR) {
+        issues.push({ path: at(`grid.mesh.${field}`), message: `the opening reaches into the rim: it must fit inside ${+(2 * meshR).toFixed(1)} µm` });
+      }
     }
 
     const f = d.film;
@@ -319,11 +433,11 @@ export function validateSpec(spec: DesignSpec, profile: ProcessProfile): SpecIss
       if (f.openingOffset <= -smallest / 2) {
         issues.push({ path: at('film.openingOffset'), message: 'openings would vanish: offset must be more than -window/2' });
       }
-      if (f.openingOffset >= g.mesh.bar / 2) {
+      if (hasBars(g.mesh) && f.openingOffset >= g.mesh.bar / 2) {
         issues.push({ path: at('film.openingOffset'), message: 'openings would meet across the bars: offset must be less than bar/2' });
       }
     }
-    if (isHoleFilm(f)) {
+    if (f.type === 'round' || f.type === 'square') {
       if (f.type === 'round') checkRange(issues, at('film.diameter'), f.diameter, L.holeDiameter);
       else checkRange(issues, at('film.side'), f.side, L.holeSide);
       checkRange(issues, at('film.spacing'), f.spacing, L.holeSpacing);
@@ -331,6 +445,32 @@ export function validateSpec(spec: DesignSpec, profile: ProcessProfile): SpecIss
         issues.push({ path: at('film.lattice'), message: 'lattice must be "triangular" or "square"' });
       } else if (holeGap(f) <= 0) {
         issues.push({ path: at('film.spacing'), message: 'holes in neighbouring rows overlap: increase the spacing or use the square lattice' });
+      }
+    }
+    if (f.type === 'slots') {
+      checkRange(issues, at('film.width'), f.width, L.filmSlotWidth);
+      checkRange(issues, at('film.length'), f.length, L.filmSlotLength);
+      checkRange(issues, at('film.pitchX'), f.pitchX, L.filmSlotPitch);
+      checkRange(issues, at('film.pitchY'), f.pitchY, L.filmSlotPitch);
+      if (f.length <= f.width) issues.push({ path: at('film.length'), message: 'a slot must be longer than it is wide (use round holes otherwise)' });
+      if (f.lattice !== 'offset' && f.lattice !== 'rectangular') {
+        issues.push({ path: at('film.lattice'), message: 'lattice must be "offset" or "rectangular"' });
+      } else if (f.pitchX <= f.width) {
+        issues.push({ path: at('film.pitchX'), message: 'neighbouring columns overlap: pitch x must be larger than the slot width' });
+      } else if (f.pitchY <= f.length) {
+        issues.push({ path: at('film.pitchY'), message: 'slots in a column overlap: pitch y must be larger than the slot length' });
+      } else if (holeGap(f) <= 0) {
+        issues.push({ path: at('film.pitchX'), message: 'slots in neighbouring columns overlap: increase pitch x or use the rectangular lattice' });
+      }
+    }
+    if (isHoleFilm(f) && f.clearCenter !== 0) {
+      if (!supportsClearCenter(g.mesh)) {
+        issues.push({ path: at('film.clearCenter'), message: 'a hole-free window centre needs a square or hexagonal mesh' });
+      } else {
+        checkRange(issues, at('film.clearCenter'), f.clearCenter, L.clearCenter);
+        if (f.clearCenter >= meshWindow(g.mesh)) {
+          issues.push({ path: at('film.clearCenter'), message: `the hole-free centre must be smaller than the window (${+meshWindow(g.mesh).toFixed(3)} µm)` });
+        }
       }
     }
   });

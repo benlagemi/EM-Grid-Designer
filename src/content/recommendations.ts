@@ -38,7 +38,7 @@ export const CANDIDATES: Candidate[] = [
     name: '200 mesh, R1.2/1.3 holey film',
     summary: 'Square 200 mesh with 1.2 µm holes, 1.3 µm apart.',
     mesh: { type: 'square', pitch: 125, bar: 40 },
-    film: { type: 'round', diameter: 1.2, spacing: 1.3, lattice: 'triangular' },
+    film: { type: 'round', diameter: 1.2, spacing: 1.3, lattice: 'triangular', clearCenter: 0 },
     base: 2,
     rules: [
       {
@@ -65,7 +65,7 @@ export const CANDIDATES: Candidate[] = [
     name: '200 mesh, R2/1 holey film',
     summary: 'Square 200 mesh with 2 µm holes, 1 µm apart.',
     mesh: { type: 'square', pitch: 125, bar: 40 },
-    film: { type: 'round', diameter: 2, spacing: 1, lattice: 'triangular' },
+    film: { type: 'round', diameter: 2, spacing: 1, lattice: 'triangular', clearCenter: 0 },
     base: 2,
     rules: [
       {
@@ -92,7 +92,7 @@ export const CANDIDATES: Candidate[] = [
     name: 'Parallel bars, R2/2 holey film',
     summary: 'R200 parallel bars (85 µm slots, 40 µm bars) and 2 µm holes, 2 µm apart.',
     mesh: { type: 'bars', bar: 40, slot: 85 },
-    film: { type: 'round', diameter: 2, spacing: 2, lattice: 'triangular' },
+    film: { type: 'round', diameter: 2, spacing: 2, lattice: 'triangular', clearCenter: 0 },
     base: 1,
     rules: [
       {
@@ -113,7 +113,7 @@ export const CANDIDATES: Candidate[] = [
     name: '100 mesh, R2/2 holey film',
     summary: 'Square 100 mesh (250 µm pitch) with 2 µm holes, 2 µm apart.',
     mesh: { type: 'square', pitch: 250, bar: 50 },
-    film: { type: 'round', diameter: 2, spacing: 2, lattice: 'triangular' },
+    film: { type: 'round', diameter: 2, spacing: 2, lattice: 'triangular', clearCenter: 0 },
     base: 1,
     rules: [
       {
@@ -141,7 +141,7 @@ export const CANDIDATES: Candidate[] = [
     name: '75 mesh, R2/2 holey film, for CLEM',
     summary: 'The largest catalog windows (333 µm pitch): easy to recognise in the light microscope.',
     mesh: { type: 'square', pitch: 333, bar: 50 },
-    film: { type: 'round', diameter: 2, spacing: 2, lattice: 'triangular' },
+    film: { type: 'round', diameter: 2, spacing: 2, lattice: 'triangular', clearCenter: 0 },
     base: 0,
     rules: [
       {
@@ -201,7 +201,7 @@ export const CANDIDATES: Candidate[] = [
     name: 'Hexagonal mesh, R2/1 holey film',
     summary: 'Honeycomb with 59 µm spacing and 9 µm bars: more open area.',
     mesh: { type: 'hex', pitch: 59, bar: 9 },
-    film: { type: 'round', diameter: 2, spacing: 1, lattice: 'triangular' },
+    film: { type: 'round', diameter: 2, spacing: 1, lattice: 'triangular', clearCenter: 0 },
     base: 1,
     rules: [
       {

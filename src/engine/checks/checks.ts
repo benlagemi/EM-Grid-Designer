@@ -9,7 +9,7 @@ import { designLetter } from '../build.ts';
 import { flattenLayer } from '../library.ts';
 import { pointInPolygon } from '../geometry/polygon.ts';
 import { holeGap } from '../geometry/film.ts';
-import { smallestOpening } from '../spec.ts';
+import { hasBars, largestFoilSpan, smallestOpening } from '../spec.ts';
 
 export type CheckStatus = 'pass' | 'fail' | 'warn' | 'info';
 
@@ -106,6 +106,12 @@ export function meshIslands(shapes: Pt[][], meshR: number): number {
   return islands;
 }
 
+/** "12 windows", "11 slots", "1 opening". */
+export function openingsLabel(type: DesignSpec['designs'][number]['grid']['mesh']['type'], count: number): string {
+  const word = type === 'bars' ? 'slot' : type === 'slot' || type === 'hole' ? 'opening' : 'window';
+  return `${count.toLocaleString()} ${word}${count === 1 ? '' : 's'}`;
+}
+
 export function runChecks(spec: DesignSpec, profile: ProcessProfile, result: BuildResult): Check[] {
   const out: Check[] = [];
   const F = profile.minFeature;
@@ -127,10 +133,21 @@ export function runChecks(spec: DesignSpec, profile: ProcessProfile, result: Bui
     const id = (s: string) => `d${k}.${s}`;
     const m = d.grid.mesh;
     const meshR = d.grid.diameter / 2 - d.grid.rimWidth;
-    const barLabel = m.type === 'bars' ? 'Bar width' : m.type === 'radial' ? 'Ring and spoke width' : 'Mesh bar width';
-    out.push(minCheck(id('bar'), g, barLabel, m.bar, F, 'feature'));
+    if (hasBars(m)) {
+      const barLabel = m.type === 'bars' ? 'Bar width' : m.type === 'radial' ? 'Ring and spoke width' : 'Mesh bar width';
+      out.push(minCheck(id('bar'), g, barLabel, m.bar, F, 'feature'));
+    }
     const opening = smallestOpening(m, meshR);
-    const winLabel = m.type === 'bars' ? 'Slot width' : m.type === 'radial' ? 'Smallest window (depth or width at its inner edge)' : 'Window size';
+    const winLabel =
+      m.type === 'bars'
+        ? 'Slot width'
+        : m.type === 'radial'
+          ? 'Smallest window (depth or width at its inner edge)'
+          : m.type === 'slot'
+            ? 'Opening width'
+            : m.type === 'hole'
+              ? 'Opening diameter'
+              : 'Window size';
     out.push(minCheck(id('window'), g, winLabel, opening, S, 'spacing'));
     out.push(minCheck(id('rim'), g, 'Rim width', d.grid.rimWidth, F, 'feature'));
 
@@ -142,12 +159,32 @@ export function runChecks(spec: DesignSpec, profile: ProcessProfile, result: Bui
       out.push(minCheck(id('hole'), g, 'Film hole side', f.side, F, 'feature'));
       // Triangular lattice: neighbouring rows can come closer than the spacing.
       out.push(minCheck(id('holegap'), g, 'Foil between holes', holeGap(f), S, 'spacing'));
+    } else if (f.type === 'slots') {
+      out.push(minCheck(id('hole'), g, 'Film slot width', f.width, F, 'feature'));
+      // Offset columns: the shifted slots of the next column can come closer than pitch x - width.
+      out.push(minCheck(id('holegap'), g, 'Foil between slots', holeGap(f), S, 'spacing'));
     } else if (f.type === 'bare') {
       out.push(minCheck(id('open'), g, 'Window opening (layer 1)', opening + 2 * f.openingOffset, F, 'feature'));
-      if (f.openingOffset > 0) out.push(minCheck(id('lip'), g, 'Foil kept under each bar', m.bar - 2 * f.openingOffset, S, 'spacing'));
+      if (f.openingOffset > 0 && hasBars(m)) out.push(minCheck(id('lip'), g, 'Foil kept under each bar', m.bar - 2 * f.openingOffset, S, 'spacing'));
       if (f.openingOffset < 0) out.push(minCheck(id('lip'), g, 'Foil lip inside each window', -f.openingOffset, S, 'spacing'));
     } else {
       out.push({ id: id('film'), group: g, label: 'Film', status: 'info', detail: 'Continuous foil: layer 1 is empty inside the grid.' });
+    }
+
+    // Foil spanning the openings: wider than tested is a warning, not a failure.
+    if (f.type !== 'bare') {
+      const span = largestFoilSpan(m, meshR);
+      const limit = profile.maxFoilSpan;
+      const ok = span <= limit + 1e-9;
+      out.push({
+        id: id('foilspan'),
+        group: g,
+        label: 'Foil span over the openings',
+        status: ok ? 'pass' : 'warn',
+        detail: ok
+          ? `Foil spans up to ${um(span)}, within the tested ${um(limit)}.`
+          : `Foil spans up to ${um(span)}, larger than tested in this process (limit ${um(limit)}).`,
+      });
     }
 
     // Connectivity of the gold (layer 2) to the rim.
@@ -170,7 +207,7 @@ export function runChecks(spec: DesignSpec, profile: ProcessProfile, result: Bui
       group: g,
       label: 'Open area',
       status: 'info',
-      detail: `${(100 * r.stats.openAreaFractionInsideRim).toFixed(1)} % inside the rim, ${(100 * r.stats.openAreaFraction).toFixed(1)} % of the grid (${r.stats.windowsPerGrid.toLocaleString()} ${m.type === 'bars' ? 'slots' : 'windows'}).`,
+      detail: `${(100 * r.stats.openAreaFractionInsideRim).toFixed(1)} % inside the rim, ${(100 * r.stats.openAreaFraction).toFixed(1)} % of the grid (${openingsLabel(m.type, r.stats.windowsPerGrid)}).`,
     });
   });
 

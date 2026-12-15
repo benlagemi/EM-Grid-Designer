@@ -20,6 +20,8 @@ export function filmSectionInfo(p: ProcessProfile): string[] {
   return [
     // REVIEW
     `Holes extend ${p.holeFieldMargin} µm beyond the grid edge, so they still reach the rim if the two layers are slightly misaligned. This margin is a process setting, not a design parameter.`,
+    // REVIEW: limit from the process profile (maxFoilSpan).
+    `A foil spanning openings wider than ${p.maxFoilSpan} µm has not been tested in this process; the checks warn when it does (slot and hole grids start with a bare film for that reason).`,
     'Each film type lists its own allowed values in its (i).',
   ];
 }

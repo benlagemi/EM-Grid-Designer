@@ -3,8 +3,8 @@
 import type { ControlId, FilmType, MeshType, ProcessProfile, Range } from '../engine/index.ts';
 import { defaultFilm, defaultMesh, filmControls, meshControls } from '../engine/index.ts';
 
-const MESH_TYPES: MeshType[] = ['square', 'hex', 'bars', 'radial'];
-const FILM_TYPES: FilmType[] = ['round', 'square', 'bare', 'continuous'];
+const MESH_TYPES: MeshType[] = ['square', 'hex', 'bars', 'radial', 'slot', 'hole'];
+const FILM_TYPES: FilmType[] = ['round', 'square', 'slots', 'bare', 'continuous'];
 
 function controlRange(c: ControlId, type: string, p: ProcessProfile): [string, Range] | null {
   const L = p.limits;
@@ -21,12 +21,24 @@ function controlRange(c: ControlId, type: string, p: ProcessProfile): [string, R
       return ['ring spacing', L.ringSpacing];
     case 'hub-radius':
       return ['hub radius', L.hubRadius];
+    case 'opening-length':
+      return ['length', L.gridOpening];
+    case 'opening-width':
+      return ['width', L.gridOpening];
+    case 'opening-diameter':
+      return ['diameter', L.gridOpening];
     case 'hole-diameter':
       return ['hole diameter', L.holeDiameter];
     case 'hole-side':
       return ['hole side', L.holeSide];
     case 'hole-spacing':
       return ['spacing', L.holeSpacing];
+    case 'film-slot-width':
+      return ['slot width', L.filmSlotWidth];
+    case 'film-slot-length':
+      return ['length', L.filmSlotLength];
+    case 'film-slot-pitch-x':
+      return ['pitch x and y', L.filmSlotPitch];
     case 'opening-offset':
       return ['opening offset', L.openingOffset];
     default:
@@ -47,7 +59,9 @@ export function allowedLine(kind: 'mesh' | 'film', id: string, p: ProcessProfile
     .map((c) => controlRange(c, id, p))
     .filter((x): x is [string, Range] => x !== null)
     .map(([name, r]) => (r.min < 0 ? `${name} −${-r.min} to ${r.max} µm` : `${name} ${r.min}–${r.max} µm`));
+  const extra =
+    kind === 'mesh' && (id === 'slot' || id === 'hole') ? ['the opening must fit inside the rim'] : [];
   if (!parts.length) return [];
-  const text = parts.join(', ');
+  const text = [...parts, ...extra].join(', ');
   return [`Allowed: ${text[0].toUpperCase()}${text.slice(1)}.`];
 }

@@ -7,6 +7,8 @@
   "minSpacing": 1,
   "edgeExclusion": 5000,
   "holeFieldMargin": 20.5,
+  "maxFoilSpan": 200,
+  "_maxFoilSpanNote": "REVIEW: widest opening a 50 nm Au foil is expected to survive; wider spans get an \"untested\" warning, not a failure.",
   "_holeFieldMarginNote": "Radial overshoot of the film holes beyond the gold disc (Ruby: hole_field_r 1525 - outer_r 1504.5).",
   "alignmentMarks": {
     "_note": "Copied from the Ruby mask scripts (MARK, FINE_MARK). Lengths in um.",
@@ -214,8 +216,8 @@
       ]
     }
   ],
-  "supportedGridTypes": ["square", "hex", "bars", "radial"],
-  "supportedFilmTypes": ["round", "square", "bare", "continuous"],
+  "supportedGridTypes": ["square", "hex", "bars", "radial", "slot", "hole"],
+  "supportedFilmTypes": ["round", "square", "slots", "bare", "continuous"],
   "limits": {
     "gridDiameter": { "min": 2000, "max": 3100 },
     "rimWidth": { "min": 50, "max": 600 },
@@ -229,6 +231,11 @@
     "holeSide": { "min": 0.5, "max": 50 },
     "holeSpacing": { "min": 0.5, "max": 50 },
     "openingOffset": { "min": -20, "max": 20 },
+    "filmSlotWidth": { "min": 0.5, "max": 50 },
+    "filmSlotLength": { "min": 1, "max": 100 },
+    "filmSlotPitch": { "min": 1, "max": 200 },
+    "clearCenter": { "min": 1, "max": 500 },
+    "gridOpening": { "min": 100, "max": 2500 },
     "waferPitch": { "min": 3100, "max": 10000 }
   }
 }

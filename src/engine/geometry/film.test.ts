@@ -11,6 +11,7 @@ const film = (lattice: 'triangular' | 'square', diameter = 2, spacing = 1): Roun
   diameter,
   spacing,
   lattice,
+  clearCenter: 0,
 });
 
 describe('film holes', () => {
@@ -25,7 +26,7 @@ describe('film holes', () => {
 
   it('offers a square lattice', () => {
     const lat = filmLattice(film('square'));
-    expect(lat).toEqual({ px: 3, py: 3, offsetOddRows: false });
+    expect(lat).toEqual({ px: 3, py: 3, axis: 'x', offsetOdd: false });
   });
 
   it('uses 16 vertices for 2 µm holes, as the Ruby scripts do', () => {
@@ -74,7 +75,7 @@ describe('film holes', () => {
 });
 
 describe('square film holes', () => {
-  const sq = (lattice: 'triangular' | 'square', side = 2, spacing = 2): SquareHoleFilm => ({ type: 'square', side, spacing, lattice });
+  const sq = (lattice: 'triangular' | 'square', side = 2, spacing = 2): SquareHoleFilm => ({ type: 'square', side, spacing, lattice, clearCenter: 0 });
 
   it('hole cell is one axis-aligned square of the given side', () => {
     expect(holePolygon(sq('square', 2))).toEqual([
@@ -86,7 +87,7 @@ describe('square film holes', () => {
   });
 
   it('pitch = side + spacing on both lattices', () => {
-    expect(filmLattice(sq('square'))).toEqual({ px: 4, py: 4, offsetOddRows: false });
+    expect(filmLattice(sq('square'))).toEqual({ px: 4, py: 4, axis: 'x', offsetOdd: false });
     const t = filmLattice(sq('triangular'));
     expect(t.px).toBe(4);
     expect(t.py).toBeCloseTo(2 * Math.sqrt(3), 12);

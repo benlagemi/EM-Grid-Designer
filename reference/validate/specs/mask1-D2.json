@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "name": "Ruby mask 1, design D2 (hexagonal mesh: 60 um centre spacing, 9 um bar; 2 x 6 um slots at 5 x 9 um, offset columns, 35 um hole-free window centres)",
+  "grid": {
+    "diameter": 3009,
+    "rimWidth": 260,
+    "mesh": {
+      "type": "hex",
+      "pitch": 60,
+      "bar": 9
+    }
+  },
+  "film": {
+    "type": "slots",
+    "width": 2,
+    "length": 6,
+    "pitchX": 5,
+    "pitchY": 9,
+    "lattice": "offset",
+    "clearCenter": 35
+  },
+  "wafer": {
+    "size": "4in",
+    "pitch": 3440
+  },
+  "institution": "TECHNION"
+}

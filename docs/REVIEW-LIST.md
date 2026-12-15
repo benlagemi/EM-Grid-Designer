@@ -56,7 +56,12 @@ This file is a snapshot: the markers in the code are the source of truth.
 - [ ] **Radial: description**: "windows are ring sectors, size grows little from centre to rim; the hub marks the centre". Describes our definition.
 - [ ] **Radial: our definition**: rings, 8 spokes, doubling rule, last band ends at the rim. Catalog radial grids differ in detail; say so or adjust.
 - [ ] **Parallel bars: use**: "with the tilt axis along the bars, the bars do not block the beam at high tilt". Tomography claim.
-- [ ] **Type D**: coming soon; two readings noted. Veco "D" = oyster (folding) grids, or "Parallel Bar with Divider" (R300D). Which one?
+- [x] **Type D**: removed from the catalog (2026-12-16) with folding grids and random holey films; reasons in catalog.ts.
+- [ ] **Hole grid**: use (serial sections, large flat samples), Veco presets 600 / 1000 / 1500 / 2000 µm, default 1000 µm (params.ts), starts bare.
+- [ ] **Slot grid**: use (serial-section ribbons), presets L2X1 2000 × 1000 µm and 2000 × 600 µm (catalog code of the 2 × 0.6 mm slot unknown, mesh-presets.ts), long axis horizontal, starts bare.
+- [ ] **Slots (film)**: "can guide how cells settle and align"; presets from mask 1 (2 × 6 at 5 × 9, 2 × 8 at 5 × 11 µm).
+- [ ] **Hole-free window centres**: text on round holes and slots; switching on starts at about 2/3 of the window (Designer.tsx).
+- [ ] **Foil span limit**: 200 µm (process-profile.json maxFoilSpan, Film section (i)). Widest opening a 50 nm Au foil is expected to survive.
 - [ ] **Round holes: R notation**: "R2/1 = 2 µm holes with 1 µm between hole edges (3 µm pitch)". Notation.
 - [ ] **Round holes: lattice**: triangular default "as in our reference masks". Check which lattice commercial holey films use before calling either standard.
 - [ ] **Bare mesh: what it does**: "Layer 1 opens every mesh window (every slot of a bar grid)". Use case: add your own film later.

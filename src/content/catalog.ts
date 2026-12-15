@@ -63,45 +63,43 @@ export const GRID_TYPES: CatalogEntry[] = [
       'Slots that would be cut by the rim are left solid, like the edge windows of a mesh.',
     ],
   },
-  // REVIEW: what "Type D" means is not settled, so it stays "coming soon".
-  //   * In the Veco codes the "D" suffix marks "oyster" (folding) grids: two
-  //     grids hinged together that close over the sample (see Folding grid).
-  //   * One retailer lists R300D as "Parallel Bar with Divider", with the
-  //     same dimensions as R300, so "D" may also mean a divider bar across
-  //     the slots.
-  // Confirm which reading is meant (and the dimensions) before building it.
-  {
-    id: 'type-d',
-    name: 'Type D',
-    available: false,
-    summary: 'Catalog Type D grid.',
-    info: ['Coming soon.'],
-  },
   {
     id: 'hole',
     name: 'Hole grid',
-    available: false,
-    summary: 'Round openings in a solid disc.',
-    info: ['Coming soon.'],
+    available: true,
+    summary: 'One round opening in a solid disc.',
+    info: [
+      // REVIEW
+      'A solid gold disc with one round opening in the centre and no bars, e.g. for serial sections or large flat samples that must not be crossed by bars.',
+      // REVIEW: Veco hole grids.
+      'Pick a catalog opening (600, 1000, 1500 or 2000 µm, as in the Veco catalog) or Custom. The opening stays inside the rim, clear of the institution name.',
+      // REVIEW
+      'Starts with a bare film (no foil): a 50 nm foil is unlikely to survive spanning the opening, so users normally add their own Formvar or carbon film.',
+    ],
   },
   {
     id: 'slot',
     name: 'Slot grid',
-    available: false,
-    summary: 'One long slot.',
-    info: ['Coming soon.'],
-  },
-  {
-    id: 'folding',
-    name: 'Folding grid',
-    available: false,
-    summary: 'Two halves that fold over the sample.',
-    info: ['Coming soon.'],
+    available: true,
+    summary: 'One rectangular slot in a solid disc.',
+    info: [
+      // REVIEW
+      'A solid gold disc with one rectangular opening in the centre, the usual support for serial sections: a ribbon of sections lies along the slot without bars crossing it.',
+      // REVIEW: Veco L2X1 (2 × 1 mm) and 2 × 0.6 mm.
+      'Pick a catalog slot (L2X1: 2000 × 1000 µm, or 2000 × 600 µm) or Custom. The long axis is horizontal; the grid can be turned in the holder. The opening stays inside the rim, clear of the institution name.',
+      // REVIEW
+      'Starts with a bare film (no foil): a 50 nm foil is unlikely to survive spanning the slot, so users normally add their own Formvar film.',
+    ],
   },
 ];
 // Catalog rule (CLAUDE.md): only grid types from the standard commercial
 // catalog. Do not add invented types.
+// Removed from the catalog: Type D (not defined: the Veco "D" suffix and the
+// "parallel bar with divider" reading disagree) and folding grids (they need
+// a hinge, which our two-layer process cannot make).
 
+// Removed from the catalog: random "holey" films (seeded random holes add
+// nothing over a regular hole lattice for our process).
 export const FILM_TYPES: CatalogEntry[] = [
   {
     id: 'round',
@@ -113,32 +111,9 @@ export const FILM_TYPES: CatalogEntry[] = [
       'A perforated support film with regular round holes. "R2/1" means 2 µm holes with 1 µm between hole edges (3 µm pitch).',
       // REVIEW: check the commercial lattice before calling triangular the standard.
       'Triangular lattice (default, as in our reference masks) or square lattice.',
+      // REVIEW
+      'On square and hexagonal meshes you can leave the centre of each window free of holes (mask 1, design 1).',
       'The holes extend a little beyond the gold disc (set by the process), so they still reach the rim if the two layers are slightly misaligned.',
-    ],
-  },
-  {
-    id: 'bare',
-    name: 'Bare mesh (no foil)',
-    available: true,
-    summary: 'Foil removed in every window.',
-    info: [
-      // REVIEW
-      'Layer 1 opens every mesh window (every slot of a bar grid), so the foil is removed there and only the gold mesh remains, e.g. to add your own support film later.',
-      // REVIEW
-      'Under the bars and the rim layer 1 stays closed: the Ti/Au there is the plating seed for the mesh.',
-      // REVIEW: default 0; a small positive value removes foil right up to the bar edges despite misalignment.
-      'The window opening offset grows (positive) or shrinks (negative) each opening relative to its window, to allow for misalignment between the two layers. Openings never reach under the rim.',
-    ],
-  },
-  {
-    id: 'continuous',
-    name: 'Continuous foil (no holes)',
-    available: true,
-    summary: 'Closed foil over the whole grid.',
-    info: [
-      // REVIEW
-      'Layer 1 stays empty inside the grid, so a continuous foil covers every window, e.g. for negative stain or as a base for your own film.',
-      'The wafer field, bridges and alignment marks are the same as for the other films.',
     ],
   },
   {
@@ -158,15 +133,40 @@ export const FILM_TYPES: CatalogEntry[] = [
   {
     id: 'slots',
     name: 'Slots',
-    available: false,
-    summary: 'Elongated holes.',
-    info: ['Coming soon.'],
+    available: true,
+    summary: 'Elongated holes in columns.',
+    info: [
+      // REVIEW
+      'A perforated foil with elongated holes (slots with round ends, long axis vertical), as on our reference mask 1. Slots can guide how cells settle and align.',
+      'Set the slot width, its total length and the pitch in x (between columns) and y (along a column). Presets: 2 × 6 µm at 5 × 9 µm (mask 1, design 2) and 2 × 8 µm at 5 × 11 µm (design 3).',
+      'Offset columns (default, as in mask 1: every other column shifted by half the y pitch) or rectangular. The checks test the smallest foil gap, including the gap to the shifted column.',
+      // REVIEW
+      'On square and hexagonal meshes you can leave the centre of each window free of slots (mask 1, design 2: 35 µm on a 60 µm hexagonal mesh).',
+    ],
   },
   {
-    id: 'holey',
-    name: 'Random holey',
-    available: false,
-    summary: 'Seeded random holes, like lacey carbon.',
-    info: ['Coming soon.'],
+    id: 'bare',
+    name: 'Bare mesh (no foil)',
+    available: true,
+    summary: 'Foil removed in every window.',
+    info: [
+      // REVIEW
+      'Layer 1 opens every mesh window (every slot of a bar grid, the opening of a slot or hole grid), so the foil is removed there and only the gold mesh remains, e.g. to add your own support film later.',
+      // REVIEW
+      'Under the bars and the rim layer 1 stays closed: the Ti/Au there is the plating seed for the mesh.',
+      // REVIEW: default 0; a small positive value removes foil right up to the bar edges despite misalignment.
+      'The window opening offset grows (positive) or shrinks (negative) each opening relative to its window, to allow for misalignment between the two layers. Openings never reach under the rim.',
+    ],
+  },
+  {
+    id: 'continuous',
+    name: 'Continuous foil (no holes)',
+    available: true,
+    summary: 'Closed foil over the whole grid.',
+    info: [
+      // REVIEW
+      'Layer 1 stays empty inside the grid, so a continuous foil covers every window, e.g. for negative stain or as a base for your own film.',
+      'The wafer field, bridges and alignment marks are the same as for the other films.',
+    ],
   },
 ];

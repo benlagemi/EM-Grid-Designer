@@ -5,7 +5,13 @@ import {
   buildDesign,
   defaultFilm,
   defaultMesh,
+  defaultFilmTypeFor,
   filmControls,
+  filmLattice,
+  fitFilmToMesh,
+  hasBars,
+  meshWindow,
+  openingsLabel,
   meshControls,
   defaultSpec,
   designLetter,
@@ -35,6 +41,8 @@ import { buildScene } from './preview/scene.ts';
 import { downloadBytes, fileSlug } from './download.ts';
 import { MeshSizeField } from './MeshSizeField.tsx';
 import { BarPresetField } from './BarPresetField.tsx';
+import { PresetField } from './PresetField.tsx';
+import { FILM_SLOT_PRESETS, HOLE_GRID_PRESETS, SLOT_GRID_PRESETS } from '../content/mesh-presets.ts';
 import { ChecksPanel } from './ChecksPanel.tsx';
 
 /**
@@ -82,6 +90,8 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
       const next: DesignSpec = structuredClone(prev);
       fn(next);
       next.designs.forEach((d, k) => {
+        // No stale film values: e.g. the hole-free centre goes off on meshes without regular windows.
+        d.film = fitFilmToMesh(d.film, d.grid.mesh);
         const mem = (memory.current[k] ??= memoryFor(d));
         mem.mesh[d.grid.mesh.type] = d.grid.mesh;
         mem.film[d.film.type] = d.film;
@@ -164,14 +174,73 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
           />
         );
       case 'bar':
+        if (!hasBars(m)) return null;
         return (
           <NumberField
             key={id}
             label={m.type === 'radial' ? 'Ring and spoke width' : 'Bar width'}
             value={m.bar}
             range={L.meshBar}
-            onChange={(v) => updateDesign((d) => (d.grid.mesh.bar = v))}
+            onChange={(v) => updateDesign((d) => hasBars(d.grid.mesh) && (d.grid.mesh.bar = v))}
             error={issueAt(at('grid.mesh.bar'))}
+          />
+        );
+      case 'slot-grid-preset':
+        if (m.type !== 'slot') return null;
+        return (
+          <PresetField
+            key={id}
+            label="Catalog slot"
+            options={SLOT_GRID_PRESETS.map((p) => ({ value: p.code, label: `${p.code} (${p.length} × ${p.width} µm)` }))}
+            current={SLOT_GRID_PRESETS.find((p) => p.length === m.length && p.width === m.width)?.code ?? null}
+            onPick={(v) => {
+              const p = SLOT_GRID_PRESETS.find((x) => x.code === v);
+              if (p) updateDesign((d) => (d.grid.mesh = { type: 'slot', length: p.length, width: p.width }));
+            }}
+          />
+        );
+      case 'opening-length':
+      case 'opening-width':
+        if (m.type !== 'slot') return null;
+        return (
+          <NumberField
+            key={id}
+            label={id === 'opening-length' ? 'Slot length (horizontal)' : 'Slot width'}
+            value={id === 'opening-length' ? m.length : m.width}
+            range={L.gridOpening}
+            step={10}
+            onChange={(v) =>
+              updateDesign((d) => {
+                if (d.grid.mesh.type !== 'slot') return;
+                if (id === 'opening-length') d.grid.mesh.length = v;
+                else d.grid.mesh.width = v;
+              })
+            }
+            error={issueAt(at(`grid.mesh.${id === 'opening-length' ? 'length' : 'width'}`))}
+          />
+        );
+      case 'hole-grid-preset':
+        if (m.type !== 'hole') return null;
+        return (
+          <PresetField
+            key={id}
+            label="Catalog opening"
+            options={HOLE_GRID_PRESETS.map((dia) => ({ value: String(dia), label: `${dia} µm` }))}
+            current={HOLE_GRID_PRESETS.includes(m.diameter) ? String(m.diameter) : null}
+            onPick={(v) => updateDesign((d) => (d.grid.mesh = { type: 'hole', diameter: Number(v) }))}
+          />
+        );
+      case 'opening-diameter':
+        if (m.type !== 'hole') return null;
+        return (
+          <NumberField
+            key={id}
+            label="Opening diameter"
+            value={m.diameter}
+            range={L.gridOpening}
+            step={10}
+            onChange={(v) => updateDesign((d) => d.grid.mesh.type === 'hole' && (d.grid.mesh.diameter = v))}
+            error={issueAt(at('grid.mesh.diameter'))}
           />
         );
       case 'hole-diameter':
@@ -236,12 +305,109 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
             </select>
           </div>
         );
+      case 'film-slot-preset':
+        if (f.type !== 'slots') return null;
+        return (
+          <PresetField
+            key={id}
+            label="Slot pattern"
+            wide
+            options={FILM_SLOT_PRESETS.map((p, k) => ({ value: String(k), label: p.label }))}
+            current={(() => {
+              const k = FILM_SLOT_PRESETS.findIndex((p) => p.width === f.width && p.length === f.length && p.pitchX === f.pitchX && p.pitchY === f.pitchY);
+              return k >= 0 ? String(k) : null;
+            })()}
+            onPick={(v) => {
+              const p = FILM_SLOT_PRESETS[Number(v)];
+              updateDesign((d) => {
+                if (d.film.type !== 'slots') return;
+                Object.assign(d.film, { width: p.width, length: p.length, pitchX: p.pitchX, pitchY: p.pitchY });
+              });
+            }}
+          />
+        );
+      case 'film-slot-width':
+      case 'film-slot-length':
+      case 'film-slot-pitch-x':
+      case 'film-slot-pitch-y': {
+        if (f.type !== 'slots') return null;
+        const key = ({ 'film-slot-width': 'width', 'film-slot-length': 'length', 'film-slot-pitch-x': 'pitchX', 'film-slot-pitch-y': 'pitchY' } as const)[id];
+        const label = { width: 'Slot width', length: 'Slot length', pitchX: 'Pitch x (between columns)', pitchY: 'Pitch y (along a column)' }[key];
+        const range = key === 'width' ? L.filmSlotWidth : key === 'length' ? L.filmSlotLength : L.filmSlotPitch;
+        const gap = holeGap(f);
+        const hint =
+          key === 'pitchX'
+            ? `Foil between columns ${+(f.pitchX - f.width).toFixed(3)} µm${f.lattice === 'offset' && gap < Math.min(f.pitchX - f.width, f.pitchY - f.length) ? ` · to the shifted column ${+gap.toFixed(3)} µm` : ''}`
+            : key === 'pitchY'
+              ? `Foil between slots ${+(f.pitchY - f.length).toFixed(3)} µm`
+              : undefined;
+        return (
+          <NumberField
+            key={id}
+            label={label}
+            value={f[key]}
+            range={range}
+            step={0.1}
+            onChange={(v) => updateDesign((d) => d.film.type === 'slots' && (d.film[key] = v))}
+            hint={hint}
+            error={issueAt(at(`film.${key}`))}
+          />
+        );
+      }
+      case 'slot-lattice':
+        if (f.type !== 'slots') return null;
+        return (
+          <div className="field" key={id}>
+            <label htmlFor="slot-lattice">Lattice</label>
+            <select
+              id="slot-lattice"
+              value={f.lattice}
+              onChange={(e) => updateDesign((d) => d.film.type === 'slots' && (d.film.lattice = e.target.value as 'offset' | 'rectangular'))}
+            >
+              <option value="offset">Offset columns</option>
+              <option value="rectangular">Rectangular</option>
+            </select>
+          </div>
+        );
+      case 'clear-center': {
+        if (!isHoleFilm(f) || (m.type !== 'square' && m.type !== 'hex')) return null;
+        const on = f.clearCenter > 0;
+        const what = f.type === 'slots' ? 'slots' : 'holes';
+        return (
+          <div className="field clear-center-field" key={id}>
+            <label className="toggle">
+              <input
+                type="checkbox"
+                checked={on}
+                onChange={(e) =>
+                  updateDesign((d) => {
+                    if (!isHoleFilm(d.film)) return;
+                    // REVIEW: switching on starts at about 2/3 of the window (mask 1 design 2: 35 of 51 µm).
+                    d.film.clearCenter = e.target.checked ? Math.round((2 / 3) * meshWindow(m)) : 0;
+                  })
+                }
+              />
+              No {what} in window centres
+            </label>
+            {on && (
+              <NumberField
+                label={m.type === 'hex' ? 'Hole-free centre (across flats)' : 'Hole-free centre (side)'}
+                value={f.clearCenter}
+                range={L.clearCenter}
+                onChange={(v) => updateDesign((d) => isHoleFilm(d.film) && (d.film.clearCenter = v))}
+                hint={`Window ${+meshWindow(m).toFixed(3)} µm`}
+                error={issueAt(at('film.clearCenter'))}
+              />
+            )}
+          </div>
+        );
+      }
       case 'opening-offset':
         if (f.type !== 'bare') return null;
         return (
           <NumberField
             key={id}
-            label="Window opening offset"
+            label={g.mesh.type === 'slot' || g.mesh.type === 'hole' ? 'Opening offset' : 'Window opening offset'}
             value={f.openingOffset}
             range={L.openingOffset}
             step={0.5}
@@ -284,12 +450,12 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
   };
 
   const shownFilm = shown?.spec.designs[Math.min(a, shown.spec.designs.length - 1)].film;
-  const holePitch = shownFilm && isHoleFilm(shownFilm) ? holeSize(shownFilm) + shownFilm.spacing : 0;
+  const holePitch = shownFilm && isHoleFilm(shownFilm) ? Math.max(filmLattice(shownFilm).px, filmLattice(shownFilm).py) : 0;
   const stats = built?.stats;
   const checks = useMemo(() => (built ? runChecks(spec, PROFILE, built) : null), [built, spec]);
-  // Summary table: "Windows", or "Slots" for parallel bars (both when the designs mix them).
-  const slotKinds = new Set(spec.designs.map((d) => (d.grid.mesh.type === 'bars' ? 'Slots' : 'Windows')));
-  const openingsHeading = slotKinds.size > 1 ? 'Windows / slots' : [...slotKinds][0];
+  // Summary table: "Windows", "Slots" for parallel bars, "Openings" for slot and hole grids.
+  const slotKinds = [...new Set(spec.designs.map((d) => openingsLabel(d.grid.mesh.type, 2).replace(/^\S+ /, '')))];
+  const openingsHeading = slotKinds.map((k, i) => (i ? k : k[0].toUpperCase() + k.slice(1))).join(' / ');
 
   return (
     <div className="designer">
@@ -356,7 +522,13 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
             onSelect={(id) =>
               updateDesign((d) => {
                 const type = id as MeshType;
+                const before = d.grid.mesh.type;
                 d.grid.mesh = structuredClone(memory.current[a]?.mesh[type] ?? defaultMesh(type));
+                // Slot and hole grids start bare (a thin foil is unlikely to span the opening).
+                const filmType = defaultFilmTypeFor(type);
+                if (filmType && before !== type && d.film.type !== filmType) {
+                  d.film = structuredClone(memory.current[a]?.film[filmType] ?? defaultFilm(filmType));
+                }
               })
             }
           />
@@ -409,7 +581,7 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
               })
             }
           />
-          {filmControls(f).length > 0 && <div className="fields">{filmControls(f).map((c) => control(c))}</div>}
+          {filmControls(f, g.mesh).length > 0 && <div className="fields">{filmControls(f, g.mesh).map((c) => control(c))}</div>}
         </div>
 
         <div className="panel">

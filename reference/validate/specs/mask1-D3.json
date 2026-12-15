@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "name": "Ruby mask 1, design D3 (200 mesh: 125 um pitch, 90 um window). Ruby uses 2x8 um slots; compare layer 2 only.",
+  "name": "Ruby mask 1, design D3 (200 mesh: 125 um pitch, 90 um window; 2 x 8 um slots at 5 x 11 um, offset columns)",
   "grid": {
     "diameter": 3009,
     "rimWidth": 260,
@@ -11,10 +11,13 @@
     }
   },
   "film": {
-    "type": "round",
-    "diameter": 2,
-    "spacing": 2,
-    "lattice": "triangular"
+    "type": "slots",
+    "width": 2,
+    "length": 8,
+    "pitchX": 5,
+    "pitchY": 11,
+    "lattice": "offset",
+    "clearCenter": 0
   },
   "wafer": {
     "size": "4in",

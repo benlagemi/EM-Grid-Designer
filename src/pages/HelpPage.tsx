@@ -14,6 +14,10 @@ function describe(c: Candidate): string {
       ? `parallel bars: ${m.bar} µm bars, ${m.slot} µm slots`
       : m.type === 'radial'
         ? `radial: ${m.bar} µm rings and spokes, rings ${m.ringSpacing} µm apart, ${m.hubRadius} µm hub`
+      : m.type === 'slot'
+        ? `slot grid: one ${m.length} × ${m.width} µm opening`
+      : m.type === 'hole'
+        ? `hole grid: one ${m.diameter} µm opening`
       : `${m.type === 'hex' ? 'hexagonal' : 'square'} mesh: ${m.pitch} µm pitch (≈ ${Math.round(MESH_CONVENTION_UM / m.pitch)} mesh), ${m.bar} µm bars`;
   const f = c.film;
   const film =
@@ -21,6 +25,8 @@ function describe(c: Candidate): string {
       ? `R${f.diameter}/${f.spacing} holes, ${f.lattice} lattice`
       : f.type === 'square'
         ? `${f.side} µm square holes, ${f.spacing} µm apart, ${f.lattice} lattice`
+      : f.type === 'slots'
+        ? `${f.width} × ${f.length} µm slots at ${f.pitchX} × ${f.pitchY} µm${f.lattice === 'offset' ? ', offset columns' : ''}${f.clearCenter > 0 ? `, ${f.clearCenter} µm hole-free window centres` : ''}`
         : f.type === 'bare'
         ? 'bare mesh, foil removed in the windows'
         : 'continuous foil';
