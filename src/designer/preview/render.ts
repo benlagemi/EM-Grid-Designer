@@ -40,7 +40,9 @@ interface Colors {
   usable: string;
   gridOutline: string;
   mesh: string;
+  meshHatch: string;
   holes: string;
+  holesDots: string;
   film: string;
   fieldL1: string;
   designs: string[];
@@ -57,12 +59,62 @@ function readColors(el: Element): Colors {
     usable: v('--usable'),
     gridOutline: v('--grid-outline'),
     mesh: v('--layer-mesh'),
+    meshHatch: v('--layer-mesh-hatch'),
     holes: v('--layer-holes'),
+    holesDots: v('--layer-holes-dots'),
     film: v('--layer-film'),
     fieldL1: v('--layer-field'),
     designs: [v('--design-a'), v('--design-b'), v('--design-c')],
     outside: v('--outside-wafer'),
   };
+}
+
+// Layer patterns, as in KLayout: layer 2 (mesh) hatched, layer 1 (holes)
+// dotted. Red and teal have similar lightness, so without colour vision
+// (or in greyscale) the pattern is what tells the layers apart. The tiles are
+// drawn in device pixels and pinned to the screen, so they stay crisp at any
+// zoom and line up across neighbouring shapes.
+type Pattern = 'hatch' | 'dots';
+const tiles = new Map<string, HTMLCanvasElement>();
+
+function tile(kind: Pattern, base: string, mark: string, dpr: number): HTMLCanvasElement {
+  const key = `${kind}|${base}|${mark}|${dpr}`;
+  let t = tiles.get(key);
+  if (t) return t;
+  const n = Math.max(4, Math.round((kind === 'hatch' ? 7 : 6) * dpr));
+  t = document.createElement('canvas');
+  t.width = t.height = n;
+  const g = t.getContext('2d')!;
+  g.fillStyle = base;
+  g.fillRect(0, 0, n, n);
+  if (kind === 'hatch') {
+    g.strokeStyle = mark;
+    g.lineWidth = 1.5 * dpr;
+    g.beginPath();
+    // One diagonal plus its wrapped corners, so the tile repeats seamlessly.
+    for (const o of [-n, 0, n]) {
+      g.moveTo(o, n);
+      g.lineTo(o + n, 0);
+    }
+    g.stroke();
+  } else {
+    g.fillStyle = mark;
+    g.beginPath();
+    g.arc(n / 2, n / 2, 1.1 * dpr, 0, 2 * Math.PI);
+    g.fill();
+  }
+  if (tiles.size > 32) tiles.clear();
+  tiles.set(key, t);
+  return t;
+}
+
+/** Fill a path with a layer colour plus its pattern, pinned to the screen. */
+function fillLayer(ctx: CanvasRenderingContext2D, kind: Pattern, base: string, mark: string, path: Path2D) {
+  const dpr = window.devicePixelRatio || 1;
+  const p = ctx.createPattern(tile(kind, base, mark, dpr), 'repeat');
+  if (p) p.setTransform(ctx.getTransform().inverse());
+  ctx.fillStyle = p ?? base;
+  ctx.fill(path);
 }
 
 export function render(
@@ -115,10 +167,7 @@ export function render(
   ctx.setLineDash([]);
 
   // Wafer field around the grids: layer 2 frame and layer 1 (removed) field.
-  if (layers.mesh) {
-    ctx.fillStyle = c.mesh;
-    ctx.fill(scene.field.layer2);
-  }
+  if (layers.mesh) fillLayer(ctx, 'hatch', c.mesh, c.meshHatch, scene.field.layer2);
   if (layers.holes) {
     ctx.fillStyle = c.fieldL1;
     ctx.fill(scene.field.layer1);
@@ -154,14 +203,8 @@ export function render(
     for (const [x, y, d] of visible) {
       ctx.save();
       ctx.translate(x, y);
-      if (layers.mesh) {
-        ctx.fillStyle = c.mesh;
-        ctx.fill(scene.designs[d].meshPath);
-      }
-      if (layers.holes) {
-        ctx.fillStyle = c.holes;
-        ctx.fill(scene.designs[d].idDots);
-      }
+      if (layers.mesh) fillLayer(ctx, 'hatch', c.mesh, c.meshHatch, scene.designs[d].meshPath);
+      if (layers.holes) fillLayer(ctx, 'dots', c.holes, c.holesDots, scene.designs[d].idDots);
       ctx.restore();
     }
   } else {
@@ -202,14 +245,8 @@ export function render(
   // Alignment marks: layer-2 window pieces, then layer-1 features on top.
   const onScreen = scene.marks.windows.some(([a, b, c2, d]) => c2 >= x0 && a <= x1 && d >= y0 && b <= y1);
   if (onScreen) {
-    if (layers.mesh) {
-      ctx.fillStyle = c.mesh;
-      ctx.fill(scene.marks.layer2);
-    }
-    if (layers.holes) {
-      ctx.fillStyle = c.holes;
-      ctx.fill(scene.marks.layer1);
-    }
+    if (layers.mesh) fillLayer(ctx, 'hatch', c.mesh, c.meshHatch, scene.marks.layer2);
+    if (layers.holes) fillLayer(ctx, 'dots', c.holes, c.holesDots, scene.marks.layer1);
     // Window outline, so the marks are easy to find in the wafer view.
     ctx.lineWidth = 1.5 * px;
     ctx.strokeStyle = c.gridOutline;
@@ -263,8 +300,7 @@ export function render(
         }
       }
     }
-    ctx.fillStyle = c.holes;
-    ctx.fill(path);
+    fillLayer(ctx, 'dots', c.holes, c.holesDots, path);
   } else if (layers.holes && anyFilm && level === 'grid') {
     note = 'Zoom in further to see the film holes.';
   }

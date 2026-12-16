@@ -63,9 +63,10 @@ export function Preview({ scene, holePitch }: Props) {
   // Redraw on new design, layer change, or theme change.
   useEffect(() => {
     draw();
-    const mq = window.matchMedia('(prefers-color-scheme: dark)');
-    mq.addEventListener('change', draw);
-    return () => mq.removeEventListener('change', draw);
+    // The colours come from CSS variables, which change with data-theme.
+    const mo = new MutationObserver(draw);
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    return () => mo.disconnect();
   }, [draw]);
 
   // Wheel zoom around the cursor (non-passive so the page doesn't scroll).

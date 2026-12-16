@@ -1,34 +1,50 @@
+/* ---------- theme ----------
+ * All theme colours live here: light (warm cream) in :root, dark under
+ * [data-theme='dark']. index.html sets data-theme before the first paint
+ * (saved choice, else the system setting); ThemeToggle switches it.
+ * Contrast (WCAG AA) and the preview layer colours are checked for both
+ * themes; see CLAUDE.md decision 16. The favicon follows the system only,
+ * and the GDS output never depends on the theme.
+ */
 :root {
-  --bg: #f6f7f9;
-  --surface: #ffffff;
-  --fg: #1b1f24;
-  --muted: #5b6470;
-  --border: #d9dde3;
-  --accent: #2f7f7c;
+  --bg: #f6f1e7;
+  --surface: #fbf8f2;
+  --fg: #2b2a26;
+  --muted: #6b6558;
+  --border: #e4dccd;
+  /* Borders of inputs and buttons (3:1 against the card). */
+  --control-border: #8f8673;
+  --accent: #1f7a74;
   --accent-fg: #ffffff;
   /* Logo (public/logo.svg colours) */
   --logo-grid: #1f8a84;
   --logo-tip: #2a2a2a;
   --danger: #b42318;
-  --warn-bg: #fff4d6;
+  --danger-fg: #ffffff;
+  --warn-bg: #f8e7bf;
   --warn-fg: #7a5200;
+  --shadow: rgba(60, 45, 20, 0.18);
 
-  /* Preview: layer colours follow the KLayout scripts (layer 1 red, layer 2 teal). */
-  --canvas-bg: #eef0f3;
-  --wafer: #ffffff;
-  --wafer-edge: #5b6470;
+  /* Preview: layer colours follow the KLayout scripts (layer 1 red, layer 2
+     teal). The two layers also differ in pattern (mesh hatched, holes
+     dotted), so they stay apart without colour vision. */
+  --canvas-bg: #efe8da;
+  --wafer: #fbf8f2;
+  --wafer-edge: #6b6558;
   /* Veil over everything outside the wafer in the preview. */
-  --outside-wafer: rgba(238, 240, 243, 0.82);
-  --usable: #9aa4b0;
-  --grid-outline: #2f7f7c;
-  --layer-mesh: #51a6a3;
+  --outside-wafer: rgba(239, 232, 218, 0.82);
+  --usable: #8f8673;
+  --grid-outline: #1f7a74;
+  --layer-mesh: #2f8a85;
+  --layer-mesh-hatch: rgba(255, 255, 255, 0.5);
   --layer-holes: #aa0000;
+  --layer-holes-dots: rgba(255, 255, 255, 0.6);
   --layer-film: rgba(170, 0, 0, 0.12);
   --layer-field: rgba(170, 0, 0, 0.55);
   /* Sector tints in the wafer view (designs A, B, C). */
-  --design-a: #51a6a3;
-  --design-b: #d9a441;
-  --design-c: #7b74c9;
+  --design-a: #2f8a85;
+  --design-b: #c8902a;
+  --design-c: #6d66bd;
 
   color-scheme: light;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -36,35 +52,38 @@
   line-height: 1.45;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    --bg: #111418;
-    --surface: #1a1e23;
-    --fg: #e6e9ed;
-    --muted: #9aa4b0;
-    --border: #2e353d;
-    --accent: #5fc1bd;
-    --accent-fg: #0b1214;
-    --logo-grid: #4fb3ad;
-    --logo-tip: #e8e8e8;
-    --danger: #ff8a80;
-    --warn-bg: #3a2f12;
-    --warn-fg: #ffd77a;
-    --canvas-bg: #0c0f12;
-    --wafer: #1d232a;
-    --wafer-edge: #9aa4b0;
-    --outside-wafer: rgba(12, 15, 18, 0.8);
-    --usable: #5b6470;
-    --grid-outline: #5fc1bd;
-    --layer-mesh: #4fa8a4;
-    --layer-holes: #ff5a4f;
-    --layer-film: rgba(255, 90, 79, 0.16);
-    --layer-field: rgba(255, 90, 79, 0.5);
-    --design-a: #4fa8a4;
-    --design-b: #e0b056;
-    --design-c: #948de0;
-    color-scheme: dark;
-  }
+:root[data-theme='dark'] {
+  --bg: #111418;
+  --surface: #1a1e23;
+  --fg: #e6e9ed;
+  --muted: #9aa4b0;
+  --border: #2e353d;
+  --control-border: #6b7683;
+  --accent: #5fc1bd;
+  --accent-fg: #0b1214;
+  --logo-grid: #4fb3ad;
+  --logo-tip: #e8e8e8;
+  --danger: #ff8a80;
+  --danger-fg: #2a0b08;
+  --warn-bg: #3a2f12;
+  --warn-fg: #ffd77a;
+  --shadow: rgba(0, 0, 0, 0.5);
+  --canvas-bg: #0c0f12;
+  --wafer: #1d232a;
+  --wafer-edge: #9aa4b0;
+  --outside-wafer: rgba(12, 15, 18, 0.8);
+  --usable: #6b7683;
+  --grid-outline: #5fc1bd;
+  --layer-mesh: #4fa8a4;
+  --layer-mesh-hatch: rgba(0, 0, 0, 0.45);
+  --layer-holes: #ff5a4f;
+  --layer-holes-dots: rgba(0, 0, 0, 0.5);
+  --layer-film: rgba(255, 90, 79, 0.16);
+  --layer-field: rgba(255, 90, 79, 0.5);
+  --design-a: #4fa8a4;
+  --design-b: #e0b056;
+  --design-c: #948de0;
+  color-scheme: dark;
 }
 
 * {
@@ -110,6 +129,25 @@ select {
   padding: 12px 16px;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
+}
+
+.theme-toggle {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.theme-toggle:hover {
+  border-color: var(--control-border);
+  background: var(--bg);
 }
 
 .site-title {
@@ -402,7 +440,7 @@ a {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 8px;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 6px 24px var(--shadow);
   font-size: 0.85rem;
 }
 
@@ -428,7 +466,7 @@ a {
 .field select {
   width: 100%;
   padding: 6px 8px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   border-radius: 6px;
   background: var(--bg);
 }
@@ -489,7 +527,7 @@ a {
 
 .segmented {
   display: inline-flex;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   border-radius: 6px;
   overflow: hidden;
 }
@@ -519,18 +557,23 @@ a {
 }
 
 .swatch {
-  width: 12px;
-  height: 12px;
+  width: 14px;
+  height: 14px;
   border-radius: 2px;
   display: inline-block;
 }
 
+/* Same patterns as the preview: mesh hatched, holes dotted. */
 .swatch-mesh {
-  background: var(--layer-mesh);
+  background:
+    repeating-linear-gradient(-45deg, var(--layer-mesh-hatch) 0 1.5px, transparent 1.5px 4.5px),
+    var(--layer-mesh);
 }
 
 .swatch-holes {
-  background: var(--layer-holes);
+  background:
+    radial-gradient(circle, var(--layer-holes-dots) 1.2px, transparent 1.6px) 0 0 / 4.5px 4.5px,
+    var(--layer-holes);
 }
 
 .preview-canvas {
@@ -646,7 +689,7 @@ a {
 }
 
 .design-tabs button {
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   background: var(--surface);
   border-radius: 6px;
   padding: 4px 10px;
@@ -704,7 +747,7 @@ a {
 .field input[type='text'] {
   width: 100%;
   padding: 6px 8px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   border-radius: 6px;
   background: var(--bg);
 }
@@ -856,6 +899,7 @@ a {
 
 .check-fail .check-icon {
   background: var(--danger);
+  color: var(--danger-fg);
 }
 
 .check-warn .check-icon {

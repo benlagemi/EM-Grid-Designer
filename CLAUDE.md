@@ -81,6 +81,17 @@ Author: Ben Lagemi (master's thesis work on fabricated EM grids).
     output panels scroll inside it. Phones (< 900 px): one column in the order
     design + Grid, preview, Film + Wafer, output panels. Preset dropdowns show
     only the name (e.g. "R200"); the dimensions go in the helper line.
+16. **Light and dark theme.** Sun/moon toggle in the header
+    (`src/components/ThemeToggle.tsx`, `src/theme.ts`). First visit follows
+    the system setting; a click saves the choice in localStorage (try/catch).
+    `index.html` sets `data-theme` before the first paint. All theme colours
+    are CSS variables in one place at the top of `src/styles.css`: light
+    (warm cream) in `:root`, dark in `[data-theme='dark']`. Both meet WCAG
+    AA (text 4.5:1, borders and preview layers 3:1). Red and teal have
+    similar lightness, so the preview also separates the layers by pattern,
+    as in KLayout: layer 2 mesh hatched, layer 1 holes dotted (legend
+    swatches match). The header logo follows the theme; the favicon follows
+    the system only; the GDS never depends on the theme.
 
 ## Planned features (not built yet, do not drop)
 - **Fabrication target choice: "Maskless (MLA)" or "Photomask".** MLA stays the

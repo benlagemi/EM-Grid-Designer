@@ -5,6 +5,7 @@ import { HelpPage } from './pages/HelpPage.tsx';
 import { ROUTES, href, useRoute } from './pages/routes.ts';
 import type { DesignSpec } from './engine/index.ts';
 import { Logo } from './components/Logo.tsx';
+import { ThemeToggle } from './components/ThemeToggle.tsx';
 
 export function App() {
   const route = useRoute();
@@ -32,6 +33,7 @@ export function App() {
             ))}
           </ul>
         </nav>
+        <ThemeToggle />
       </header>
       <main className="page-wide">
         {route === '/' && <HomePage />}
