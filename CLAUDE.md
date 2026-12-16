@@ -74,6 +74,13 @@ Author: Ben Lagemi (master's thesis work on fabricated EM grids).
     Wafer and Mask plate sections have their own (i) (`src/content/sections.ts`).
     Out-of-range input still shows an error under the field. Applies to every
     grid and film type.
+15. **Designer layout** (`.designer` in `src/styles.css`): three columns on wide
+    screens (>= 1500 px): design + Grid | preview, Summary, downloads, checks |
+    Film + Wafer. 900-1499 px: two columns (all controls | preview). The centre
+    column is sticky and as tall as the window: the preview stays visible, the
+    output panels scroll inside it. Phones (< 900 px): one column in the order
+    design + Grid, preview, Film + Wafer, output panels. Preset dropdowns show
+    only the name (e.g. "R200"); the dimensions go in the helper line.
 
 ## Planned features (not built yet, do not drop)
 - **Fabrication target choice: "Maskless (MLA)" or "Photomask".** MLA stays the

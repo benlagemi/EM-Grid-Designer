@@ -21,17 +21,17 @@ export function BarPresetField({ mesh, onChange }: Props) {
   return (
     <div className="field">
       <label htmlFor={id}>Catalog grid</label>
-      <select id={id} value={match?.code ?? 'custom'} onChange={(e) => select(e.target.value)} aria-describedby={match?.note ? `${id}-note` : undefined}>
+      <select id={id} value={match?.code ?? 'custom'} onChange={(e) => select(e.target.value)} aria-describedby={match ? `${id}-note` : undefined}>
         {BAR_PRESETS.map((p) => (
           <option key={p.code} value={p.code}>
-            {p.code} ({p.slot} µm slots, {p.bar} µm bars)
+            {p.code}
           </option>
         ))}
         <option value="custom">Custom</option>
       </select>
-      {match?.note && (
+      {match && (
         <span className="field-help" id={`${id}-note`}>
-          {match.code}: {match.note}
+          {match.slot} µm slots · {match.bar} µm bars{match.note ? ` · ${match.note}` : ''}
         </span>
       )}
     </div>

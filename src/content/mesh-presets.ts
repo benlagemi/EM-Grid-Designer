@@ -79,6 +79,6 @@ export interface FilmSlotPreset {
 
 // Ruby mask 1 ("contact guidance example"), offset columns (lattice :cols).
 export const FILM_SLOT_PRESETS: FilmSlotPreset[] = [
-  { label: '2 × 6 µm at 5 × 9 µm (mask 1, design 2)', width: 2, length: 6, pitchX: 5, pitchY: 9 },
-  { label: '2 × 8 µm at 5 × 11 µm (mask 1, design 3)', width: 2, length: 8, pitchX: 5, pitchY: 11 },
+  { label: 'Mask 1, design 2', width: 2, length: 6, pitchX: 5, pitchY: 9 },
+  { label: 'Mask 1, design 3', width: 2, length: 8, pitchX: 5, pitchY: 11 },
 ];
