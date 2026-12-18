@@ -6,10 +6,10 @@ export const HOME = {
   title: 'Design your own EM grids',
   // REVIEW
   intro:
-    'Design a custom electron-microscopy grid in your browser and download a fabrication-ready GDS file for maskless photolithography. Everything runs locally: no account, no upload.',
+    'Design a custom electron-microscopy grid in your browser and download a fabrication-ready GDSII (.gds) file for maskless photolithography. Everything runs locally: no account, no upload.',
   designer: {
     title: 'I know what I want',
-    text: 'Go straight to the designer: pick a grid and a film, set the parameters, check the preview and download the GDS.',
+    text: 'Go straight to the designer: pick a grid and a film, set the parameters, check the preview and download the GDSII (.gds) file.',
     button: 'Open the designer',
   },
   help: {
