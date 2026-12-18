@@ -16,8 +16,10 @@ export function ChecksPanel({ checks }: { checks: Check[] }) {
   const groups = [...new Set(checks.map((c) => c.group))].filter((g) => visible.some((c) => c.group === g));
 
   return (
-    <div className="panel checks" aria-labelledby="checks-title">
-      <h2 id="checks-title">Design checks</h2>
+    <div className="panel checks" id="checks" aria-labelledby="checks-title">
+      <h2 id="checks-title" tabIndex={-1}>
+        Design checks
+      </h2>
       <p className={`checks-summary ${s.fail ? 'checks-bad' : 'checks-good'}`} role="status">
         {s.fail ? `${s.fail} failed` : 'No failures'} · {s.warn} {s.warn === 1 ? 'warning' : 'warnings'} · {s.pass} passed
       </p>
@@ -48,5 +50,29 @@ export function ChecksPanel({ checks }: { checks: Check[] }) {
         {showAll ? 'Show only problems' : `Show all ${checks.length} checks`}
       </button>
     </div>
+  );
+}
+
+/**
+ * Compact check status for the preview toolbar ("✓ 15 passed · 1 warning",
+ * red with a cross when something fails). Click: scroll to the checks panel.
+ */
+export function CheckStatus({ checks }: { checks: Check[] }) {
+  const s = summarize(checks);
+  const tone = s.fail ? 'fail' : s.warn ? 'warn' : 'pass';
+  const parts = [
+    s.fail ? `${s.fail} failed` : `${s.pass} passed`,
+    s.warn ? `${s.warn} ${s.warn === 1 ? 'warning' : 'warnings'}` : '',
+  ].filter(Boolean);
+  const go = () => {
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.getElementById('checks')?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    document.getElementById('checks-title')?.focus({ preventScroll: true });
+  };
+  return (
+    <button type="button" className={`check-status check-status-${tone}`} onClick={go} title="Go to the design checks">
+      <span aria-hidden="true">{s.fail ? '✕' : '✓'}</span> {parts.join(' · ')}
+      <span className="visually-hidden"> (go to the design checks)</span>
+    </button>
   );
 }

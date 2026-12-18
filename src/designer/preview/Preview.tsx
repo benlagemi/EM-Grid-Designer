@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Scene } from './scene.ts';
 import type { Layers, RenderInfo, View } from './render.ts';
 import { render } from './render.ts';
@@ -7,14 +7,18 @@ interface Props {
   scene: Scene;
   /** Centre-to-centre hole pitch, for the close-up preset (0 = no film). */
   holePitch: number;
+  /** Extra toolbar items on the right (check status, download). */
+  toolbarEnd?: ReactNode;
 }
 
 const MAX_ZOOM = 400; // px per µm
 
-export function Preview({ scene, holePitch }: Props) {
+export function Preview({ scene, holePitch, toolbarEnd }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const viewRef = useRef<View | null>(null);
+  // True while the view is the whole-wafer fit: it then refits when the preview is resized.
+  const fitted = useRef(true);
   const sizeRef = useRef({ w: 0, h: 0 });
   const frame = useRef(0);
   const [layers, setLayers] = useState<Layers>({ mesh: true, holes: true });
@@ -53,7 +57,7 @@ export function Preview({ scene, holePitch }: Props) {
       sizeRef.current = { w: r.width, h: r.height };
       canvas.width = Math.round(r.width * dpr);
       canvas.height = Math.round(r.height * dpr);
-      if (!viewRef.current) viewRef.current = fitWafer();
+      if (!viewRef.current || fitted.current) viewRef.current = fitWafer();
       draw();
     });
     ro.observe(wrap);
@@ -91,6 +95,7 @@ export function Preview({ scene, holePitch }: Props) {
     const wx = v.cx + (sx - w / 2) / v.s;
     const wy = v.cy - (sy - h / 2) / v.s;
     viewRef.current = { s, cx: wx - (sx - w / 2) / s, cy: wy + (sy - h / 2) / s };
+    fitted.current = false;
     draw();
   };
 
@@ -104,6 +109,7 @@ export function Preview({ scene, holePitch }: Props) {
     if (!drag.current || !viewRef.current) return;
     const v = viewRef.current;
     viewRef.current = { ...v, cx: v.cx - (e.clientX - drag.current.x) / v.s, cy: v.cy + (e.clientY - drag.current.y) / v.s };
+    fitted.current = false;
     drag.current = { x: e.clientX, y: e.clientY };
     draw();
   };
@@ -123,13 +129,14 @@ export function Preview({ scene, holePitch }: Props) {
     return best;
   };
 
-  const setView = (v: View) => {
+  const setView = (v: View, fit = false) => {
     viewRef.current = v;
+    fitted.current = fit;
     draw();
   };
   const { w, h } = sizeRef.current;
   const presets = {
-    wafer: () => setView(fitWafer()),
+    wafer: () => setView(fitWafer(), true),
     grid: () => {
       const [x, y] = nearestSite();
       setView({ cx: x, cy: y, s: Math.min(w, h) / (2.2 * scene.gridR) });
@@ -164,6 +171,7 @@ export function Preview({ scene, holePitch }: Props) {
           <input type="checkbox" checked={layers.holes} onChange={(e) => setLayers({ ...layers, holes: e.target.checked })} />
           <span className="swatch swatch-holes" /> Layer 1 holes
         </label>
+        {toolbarEnd && <div className="toolbar-end">{toolbarEnd}</div>}
       </div>
       <div className="preview-canvas" ref={wrapRef}>
         <canvas

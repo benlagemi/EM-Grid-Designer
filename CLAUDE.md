@@ -75,12 +75,15 @@ Author: Ben Lagemi (master's thesis work on fabricated EM grids).
     Out-of-range input still shows an error under the field. Applies to every
     grid and film type.
 15. **Designer layout** (`.designer` in `src/styles.css`): three columns on wide
-    screens (>= 1500 px): design + Grid | preview, Summary, downloads, checks |
-    Film + Wafer. 900-1499 px: two columns (all controls | preview). The centre
-    column is sticky and as tall as the window: the preview stays visible, the
-    output panels scroll inside it. Phones (< 900 px): one column in the order
-    design + Grid, preview, Film + Wafer, output panels. Preset dropdowns show
-    only the name (e.g. "R200"); the dimensions go in the helper line.
+    screens (>= 1500 px): design + Grid | preview | Film, Wafer, then Summary,
+    downloads, checks. 900-1499 px: two columns (all controls and output
+    panels | preview). Only the page scrolls: no panel has its own scroll box.
+    The preview column holds only the preview, sticky and window-tall, so it
+    stays in view and nothing slides behind it. Its toolbar has the compact
+    check status (click: scroll to the checks) and the GDSII download.
+    Phones (< 900 px): one column in the order design + Grid, preview,
+    Film + Wafer, output panels. Preset dropdowns show only the name (e.g.
+    "R200"); the dimensions go in the helper line.
 16. **Light and dark theme.** Sun/moon toggle in the header
     (`src/components/ThemeToggle.tsx`, `src/theme.ts`). First visit follows
     the system setting; a click saves the choice in localStorage (try/catch).

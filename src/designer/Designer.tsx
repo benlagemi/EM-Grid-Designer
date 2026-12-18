@@ -43,7 +43,7 @@ import { MeshSizeField } from './MeshSizeField.tsx';
 import { BarPresetField } from './BarPresetField.tsx';
 import { PresetField } from './PresetField.tsx';
 import { FILM_SLOT_PRESETS, HOLE_GRID_PRESETS, SLOT_GRID_PRESETS } from '../content/mesh-presets.ts';
-import { ChecksPanel } from './ChecksPanel.tsx';
+import { CheckStatus, ChecksPanel } from './ChecksPanel.tsx';
 
 /**
  * Per design: the last values of each grid and film type the user had, so
@@ -571,112 +571,26 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
 
       </section>
 
-      <section className="designer-centre" aria-label="Preview and download">
-        <div className="designer-preview">{scene ? <Preview scene={scene} holePitch={holePitch} /> : <div className="preview preview-empty">No valid design yet.</div>}</div>
-        <div className="designer-centre-scroll">
-
-          <div className="panel">
-            <h2>Summary</h2>
-            {stats && built ? (
+      <section className="designer-centre" aria-label="Preview">
+        {scene ? (
+          <Preview
+            scene={scene}
+            holePitch={holePitch}
+            toolbarEnd={
               <>
-                <dl className="stats">
-                  <dt>Grids on wafer</dt>
-                  <dd>
-                    {stats.gridCount}
-                    {n > 1 ? ` (${built.designs.map((d, k) => `${designLetter(k)} ${d.stats.gridCount}`).join(', ')})` : ''}
-                  </dd>
-                  <dt>Alignment marks</dt>
-                  <dd>
-                    {built.wafer.marks.length}
-                    {built.wafer.removedForMarks > 0 ? ` · ${built.wafer.removedForMarks} grids removed to make room` : ''}
-                  </dd>
-                  {built.struts && (
-                    <>
-                      <dt>Release struts</dt>
-                      <dd>
-                        {built.struts.bridges} bridges · {built.struts.spokes} spokes
-                        {built.struts.skipped > 0 ? ` · ${built.struts.skipped} spokes skipped` : ''}
-                      </dd>
-                    </>
-                  )}
-                  <dt>Holes on wafer</dt>
-                  <dd>{stats.holesOnWafer.toLocaleString()}</dd>
-                </dl>
-                <table className="design-table">
-                  <thead>
-                    <tr>
-                      {n > 1 && <th scope="col">Design</th>}
-                      <th scope="col">{openingsHeading} per grid</th>
-                      <th scope="col">Open area inside rim</th>
-                      <th scope="col">Holes per grid</th>
-                      {n > 1 && <th scope="col">ID dots</th>}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {built.designs.map((d, k) => (
-                      <tr key={k}>
-                        {n > 1 && (
-                          <th scope="row">
-                            {designLetter(k)}: {spec.designs[k]?.name}
-                          </th>
-                        )}
-                        <td>{d.stats.windowsPerGrid.toLocaleString()}</td>
-                        <td>{(100 * d.stats.openAreaFractionInsideRim).toFixed(1)} %</td>
-                        <td>{d.stats.holesPerGrid.toLocaleString()}</td>
-                        {n > 1 && <td>{d.grid.idDots.length / PROFILE.designId.anglesDeg.length} per group</td>}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                {n > 1 && built.wafer.sectors.lineGap < 50 && (
-                  <p className="issues">A grid sits on a sector line ({built.wafer.sectors.lineGap.toFixed(0)} µm away); its design is ambiguous.</p>
-                )}
+                {checks && <CheckStatus checks={checks} />}
+                <button type="button" className="primary toolbar-download" disabled={!built} onClick={() => download('gds')}>
+                  Download GDSII
+                </button>
               </>
-            ) : (
-              <ul className="issues" role="alert">
-                {issues.map((i) => (
-                  <li key={i.path + i.message}>
-                    <code>{i.path}</code> {i.message}
-                  </li>
-                ))}
-              </ul>
-            )}
-            <div className="actions">
-              <button type="button" className="primary" disabled={!built} onClick={() => download('gds')}>
-                Download GDS
-              </button>
-              <button type="button" className="secondary" disabled={!built} onClick={() => download('zip')}>
-                Download all (.zip)
-              </button>
-              {checks && summarize(checks).fail > 0 && <span className="issues">Failed checks below</span>}
-            </div>
-          </div>
-          <div className="panel downloads">
-            <h2>Other files</h2>
-            <ul className="download-list">
-              <li>
-                <button type="button" className="link-button" disabled={!built} onClick={() => download('csv')}>
-                  Grid manifest (.csv)
-                </button>
-              </li>
-              <li>
-                <button type="button" className="link-button" disabled={!built} onClick={() => download('json')}>
-                  Design spec (.json)
-                </button>
-                , reload with Load design
-              </li>
-              <li>
-                <button type="button" className="link-button" disabled={!built} onClick={() => download('txt')}>
-                  Methods paragraph (.txt)
-                </button>
-              </li>
-            </ul>
-          </div>
-          {checks && <ChecksPanel checks={checks} />}
-        </div>
+            }
+          />
+        ) : (
+          <div className="preview preview-empty">No valid design yet.</div>
+        )}
       </section>
 
-      <section className="designer-right" aria-label="Film and wafer">
+      <section className="designer-right" aria-label="Film, wafer and downloads">
         <div className="panel">
           <h2>
             Film{n > 1 ? ` (design ${designLetter(a)})` : ''} <InfoPopover title="Film" paragraphs={filmSectionInfo(PROFILE)} />
@@ -766,6 +680,106 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
           {built?.frame?.labelIssue && <p className="issues">Labels: {built.frame.labelIssue}.</p>}
           </details>
         </div>
+
+        {/* Output panels: in the page flow (no scroll box of their own). */}
+        <div className="panel">
+          <h2>Summary</h2>
+          {stats && built ? (
+            <>
+              <dl className="stats">
+                <dt>Grids on wafer</dt>
+                <dd>
+                  {stats.gridCount}
+                  {n > 1 ? ` (${built.designs.map((d, k) => `${designLetter(k)} ${d.stats.gridCount}`).join(', ')})` : ''}
+                </dd>
+                <dt>Alignment marks</dt>
+                <dd>
+                  {built.wafer.marks.length}
+                  {built.wafer.removedForMarks > 0 ? ` · ${built.wafer.removedForMarks} grids removed to make room` : ''}
+                </dd>
+                {built.struts && (
+                  <>
+                    <dt>Release struts</dt>
+                    <dd>
+                      {built.struts.bridges} bridges · {built.struts.spokes} spokes
+                      {built.struts.skipped > 0 ? ` · ${built.struts.skipped} spokes skipped` : ''}
+                    </dd>
+                  </>
+                )}
+                <dt>Holes on wafer</dt>
+                <dd>{stats.holesOnWafer.toLocaleString()}</dd>
+              </dl>
+              <table className="design-table">
+                <thead>
+                  <tr>
+                    {n > 1 && <th scope="col">Design</th>}
+                    <th scope="col">{openingsHeading} per grid</th>
+                    <th scope="col">Open area inside rim</th>
+                    <th scope="col">Holes per grid</th>
+                    {n > 1 && <th scope="col">ID dots</th>}
+                  </tr>
+                </thead>
+                <tbody>
+                  {built.designs.map((d, k) => (
+                    <tr key={k}>
+                      {n > 1 && (
+                        <th scope="row">
+                          {designLetter(k)}: {spec.designs[k]?.name}
+                        </th>
+                      )}
+                      <td>{d.stats.windowsPerGrid.toLocaleString()}</td>
+                      <td>{(100 * d.stats.openAreaFractionInsideRim).toFixed(1)} %</td>
+                      <td>{d.stats.holesPerGrid.toLocaleString()}</td>
+                      {n > 1 && <td>{d.grid.idDots.length / PROFILE.designId.anglesDeg.length} per group</td>}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {n > 1 && built.wafer.sectors.lineGap < 50 && (
+                <p className="issues">A grid sits on a sector line ({built.wafer.sectors.lineGap.toFixed(0)} µm away); its design is ambiguous.</p>
+              )}
+            </>
+          ) : (
+            <ul className="issues" role="alert">
+              {issues.map((i) => (
+                <li key={i.path + i.message}>
+                  <code>{i.path}</code> {i.message}
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="actions">
+            <button type="button" className="primary" disabled={!built} onClick={() => download('gds')}>
+              Download GDS
+            </button>
+            <button type="button" className="secondary" disabled={!built} onClick={() => download('zip')}>
+              Download all (.zip)
+            </button>
+            {checks && summarize(checks).fail > 0 && <span className="issues">Failed checks below</span>}
+          </div>
+        </div>
+        <div className="panel downloads">
+          <h2>Other files</h2>
+          <ul className="download-list">
+            <li>
+              <button type="button" className="link-button" disabled={!built} onClick={() => download('csv')}>
+                Grid manifest (.csv)
+              </button>
+            </li>
+            <li>
+              <button type="button" className="link-button" disabled={!built} onClick={() => download('json')}>
+                Design spec (.json)
+              </button>
+              , reload with Load design
+            </li>
+            <li>
+              <button type="button" className="link-button" disabled={!built} onClick={() => download('txt')}>
+                Methods paragraph (.txt)
+              </button>
+            </li>
+          </ul>
+        </div>
+        {checks && <ChecksPanel checks={checks} />}
       </section>
     </div>
   );

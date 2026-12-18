@@ -257,13 +257,14 @@ a {
 }
 
 /* ---------- designer layout ----------
-   Wide (>= 1500 px): grid controls | preview | film + wafer.
-   Laptop (900-1499 px): controls (grid, then film + wafer) | preview.
+   Wide (>= 1500 px): design + grid | preview | film, wafer, then summary,
+   downloads and checks.
+   Laptop (900-1499 px): all controls and output panels | preview.
    Phone (< 900 px): one column: design and grid, the preview, film and
    wafer, then summary, downloads and checks.
-   On the two wider layouts the centre column is sticky and as tall as the
-   window: the preview stays in view while the side columns scroll; the
-   summary, downloads and checks scroll inside the centre column below it. */
+   Only the page scrolls. On the two wider layouts the preview column holds
+   nothing but the preview, sticky and as tall as the window, so it stays in
+   view and nothing slides behind it. */
 .designer {
   display: grid;
   grid-template-columns: minmax(340px, 400px) minmax(0, 1fr) minmax(340px, 400px);
@@ -273,8 +274,7 @@ a {
 }
 
 .designer-left,
-.designer-right,
-.designer-centre-scroll {
+.designer-right {
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -293,23 +293,25 @@ a {
   grid-area: centre;
   position: sticky;
   top: 16px;
-  height: calc(100vh - 32px);
+  /* Fits below the header (about 62 px) on first load, so the whole preview
+     is visible before any scrolling. */
+  height: calc(100vh - 94px);
+  min-height: 420px;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  min-width: 0;
 }
 
-.designer-preview {
-  flex: none;
-}
-
-.designer-centre-scroll {
+.designer-centre > .preview {
   flex: 1;
-  position: relative; /* keeps absolutely positioned helpers (visually-hidden) inside */
   min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+}
+
+.designer-centre .preview-canvas {
+  flex: 1;
+  height: auto;
 }
 
 @media (max-width: 1499px) {
@@ -326,18 +328,16 @@ a {
   .designer {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: none;
-    grid-template-areas: 'left' 'preview' 'right' 'output';
+    grid-template-areas: 'left' 'centre' 'right';
   }
-  /* The preview and the output panels become separate rows. */
   .designer-centre {
-    display: contents;
+    position: static;
+    height: auto;
+    min-height: 0;
   }
-  .designer-preview {
-    grid-area: preview;
-  }
-  .designer-centre-scroll {
-    grid-area: output;
-    overflow: visible;
+  .designer-centre .preview-canvas {
+    flex: none;
+    height: min(62vh, 640px);
   }
 }
 
@@ -516,11 +516,47 @@ a {
   color: var(--muted);
 }
 
+.toolbar-end {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.toolbar-download {
+  padding: 5px 12px;
+  font-size: 0.9rem;
+}
+
+.check-status {
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: 2px 9px;
+  background: transparent;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.check-status-pass {
+  color: var(--accent);
+}
+
+.check-status-warn {
+  color: var(--warn-fg);
+  background: var(--warn-bg);
+}
+
+.check-status-fail {
+  color: var(--danger);
+}
+
 .preview-toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 16px;
+  gap: 8px 12px;
   padding: 8px 12px;
   border-bottom: 1px solid var(--border);
 }
