@@ -95,6 +95,16 @@ Author: Ben Lagemi (master's thesis work on fabricated EM grids).
     as in KLayout: layer 2 mesh hatched, layer 1 holes dotted (legend
     swatches match). The header logo follows the theme; the favicon follows
     the system only; the GDS never depends on the theme.
+17. **Engine in a Web Worker** (`src/designer/worker/`). Building the design,
+    the wafer field, the checks, the preview data (`preview/sceneData.ts`, flat
+    typed arrays, transferred) and the download files run in
+    `engine.worker.ts`; field validation stays on the main thread. One build
+    at a time; a newer change waits as the single pending build and the
+    stale result is discarded (the worker is not terminated: it keeps the
+    wafer-field cache). Busy > 300 ms shows the spinner (logo grid,
+    "Updating…") over the previous preview. Preview paths are chunked
+    (about 1,500 points per Path2D, `preview/scene.ts`): one huge Path2D is
+    very slow in Chrome. Layers drawn in chunks must be opaque.
 
 ## Planned features (not built yet, do not drop)
 - **Fabrication target choice: "Maskless (MLA)" or "Photomask".** MLA stays the

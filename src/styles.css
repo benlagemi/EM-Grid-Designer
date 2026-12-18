@@ -40,7 +40,7 @@
   --layer-holes: #aa0000;
   --layer-holes-dots: rgba(255, 255, 255, 0.6);
   --layer-film: rgba(170, 0, 0, 0.12);
-  --layer-field: rgba(170, 0, 0, 0.55);
+  --layer-field: #ce706d; /* opaque: #aa0000 at 55 % on the wafer */
   /* Sector tints in the wafer view (designs A, B, C). */
   --design-a: #2f8a85;
   --design-b: #c8902a;
@@ -79,7 +79,7 @@
   --layer-holes: #ff5a4f;
   --layer-holes-dots: rgba(0, 0, 0, 0.5);
   --layer-film: rgba(255, 90, 79, 0.16);
-  --layer-field: rgba(255, 90, 79, 0.5);
+  --layer-field: #8e3f3d; /* opaque: #ff5a4f at 50 % on the wafer */
   --design-a: #4fa8a4;
   --design-b: #e0b056;
   --design-c: #948de0;
@@ -632,6 +632,47 @@ a {
 
 .preview-canvas canvas:active {
   cursor: grabbing;
+}
+
+/* Loading spinner: the logo's grid, rotating, while the engine works longer
+   than about 300 ms. The previous image stays visible underneath. */
+.preview-busy {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 18px 10px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: 0 4px 16px var(--shadow);
+  font-size: 0.85rem;
+  color: var(--fg);
+  pointer-events: none;
+}
+
+.busy-grid {
+  animation: busy-spin 1.6s linear infinite;
+}
+
+@keyframes busy-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .busy-grid {
+    animation: none;
+  }
+}
+
+.muted {
+  color: var(--muted);
 }
 
 .preview-status {

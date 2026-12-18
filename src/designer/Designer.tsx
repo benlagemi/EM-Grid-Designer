@@ -1,8 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
-import type { BuildResult, ControlId, DesignSpec, FilmSpec, FilmType, GridDesign, Mesh, MeshType } from '../engine/index.ts';
+import type { ControlId, DesignSpec, FilmSpec, FilmType, GridDesign, Mesh, MeshType } from '../engine/index.ts';
 import {
   MAX_DESIGNS,
-  buildDesign,
   defaultFilm,
   defaultMesh,
   defaultFilmTypeFor,
@@ -15,19 +14,15 @@ import {
   meshControls,
   defaultSpec,
   designLetter,
-  bundleFiles,
   describeSpokes,
   radialLayout,
   holeGap,
   holeSize,
   isHoleFilm,
-  bundleZip,
   labelTexts,
   loadSpec,
-  runChecks,
   summarize,
   validateSpec,
-  writeGds,
 } from '../engine/index.ts';
 import { PROFILE } from '../config/profile.ts';
 import { FILM_TYPES, GRID_TYPES } from '../content/catalog.ts';
@@ -37,7 +32,8 @@ import { filmSectionInfo, gridSectionInfo, maskPlateInfo, waferSectionInfo } fro
 import { allowedLine } from './allowed.ts';
 import { Catalog } from './Catalog.tsx';
 import { Preview } from './preview/Preview.tsx';
-import { buildScene } from './preview/scene.ts';
+import { useEngine } from './worker/useEngine.ts';
+import type { FileKind } from './worker/protocol.ts';
 import { downloadBytes, fileSlug } from './download.ts';
 import { MeshSizeField } from './MeshSizeField.tsx';
 import { BarPresetField } from './BarPresetField.tsx';
@@ -66,15 +62,14 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
   const memory = useRef<TypeMemory[]>(spec.designs.map(memoryFor));
 
   const issues = useMemo(() => validateSpec(spec, PROFILE), [spec]);
-  const lastGood = useRef<{ result: BuildResult; spec: DesignSpec } | null>(null);
-  const built = useMemo(() => {
-    if (issues.length) return null;
-    const result = buildDesign(spec, PROFILE);
-    lastGood.current = { result, spec };
-    return result;
-  }, [spec, issues]);
-  const shown = lastGood.current;
-  const scene = useMemo(() => (shown ? buildScene(shown.spec, PROFILE, shown.result) : null), [shown]);
+  // The engine (build, wafer field, checks, preview data, files) runs in a Web
+  // Worker; the preview and summary show its latest finished build.
+  const engine = useEngine(spec, issues.length === 0);
+  const shown = engine.shown;
+  const scene = shown?.scene ?? null;
+  const summary = shown?.summary ?? null;
+  const checks = shown?.checks ?? null;
+  const canDownload = issues.length === 0;
 
   const n = spec.designs.length;
   const a = Math.min(active, n - 1);
@@ -425,20 +420,21 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
     }
   };
 
-  const download = (which: 'gds' | 'csv' | 'json' | 'txt' | 'zip') => {
-    if (!built) return;
-    const base = fileSlug(spec.name);
-    if (which === 'gds') {
-      downloadBytes(writeGds(built.library), `${base}.gds`, 'application/octet-stream');
-      return;
+  // Files are written in the worker from the current settings.
+  const [preparing, setPreparing] = useState<FileKind | null>(null);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
+  const download = async (which: FileKind) => {
+    if (!canDownload || preparing) return;
+    setPreparing(which);
+    setDownloadError(null);
+    try {
+      const f = await engine.file(spec, which, fileSlug(spec.name));
+      downloadBytes(f.data, f.name, f.mime);
+    } catch (e) {
+      setDownloadError(`Download failed: ${e instanceof Error ? e.message : String(e)}`);
+    } finally {
+      setPreparing(null);
     }
-    const files = bundleFiles(spec, PROFILE, built, base);
-    if (which === 'zip') {
-      downloadBytes(bundleZip(files), `${base}.zip`, 'application/zip');
-      return;
-    }
-    const f = files.find((x) => x.name.endsWith(`.${which}`))!;
-    downloadBytes(f.data, f.name, f.type);
   };
 
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -456,8 +452,7 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
 
   const shownFilm = shown?.spec.designs[Math.min(a, shown.spec.designs.length - 1)].film;
   const holePitch = shownFilm && isHoleFilm(shownFilm) ? Math.max(filmLattice(shownFilm).px, filmLattice(shownFilm).py) : 0;
-  const stats = built?.stats;
-  const checks = useMemo(() => (built ? runChecks(spec, PROFILE, built) : null), [built, spec]);
+  const stats = summary?.stats;
   // Summary table: "Windows", "Slots" for parallel bars, "Openings" for slot and hole grids.
   const slotKinds = [...new Set(spec.designs.map((d) => openingsLabel(d.grid.mesh.type, 2).replace(/^\S+ /, '')))];
   const openingsHeading = slotKinds.map((k, i) => (i ? k : k[0].toUpperCase() + k.slice(1))).join(' / ');
@@ -502,7 +497,7 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
               {spec.designs.map((d, k) => (
                 <button key={k} type="button" role="tab" aria-selected={k === a} className={k === a ? 'on' : ''} onClick={() => setActive(k)}>
                   <span className={`swatch swatch-design-${designLetter(k).toLowerCase()}`} /> {designLetter(k)}: {d.name}
-                  {built ? ` (${built.designs[k].stats.gridCount})` : ''}
+                  {summary?.designs[k] ? ` (${summary.designs[k].stats.gridCount})` : ''}
                 </button>
               ))}
             </div>
@@ -576,13 +571,15 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
           <Preview
             scene={scene}
             holePitch={holePitch}
+            busy={engine.busy}
+            slow={engine.slow}
             toolbarEnd={
               <>
                 {checks && <CheckStatus checks={checks} />}
                 <button
                   type="button"
                   className="primary toolbar-download"
-                  disabled={!built}
+                  disabled={!canDownload || preparing !== null}
                   onClick={() => download('gds')}
                   aria-label="Download GDSII (.gds)"
                   title="Download GDSII (.gds)"
@@ -596,7 +593,9 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
             }
           />
         ) : (
-          <div className="preview preview-empty">No valid design yet.</div>
+          <div className="preview preview-empty" role="status">
+            {issues.length ? 'No valid design yet.' : engine.error ? 'The preview could not be built.' : 'Building the preview…'}
+          </div>
         )}
       </section>
 
@@ -687,32 +686,32 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
               </div>
             </div>
           )}
-          {built?.frame?.labelIssue && <p className="issues">Labels: {built.frame.labelIssue}.</p>}
+          {summary?.labelIssue && <p className="issues">Labels: {summary.labelIssue}.</p>}
           </details>
         </div>
 
         {/* Output panels: in the page flow (no scroll box of their own). */}
         <div className="panel">
           <h2>Summary</h2>
-          {stats && built ? (
+          {stats && summary ? (
             <>
               <dl className="stats">
                 <dt>Grids on wafer</dt>
                 <dd>
                   {stats.gridCount}
-                  {n > 1 ? ` (${built.designs.map((d, k) => `${designLetter(k)} ${d.stats.gridCount}`).join(', ')})` : ''}
+                  {n > 1 ? ` (${summary.designs.map((d, k) => `${designLetter(k)} ${d.stats.gridCount}`).join(', ')})` : ''}
                 </dd>
                 <dt>Alignment marks</dt>
                 <dd>
-                  {built.wafer.marks.length}
-                  {built.wafer.removedForMarks > 0 ? ` · ${built.wafer.removedForMarks} grids removed to make room` : ''}
+                  {summary.marks}
+                  {summary.removedForMarks > 0 ? ` · ${summary.removedForMarks} grids removed to make room` : ''}
                 </dd>
-                {built.struts && (
+                {summary.struts && (
                   <>
                     <dt>Release struts</dt>
                     <dd>
-                      {built.struts.bridges} bridges · {built.struts.spokes} spokes
-                      {built.struts.skipped > 0 ? ` · ${built.struts.skipped} spokes skipped` : ''}
+                      {summary.struts.bridges} bridges · {summary.struts.spokes} spokes
+                      {summary.struts.skipped > 0 ? ` · ${summary.struts.skipped} spokes skipped` : ''}
                     </dd>
                   </>
                 )}
@@ -730,7 +729,7 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {built.designs.map((d, k) => (
+                  {summary.designs.map((d, k) => (
                     <tr key={k}>
                       {n > 1 && (
                         <th scope="row">
@@ -740,13 +739,13 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
                       <td>{d.stats.windowsPerGrid.toLocaleString()}</td>
                       <td>{(100 * d.stats.openAreaFractionInsideRim).toFixed(1)} %</td>
                       <td>{d.stats.holesPerGrid.toLocaleString()}</td>
-                      {n > 1 && <td>{d.grid.idDots.length / PROFILE.designId.anglesDeg.length} per group</td>}
+                      {n > 1 && <td>{d.idDots / PROFILE.designId.anglesDeg.length} per group</td>}
                     </tr>
                   ))}
                 </tbody>
               </table>
-              {n > 1 && built.wafer.sectors.lineGap < 50 && (
-                <p className="issues">A grid sits on a sector line ({built.wafer.sectors.lineGap.toFixed(0)} µm away); its design is ambiguous.</p>
+              {n > 1 && summary.sectorLineGap < 50 && (
+                <p className="issues">A grid sits on a sector line ({summary.sectorLineGap.toFixed(0)} µm away); its design is ambiguous.</p>
               )}
             </>
           ) : (
@@ -759,31 +758,34 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
             </ul>
           )}
           <div className="actions">
-            <button type="button" className="primary" disabled={!built} onClick={() => download('gds')}>
-              Download GDSII (.gds)
+            <button type="button" className="primary" disabled={!canDownload || preparing !== null} onClick={() => download('gds')}>
+              {preparing === 'gds' ? 'Preparing…' : 'Download GDSII (.gds)'}
             </button>
-            <button type="button" className="secondary" disabled={!built} onClick={() => download('zip')}>
+            <button type="button" className="secondary" disabled={!canDownload || preparing !== null} onClick={() => download('zip')}>
               Download all (.zip)
             </button>
             {checks && summarize(checks).fail > 0 && <span className="issues">Failed checks below</span>}
+            {preparing && preparing !== 'gds' && <span className="muted">Preparing {preparing === 'zip' ? 'the bundle' : 'the file'}…</span>}
+            {downloadError && <span className="issues" role="alert">{downloadError}</span>}
+            {engine.error && <span className="issues" role="alert">Engine error: {engine.error}</span>}
           </div>
         </div>
         <div className="panel downloads">
           <h2>Other files</h2>
           <ul className="download-list">
             <li>
-              <button type="button" className="link-button" disabled={!built} onClick={() => download('csv')}>
+              <button type="button" className="link-button" disabled={!canDownload || preparing !== null} onClick={() => download('csv')}>
                 Grid manifest (.csv)
               </button>
             </li>
             <li>
-              <button type="button" className="link-button" disabled={!built} onClick={() => download('json')}>
+              <button type="button" className="link-button" disabled={!canDownload || preparing !== null} onClick={() => download('json')}>
                 Design spec (.json)
               </button>
               , reload with Load design
             </li>
             <li>
-              <button type="button" className="link-button" disabled={!built} onClick={() => download('txt')}>
+              <button type="button" className="link-button" disabled={!canDownload || preparing !== null} onClick={() => download('txt')}>
                 Methods paragraph (.txt)
               </button>
             </li>

@@ -2,7 +2,7 @@
 //   wafer view  - grid outlines only
 //   grid view   - the exported mesh shapes of the grids on screen
 //   close-up    - film holes, only those inside the visible area
-import type { Scene } from './scene.ts';
+import type { Paths, Scene } from './scene.ts';
 import { lineSteps } from '../../engine/index.ts';
 
 export interface View {
@@ -108,13 +108,14 @@ function tile(kind: Pattern, base: string, mark: string, dpr: number): HTMLCanva
   return t;
 }
 
-/** Fill a path with a layer colour plus its pattern, pinned to the screen. */
-function fillLayer(ctx: CanvasRenderingContext2D, kind: Pattern, base: string, mark: string, path: Path2D) {
+/** Fill a layer (one path or a list of chunks) with its colour and pattern, pinned to the screen. */
+function fillLayer(ctx: CanvasRenderingContext2D, kind: Pattern, base: string, mark: string, paths: Path2D | Paths) {
   const dpr = window.devicePixelRatio || 1;
   const p = ctx.createPattern(tile(kind, base, mark, dpr), 'repeat');
   if (p) p.setTransform(ctx.getTransform().inverse());
   ctx.fillStyle = p ?? base;
-  ctx.fill(path);
+  if (paths instanceof Path2D) ctx.fill(paths);
+  else for (const path of paths) ctx.fill(path);
 }
 
 export function render(

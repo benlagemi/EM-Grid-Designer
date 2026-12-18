@@ -9,11 +9,15 @@ interface Props {
   holePitch: number;
   /** Extra toolbar items on the right (check status, download). */
   toolbarEnd?: ReactNode;
+  /** The engine is computing newer settings. */
+  busy?: boolean;
+  /** ... for longer than about 300 ms: show the spinner. */
+  slow?: boolean;
 }
 
 const MAX_ZOOM = 400; // px per µm
 
-export function Preview({ scene, holePitch, toolbarEnd }: Props) {
+export function Preview({ scene, holePitch, toolbarEnd, busy = false, slow = false }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const viewRef = useRef<View | null>(null);
@@ -39,6 +43,8 @@ export function Preview({ scene, holePitch, toolbarEnd }: Props) {
       const { w, h } = sizeRef.current;
       if (!canvas || !view || w === 0) return;
       const next = render(canvas, scene, view, layers, w, h);
+      // For timing (scripts measure edit -> preview drawn).
+      performance.mark('preview-drawn');
       setInfo((prev) =>
         prev && prev.level === next.level && prev.note === next.note && prev.holesDrawn === next.holesDrawn ? prev : next,
       );
@@ -152,7 +158,7 @@ export function Preview({ scene, holePitch, toolbarEnd }: Props) {
   const levelLabel = info ? { wafer: 'Wafer view', grid: 'Grid view', 'close-up': 'Close-up' }[info.level] : '';
 
   return (
-    <div className="preview">
+    <div className="preview" data-busy={busy || undefined}>
       <div className="preview-toolbar" role="toolbar" aria-label="Preview controls">
         <div className="segmented">
           <button type="button" onClick={presets.wafer}>Wafer</button>
@@ -183,6 +189,26 @@ export function Preview({ scene, holePitch, toolbarEnd }: Props) {
           aria-label="Design preview. Scroll to zoom, drag to pan."
           role="img"
         />
+        {slow && (
+          <div className="preview-busy" role="status">
+            <svg className="busy-grid" viewBox="0 0 60 60" width="44" height="44" aria-hidden="true" focusable="false">
+              <g stroke="var(--logo-grid)" fill="none">
+                <circle cx="30" cy="30" r="26" strokeWidth="6" />
+                <g strokeWidth="3">
+                  <line x1="18" y1="10.38" x2="18" y2="49.62" />
+                  <line x1="26" y1="7.35" x2="26" y2="52.65" />
+                  <line x1="34" y1="7.35" x2="34" y2="52.65" />
+                  <line x1="42" y1="10.38" x2="42" y2="49.62" />
+                  <line x1="10.38" y1="18" x2="49.62" y2="18" />
+                  <line x1="7.35" y1="26" x2="52.65" y2="26" />
+                  <line x1="7.35" y1="34" x2="52.65" y2="34" />
+                  <line x1="10.38" y1="42" x2="49.62" y2="42" />
+                </g>
+              </g>
+            </svg>
+            <span>Updating…</span>
+          </div>
+        )}
         <div className="preview-status" aria-live="polite">
           {levelLabel}
           {info?.level === 'close-up' && info.holesDrawn > 0 ? ` · ${info.holesDrawn.toLocaleString()} holes drawn` : ''}
