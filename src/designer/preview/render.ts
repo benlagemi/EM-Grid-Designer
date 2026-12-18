@@ -168,10 +168,9 @@ export function render(
 
   // Wafer field around the grids: layer 2 frame and layer 1 (removed) field.
   if (layers.mesh) fillLayer(ctx, 'hatch', c.mesh, c.meshHatch, scene.field.layer2);
-  if (layers.holes) {
-    ctx.fillStyle = c.fieldL1;
-    ctx.fill(scene.field.layer1);
-  }
+  // Layer-1 field (and the layer-1 label line) dotted like the holes, so it
+  // stays readable on the teal frame, where red and teal have equal lightness.
+  if (layers.holes) fillLayer(ctx, 'dots', c.fieldL1, c.holesDots, scene.field.layer1);
 
   // Grids that touch the screen (with their design index).
   const reach = scene.fieldR;

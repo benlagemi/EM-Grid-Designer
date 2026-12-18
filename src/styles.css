@@ -32,7 +32,7 @@
   --wafer: #fbf8f2;
   --wafer-edge: #6b6558;
   /* Veil over everything outside the wafer in the preview. */
-  --outside-wafer: rgba(239, 232, 218, 0.82);
+  --outside-wafer: rgba(239, 232, 218, 0.3);
   --usable: #8f8673;
   --grid-outline: #1f7a74;
   --layer-mesh: #2f8a85;
@@ -71,7 +71,7 @@
   --canvas-bg: #0c0f12;
   --wafer: #1d232a;
   --wafer-edge: #9aa4b0;
-  --outside-wafer: rgba(12, 15, 18, 0.8);
+  --outside-wafer: rgba(12, 15, 18, 0.35);
   --usable: #6b7683;
   --grid-outline: #5fc1bd;
   --layer-mesh: #4fa8a4;
