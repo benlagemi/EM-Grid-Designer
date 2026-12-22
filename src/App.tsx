@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Designer } from './designer/Designer.tsx';
 import { AboutPage, HomePage, ProtocolPage } from './pages/Pages.tsx';
 import { HelpPage } from './pages/HelpPage.tsx';
+import { ExperiencesPage } from './pages/ExperiencesPage.tsx';
 import { ROUTES, href, useRoute } from './pages/routes.ts';
 import type { DesignSpec } from './engine/index.ts';
 import { Logo } from './components/Logo.tsx';
@@ -42,6 +43,7 @@ export function App() {
           <Designer key={seed.key} initial={seed.spec} />
         </div>
         {route === '/help' && <HelpPage onOpen={openInDesigner} />}
+        {route === '/experiences' && <ExperiencesPage onOpen={openInDesigner} />}
         {route === '/protocol' && <ProtocolPage />}
         {route === '/about' && <AboutPage />}
       </main>

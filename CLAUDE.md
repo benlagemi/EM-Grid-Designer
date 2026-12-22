@@ -172,6 +172,22 @@ Mark placeholder values visibly in the UI ("provisional").
 Download bundle: `.gds`, manifest `.csv` (grid positions + parameters), spec `.json`,
 and an auto-generated methods paragraph `.txt`.
 
+## How to add an experience (User experiences page)
+Submissions come in through the external form (link in
+`src/content/experiences-config.ts`); the site never collects data itself.
+To publish one:
+1. Copy the form answer into a new entry at the top of `EXPERIENCES` in
+   `src/content/experiences.ts` (fields and an example are in that file).
+   Leave `name` and `institution` out unless the submitter agreed to show them.
+2. Check consent: publish only if the consent box is ticked; set `consent: true`.
+   Check that the submitter owns the images and gave a licence.
+3. Add images to `public/experiences/` (e.g. `public/experiences/<id>-1.jpg`,
+   resized to about 1600 px wide) and list them with alt text, credit and licence.
+4. If they sent a design spec, save it as `src/content/experiences/<id>.json`
+   and import it as the entry's `spec` (then "Open this design" appears).
+5. Run `npm test`: `src/content/experiences.test.ts` checks every entry, its
+   images and that its spec loads. Then commit and push.
+
 ## Content
 Info (i) texts, recommendation rules and the protocol are drafts until Ben reviews
 them. Keep them in `src/content/` as data files, separate from code, so he can edit

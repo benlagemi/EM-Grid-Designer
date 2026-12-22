@@ -87,3 +87,15 @@ This file is a snapshot: the markers in the code are the source of truth.
 
 - [ ] **The twelve candidate designs**: 200 mesh R1.2/1.3 · 200 mesh R2/1 (also the FIB pick) · R200 bars R2/2 · 100 mesh R2/2 · hex 60/9 + 2 × 6 µm slots, 35 µm clear centres (mask 1 D2) · 200 mesh + 2 × 8 µm slots (mask 1 D3) · 75 mesh R2/2 (CLEM) · slot grid L2X1 bare · hole grid 1000 µm bare · 400 mesh continuous · 200 mesh bare · hexagonal R2/1. Which designs to offer at all.
 - [ ] **Scoring rules, reasons and sources**: points per answer, the reason shown, and a source note for each rule. The whole file is unreviewed.
+
+## `src/content/experiences-config.ts` (User experiences form)
+
+- [ ] **Form link**: placeholder `https://forms.example.org/em-grid-designer-experiences`. While it is the placeholder, the "Share your experience" button is disabled and reads "Form coming soon". Replace it with your form's link; the button then opens the form in a new tab. Suggested form fields (match `src/content/experiences.ts`): title, date, name and institution (optional, with "may we show it?"), grid type, film type, MLA or photomask, what worked, what did not, imaging results, image uploads with credit and licence, design spec (.json), consent to publication.
+
+## `src/content/pages.ts` (User experiences page texts)
+
+- [ ] **Title and intro**: "User experiences" · "How custom grids from this designer worked in other labs."
+- [ ] **Moderation line**: "Submissions are reviewed before they appear here."
+- [ ] **(i) text**: what to share (grid, film, MLA or photomask, what worked, what did not, imaging, the design .json); images only with the author's licence, shown with credit; the form runs outside the site, the site stores nothing; every submission is read before publication; name and institution only with consent.
+- [ ] **Empty state**: "No experiences yet" · "Made grids with this designer? Tell others how they worked, so the next lab can start from your results."
+- [ ] **Labels**: "Share your experience" / "Form coming soon", filters "Grid type" and "Fabrication" (All, Maskless (MLA), Photomask), sections "What worked", "What didn’t", "Imaging", buttons "Open this design" and "Design spec (.json)", "The attached design could not be loaded.", "No experiences match these filters."

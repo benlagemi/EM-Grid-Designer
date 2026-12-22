@@ -49,3 +49,26 @@ export const ABOUT = {
   github: 'https://github.com/benlagemi/EM-Grid-Designer',
   citeAs: '[How to cite: full reference once the paper is published]',
 };
+
+// REVIEW: all texts of the "User experiences" page.
+export const EXPERIENCES_PAGE = {
+  title: 'User experiences',
+  intro: 'How custom grids from this designer worked in other labs.',
+  moderation: 'Submissions are reviewed before they appear here.',
+  info: [
+    'Share what you made: the grid and film, MLA or photomask, what worked, what did not, and your imaging results. Attach the design spec (.json) from the Designer so others can open your design.',
+    'Images are welcome if you made them and choose a licence (for example CC BY 4.0); they are shown with your credit.',
+    'The form is run outside this site; the site itself stores nothing. Every submission is read before it is published, and your name and institution appear only if you agree.',
+  ],
+  share: 'Share your experience',
+  shareSoon: 'Form coming soon',
+  emptyTitle: 'No experiences yet',
+  emptyText: 'Made grids with this designer? Tell others how they worked, so the next lab can start from your results.',
+  filters: { grid: 'Grid type', route: 'Fabrication', all: 'All' },
+  routes: { mla: 'Maskless (MLA)', photomask: 'Photomask' },
+  sections: { worked: 'What worked', didNotWork: 'What didn’t', imaging: 'Imaging' },
+  open: 'Open this design',
+  downloadSpec: 'Design spec (.json)',
+  specError: 'The attached design could not be loaded.',
+  noMatch: 'No experiences match these filters.',
+};

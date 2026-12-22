@@ -145,6 +145,14 @@ select {
   cursor: pointer;
 }
 
+/* Narrow screens: title and theme toggle on the first line, the menu below. */
+@media (max-width: 699px) {
+  .site-header nav {
+    order: 3;
+    flex-basis: 100%;
+  }
+}
+
 .theme-toggle:hover {
   border-color: var(--control-border);
   background: var(--bg);
@@ -1142,4 +1150,105 @@ a {
 .field .toggle input[type='checkbox'] {
   width: auto;
   padding: 0;
+}
+
+/* ---------- user experiences ---------- */
+.page-experiences {
+  max-width: 1100px;
+}
+
+.experience-share {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-bottom: 20px;
+}
+
+.button-link {
+  display: inline-block;
+  text-decoration: none;
+}
+
+.experience-empty {
+  max-width: 640px;
+}
+
+.experience-empty p {
+  margin: 0 0 14px;
+}
+
+.experience-filters {
+  max-width: 520px;
+  margin-bottom: 8px;
+}
+
+.experience-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.experience h2 {
+  margin-bottom: 2px;
+}
+
+.experience-meta {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.experience-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.experience-tags li {
+  padding: 1px 8px;
+  border: 1px solid var(--control-border);
+  border-radius: 999px;
+  font-size: 0.8rem;
+}
+
+.experience-text dt {
+  font-weight: 600;
+  font-size: 0.85rem;
+  margin-top: 8px;
+}
+
+.experience-text dd {
+  margin: 2px 0 0;
+}
+
+.experience-images {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.experience-images figure {
+  margin: 0;
+}
+
+.experience-images img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--canvas-bg);
+}
+
+.experience-images figcaption {
+  margin-top: 4px;
+  font-size: 0.75rem;
+  color: var(--muted);
 }
