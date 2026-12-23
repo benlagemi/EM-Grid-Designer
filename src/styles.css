@@ -1011,6 +1011,11 @@ a {
   font-weight: 550;
 }
 
+.check-label .info {
+  margin-left: 4px;
+  font-weight: 400;
+}
+
 .check-detail {
   color: var(--muted);
 }

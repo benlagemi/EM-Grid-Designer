@@ -55,7 +55,7 @@ function segDist(px: number, py: number, ax: number, ay: number, bx: number, by:
   return Math.hypot(px - ax - t * vx, py - ay - t * vy);
 }
 
-type Edge = [number, number, number, number];
+export type Edge = [number, number, number, number];
 
 function edgesOf(poly: readonly Pt[]): Edge[] {
   return poly.map((p, k) => {
@@ -79,33 +79,14 @@ function rayHits(x: number, y: number, ux: number, uy: number, t0: number, edges
   return ts.sort((a, b) => a - b);
 }
 
-/** Where a strut starts, measured from the grid centre: strutDepth inside the gold disc of radius discR. */
-export function strutStart(discR: number, profile: ProcessProfile): number {
-  return Math.max(0, discR - profile.waferField.strutDepth);
-}
-
 /**
- * @param discR gold disc radius per design (index = site.design).
+ * The red target (layer 1 removed): field minus the alignment windows, where
+ * a window is its square minus the keep-out around nearby grids. Outside red
+ * the foil is kept and runs on to the frame.
  */
-export function buildStruts(wafer: WaferLayout, profile: ProcessProfile, discR: readonly number[]): StrutResult {
-  const B = profile.waferField;
-  const P = wafer.pitch;
-  const PY = wafer.rowPitch;
-  const hbw = B.bridgeWidth / 2;
-  const startOf = (k: number) => strutStart(discR[wafer.sites[k].design] ?? discR[0], profile);
+export function redArea(wafer: WaferLayout, profile: ProcessProfile): { inRed: (x: number, y: number) => boolean; edges: Edge[] } {
   const fieldR = wafer.gridFootprintR;
   const gridGap = profile.alignmentMarks.gridGap;
-
-  const siteXY = (i: number, j: number): Pt => [i * P + (Math.abs(j) % 2 === 1 ? P / 2 : 0), j * PY];
-  // Ruby neighbours: the first two are the horizontal pair.
-  const neighbours = (i: number, j: number): [number, number][] => {
-    const s = Math.abs(j) % 2 === 0 ? -1 : 1;
-    return [[i + 1, j], [i - 1, j], [i, j + 1], [i + s, j + 1], [i, j - 1], [i + s, j - 1]];
-  };
-  const occupied = new Map<string, number>();
-  wafer.sites.forEach((s, k) => occupied.set(`${s.i},${s.j}`, k));
-
-  // Red target = field - alignment windows (window = square - keep-out around grids).
   const field = wafer.field.fieldOutline;
   const windows = wafer.marks.map((m) => {
     const keep = wafer.sites
@@ -122,13 +103,110 @@ export function buildStruts(wafer: WaferLayout, profile: ProcessProfile, discR: 
     !windows.some(
       ({ w, keep }) => x > w[0] && x < w[2] && y > w[1] && y < w[3] && !keep.some((k) => pointInPolygon(x, y, k)),
     );
-  const redEdges: Edge[] = [
+  const edges: Edge[] = [
     ...field.flatMap(edgesOf),
     ...windows.flatMap(({ w, keep }) => [
       ...edgesOf([[w[0], w[1]], [w[2], w[1]], [w[2], w[3]], [w[0], w[3]]]),
       ...keep.flatMap(edgesOf),
     ]),
   ];
+  return { inRed, edges };
+}
+
+/** Is the segment a-b entirely outside red? Splits it at the red boundary and tests each piece. */
+function segmentClear(a: Pt, b: Pt, inRed: (x: number, y: number) => boolean, edges: Edge[]): boolean {
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  if (len === 0) return !inRed(a[0], a[1]);
+  const vx = (b[0] - a[0]) / len;
+  const vy = (b[1] - a[1]) / len;
+  const cuts = [0, ...rayHits(a[0], a[1], vx, vy, -1e-9, edges).filter((t) => t < len), len];
+  for (let k = 0; k + 1 < cuts.length; k++) {
+    const t = (cuts[k] + cuts[k + 1]) / 2;
+    if (cuts[k + 1] - cuts[k] > 1e-9 && inRed(a[0] + t * vx, a[1] + t * vy)) return false;
+  }
+  return true;
+}
+
+export interface Connectivity {
+  /** Per site: connected to the frame through bridges and spokes. */
+  connected: boolean[];
+  /** Ids of the grids that are not connected to the frame. */
+  disconnected: string[];
+  /** Struts that do not touch what they should hold (bridge end outside a disc, spoke not reaching the foil outside). */
+  floating: number;
+}
+
+/**
+ * Geometric connectivity, independent of how the struts were built: a bridge
+ * counts only if each end (both corners) lies inside the gold disc of its
+ * grid; a spoke only if its inner end lies inside its grid's disc and its
+ * outer end lies fully outside red (on the foil that runs to the frame).
+ * Every grid must reach the frame through such links: the struts hold the
+ * grids until release and carry the plating current.
+ *
+ * @param discR gold disc radius per design (index = site.design).
+ */
+export function strutConnectivity(
+  wafer: WaferLayout,
+  struts: readonly StrutShape[],
+  profile: ProcessProfile,
+  discR: readonly number[],
+): Connectivity {
+  const n = wafer.sites.length;
+  const FRAME = n;
+  const parent = Array.from({ length: n + 1 }, (_, k) => k);
+  const find = (k: number): number => (parent[k] === k ? k : (parent[k] = find(parent[k])));
+  const join = (a: number, b: number) => (parent[find(a)] = find(b));
+  const inDisc = (k: number, ...pts: Pt[]) => {
+    const s = wafer.sites[k];
+    const R = discR[s.design] ?? discR[0];
+    return pts.every((p) => Math.hypot(p[0] - s.x, p[1] - s.y) < R);
+  };
+  let red: ReturnType<typeof redArea> | null = null;
+  let floating = 0;
+  for (const st of struts) {
+    // strut(): pts[0], pts[3] are the start corners, pts[1], pts[2] the end corners.
+    const [a0, a1, b1, b0] = st.pts;
+    if (st.kind === 'bridge') {
+      const [p, q] = st.sites;
+      if (q !== undefined && inDisc(p, a0, b0) && inDisc(q, a1, b1)) join(p, q);
+      else floating++;
+    } else {
+      red ??= redArea(wafer, profile);
+      if (inDisc(st.sites[0], a0, b0) && segmentClear(a1, b1, red.inRed, red.edges)) join(st.sites[0], FRAME);
+      else floating++;
+    }
+  }
+  const connected = wafer.sites.map((_, k) => find(k) === find(FRAME));
+  return { connected, disconnected: wafer.sites.filter((_, k) => !connected[k]).map((s) => s.id), floating };
+}
+
+/** Where a strut starts, measured from the grid centre: strutDepth inside the gold disc of radius discR. */
+export function strutStart(discR: number, profile: ProcessProfile): number {
+  return Math.max(0, discR - profile.waferField.strutDepth);
+}
+
+/**
+ * @param discR gold disc radius per design (index = site.design).
+ */
+export function buildStruts(wafer: WaferLayout, profile: ProcessProfile, discR: readonly number[]): StrutResult {
+  const B = profile.waferField;
+  const P = wafer.pitch;
+  const PY = wafer.rowPitch;
+  const hbw = B.bridgeWidth / 2;
+  const startOf = (k: number) => strutStart(discR[wafer.sites[k].design] ?? discR[0], profile);
+  const fieldR = wafer.gridFootprintR;
+
+  const siteXY = (i: number, j: number): Pt => [i * P + (Math.abs(j) % 2 === 1 ? P / 2 : 0), j * PY];
+  // Ruby neighbours: the first two are the horizontal pair.
+  const neighbours = (i: number, j: number): [number, number][] => {
+    const s = Math.abs(j) % 2 === 0 ? -1 : 1;
+    return [[i + 1, j], [i - 1, j], [i, j + 1], [i + s, j + 1], [i, j - 1], [i + s, j - 1]];
+  };
+  const occupied = new Map<string, number>();
+  wafer.sites.forEach((s, k) => occupied.set(`${s.i},${s.j}`, k));
+
+  const { inRed, edges: redEdges } = redArea(wafer, profile);
 
   // Only edges near a spoke's corridor matter (speed).
   let local: Edge[] = redEdges;

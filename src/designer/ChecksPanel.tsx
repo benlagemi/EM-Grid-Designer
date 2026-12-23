@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import type { Check, CheckStatus } from '../engine/index.ts';
 import { summarize } from '../engine/index.ts';
+import { InfoPopover } from '../components/InfoPopover.tsx';
+import { CHECK_INFO } from '../content/check-info.ts';
 
 const ORDER: CheckStatus[] = ['fail', 'warn', 'pass', 'info'];
 const WORD: Record<CheckStatus, string> = { fail: 'Fail', warn: 'Warning', pass: 'Pass', info: 'Info' };
@@ -38,6 +40,7 @@ export function ChecksPanel({ checks }: { checks: Check[] }) {
                     <span className="check-label">
                       <span className="visually-hidden">{WORD[c.status]}: </span>
                       {c.label}
+                      {CHECK_INFO[c.id] && <InfoPopover title={c.label} paragraphs={CHECK_INFO[c.id]} />}
                     </span>
                     <span className="check-detail">{c.detail}</span>
                   </span>

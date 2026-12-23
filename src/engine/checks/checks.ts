@@ -10,6 +10,7 @@ import { flattenLayer } from '../library.ts';
 import { pointInPolygon } from '../geometry/polygon.ts';
 import { holeGap } from '../geometry/film.ts';
 import { hasBars, largestFoilSpan, smallestOpening } from '../spec.ts';
+import { strutConnectivity } from '../field/struts.ts';
 
 export type CheckStatus = 'pass' | 'fail' | 'warn' | 'info';
 
@@ -241,17 +242,22 @@ export function runChecks(spec: DesignSpec, profile: ProcessProfile, result: Bui
       (empty >= 0 ? `; design ${designLetter(empty)} has no grids` : ''),
   });
   if (result.struts) {
-    const held = new Set(result.struts.struts.flatMap((s) => s.sites));
-    const loose = w.sites.length - held.size;
+    // Real contact, not counts: bridge ends inside both gold discs, spokes
+    // reaching the foil outside the field, every grid linked to the frame.
+    const c = strutConnectivity(w, result.struts.struts, profile, spec.designs.map((d) => d.grid.diameter / 2));
+    const loose = c.disconnected.length;
+    const ex = c.disconnected.slice(0, 3).join(', ') + (loose > 3 ? ', …' : '');
     out.push({
       id: 'wafer.held',
       group: W,
-      label: 'Every grid held by bridges or spokes',
-      status: loose === 0 ? 'pass' : 'fail',
+      label: 'Every grid connected to the frame by bridges and spokes',
+      status: loose === 0 && w.sites.length > 0 ? 'pass' : 'fail',
       detail:
         loose === 0
           ? `${result.struts.bridges} bridges, ${result.struts.spokes} spokes${result.struts.skipped ? `, ${result.struts.skipped} spokes skipped` : ''}.`
-          : `${loose} grids have no bridge or spoke and would fall out at release.`,
+          : `${loose} ${loose === 1 ? 'grid is' : 'grids are'} not connected to the frame (${ex})` +
+            (c.floating ? `; ${c.floating} ${c.floating === 1 ? 'bridge or spoke does' : 'bridges or spokes do'} not touch the rim or the frame` : '') +
+            '. They will not plate and would fall out at release.',
     });
     out.push(minCheck('wafer.bridge', W, 'Bridge and spoke width', profile.waferField.bridgeWidth, F, 'feature'));
   }

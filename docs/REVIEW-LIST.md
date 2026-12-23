@@ -122,3 +122,7 @@ Also check:
 - [ ] **Layer 2 baseline**: values suit aged resist (shown as a note).
 - [ ] **Plating example**: "e.g. 5 µm ≈ 20 min" at about 0.25 µm/min.
 - [ ] **Notes**: the short note at the top and the closing note at the end; the HF safety box text.
+
+## `src/content/check-info.ts` (Check (i) texts)
+
+- [ ] **"Every grid connected to the frame by bridges and spokes"**: (i) says bridges join diagonal neighbours and spokes join edge grids to the surrounding film and the frame; the check follows real contact (bridge into both gold discs, spoke into its grid and out onto the film); bridges and spokes hold the grids until release and carry the plating current, so a disconnected grid will not plate. Wording.
