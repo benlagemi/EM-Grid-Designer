@@ -152,7 +152,7 @@ export interface ProcessProfile {
     holeSpacing: Range;
     /** Bare mesh: growth of the layer-1 window openings (negative = shrink). */
     openingOffset: Range;
-    /** Film slots: width, total length, and the x / y pitch. */
+    /** Elongated film holes: width, total length, and the x / y pitch. */
     filmSlotWidth: Range;
     filmSlotLength: Range;
     filmSlotPitch: Range;

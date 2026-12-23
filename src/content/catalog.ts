@@ -112,7 +112,7 @@ export const FILM_TYPES: CatalogEntry[] = [
       // REVIEW: check the commercial lattice before calling triangular the standard.
       'Triangular lattice (default, as in our reference masks) or square lattice.',
       // REVIEW
-      'On square and hexagonal meshes you can leave the centre of each window free of holes (mask 1, design 1).',
+      'On square and hexagonal meshes you can leave the centre of each window free of holes, as on our reference masks.',
       'The holes extend a little beyond the gold disc (set by the process), so they still reach the rim if the two layers are slightly misaligned.',
     ],
   },
@@ -131,17 +131,18 @@ export const FILM_TYPES: CatalogEntry[] = [
     ],
   },
   {
-    id: 'slots',
-    name: 'Slots',
+    id: 'elongated',
+    name: 'Elongated holes',
     available: true,
-    summary: 'Elongated holes in columns.',
+    summary: 'Capsule-shaped holes in columns.',
     info: [
       // REVIEW
-      'A perforated foil with elongated holes (slots with round ends, long axis vertical), as on our reference mask 1. Slots can guide how cells settle and align.',
-      'Set the slot width, its total length and the pitch in x (between columns) and y (along a column). Presets: 2 × 6 µm at 5 × 9 µm (mask 1, design 2) and 2 × 8 µm at 5 × 11 µm (design 3).',
-      'Offset columns (default, as in mask 1: every other column shifted by half the y pitch) or rectangular. The checks test the smallest foil gap, including the gap to the shifted column.',
+      'A perforated foil with elongated, capsule-shaped holes: straight sides with rounded ends, long axis vertical. Elongated holes can guide how cells settle and align.',
+      'Set the hole width, its total length (end to end) and the pitch in x (between columns) and y (along a column). The default, 2 × 6 µm holes at a 5 × 9 µm pitch, matches our reference masks; all four values can be edited freely.',
+      'Offset columns (default, as on our reference masks: every other column shifted by half the y pitch) or rectangular. The checks test the smallest foil gap, including the gap to the shifted column.',
       // REVIEW
-      'On square and hexagonal meshes you can leave the centre of each window free of slots (mask 1, design 2: 35 µm on a 60 µm hexagonal mesh).',
+      'On square and hexagonal meshes you can leave the centre of each window free of holes (e.g. 35 µm on a 60 µm hexagonal mesh, as on our reference masks).',
+      'The holes extend a little beyond the gold disc (set by the process), so they still reach the rim if the two layers are slightly misaligned.',
     ],
   },
   {

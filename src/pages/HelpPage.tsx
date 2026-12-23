@@ -24,8 +24,8 @@ function describe(c: Candidate): string {
       ? `R${f.diameter}/${f.spacing} holes, ${f.lattice} lattice`
       : f.type === 'square'
         ? `${f.side} µm square holes, ${f.spacing} µm apart, ${f.lattice} lattice`
-      : f.type === 'slots'
-        ? `${f.width} × ${f.length} µm slots at ${f.pitchX} × ${f.pitchY} µm${f.lattice === 'offset' ? ', offset columns' : ''}${f.clearCenter > 0 ? `, ${f.clearCenter} µm hole-free window centres` : ''}`
+      : f.type === 'elongated'
+        ? `${f.width} × ${f.length} µm elongated holes at ${f.pitchX} × ${f.pitchY} µm${f.lattice === 'offset' ? ', offset columns' : ''}${f.clearCenter > 0 ? `, ${f.clearCenter} µm hole-free window centres` : ''}`
         : f.type === 'bare'
         ? m.type === 'slot' || m.type === 'hole'
           ? 'no foil (bare): add your own film'

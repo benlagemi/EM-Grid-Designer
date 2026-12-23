@@ -41,7 +41,7 @@ import { downloadBytes, fileSlug } from './download.ts';
 import { MeshSizeField } from './MeshSizeField.tsx';
 import { BarPresetField } from './BarPresetField.tsx';
 import { PresetField } from './PresetField.tsx';
-import { FILM_SLOT_PRESETS, HOLE_GRID_PRESETS, SLOT_GRID_PRESETS } from '../content/mesh-presets.ts';
+import { HOLE_GRID_PRESETS, SLOT_GRID_PRESETS } from '../content/mesh-presets.ts';
 import { CheckStatus, ChecksPanel } from './ChecksPanel.tsx';
 import { href } from '../pages/routes.ts';
 import { lypColours, useLayerColours } from './layerColours.ts';
@@ -318,45 +318,20 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
             </select>
           </div>
         );
-      case 'film-slot-preset':
-        if (f.type !== 'slots') return null;
-        return (
-          <PresetField
-            key={id}
-            label="Slot pattern"
-            options={FILM_SLOT_PRESETS.map((p, k) => ({ value: String(k), label: p.label }))}
-            current={(() => {
-              const k = FILM_SLOT_PRESETS.findIndex((p) => p.width === f.width && p.length === f.length && p.pitchX === f.pitchX && p.pitchY === f.pitchY);
-              return k >= 0 ? String(k) : null;
-            })()}
-            help={
-              FILM_SLOT_PRESETS.some((p) => p.width === f.width && p.length === f.length && p.pitchX === f.pitchX && p.pitchY === f.pitchY)
-                ? `${f.width} × ${f.length} µm slots at ${f.pitchX} × ${f.pitchY} µm`
-                : undefined
-            }
-            onPick={(v) => {
-              const p = FILM_SLOT_PRESETS[Number(v)];
-              updateDesign((d) => {
-                if (d.film.type !== 'slots') return;
-                Object.assign(d.film, { width: p.width, length: p.length, pitchX: p.pitchX, pitchY: p.pitchY });
-              });
-            }}
-          />
-        );
-      case 'film-slot-width':
-      case 'film-slot-length':
-      case 'film-slot-pitch-x':
-      case 'film-slot-pitch-y': {
-        if (f.type !== 'slots') return null;
-        const key = ({ 'film-slot-width': 'width', 'film-slot-length': 'length', 'film-slot-pitch-x': 'pitchX', 'film-slot-pitch-y': 'pitchY' } as const)[id];
-        const label = { width: 'Slot width', length: 'Slot length', pitchX: 'Pitch x (between columns)', pitchY: 'Pitch y (along a column)' }[key];
+      case 'elongated-width':
+      case 'elongated-length':
+      case 'elongated-pitch-x':
+      case 'elongated-pitch-y': {
+        if (f.type !== 'elongated') return null;
+        const key = ({ 'elongated-width': 'width', 'elongated-length': 'length', 'elongated-pitch-x': 'pitchX', 'elongated-pitch-y': 'pitchY' } as const)[id];
+        const label = { width: 'Hole width', length: 'Hole length', pitchX: 'Pitch x (between columns)', pitchY: 'Pitch y (along a column)' }[key];
         const range = key === 'width' ? L.filmSlotWidth : key === 'length' ? L.filmSlotLength : L.filmSlotPitch;
         const gap = holeGap(f);
         const hint =
           key === 'pitchX'
             ? `Foil between columns ${+(f.pitchX - f.width).toFixed(3)} µm${f.lattice === 'offset' && gap < Math.min(f.pitchX - f.width, f.pitchY - f.length) ? ` · to the shifted column ${+gap.toFixed(3)} µm` : ''}`
             : key === 'pitchY'
-              ? `Foil between slots ${+(f.pitchY - f.length).toFixed(3)} µm`
+              ? `Foil between holes ${+(f.pitchY - f.length).toFixed(3)} µm`
               : undefined;
         return (
           <NumberField
@@ -365,21 +340,21 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
             value={f[key]}
             range={range}
             step={0.1}
-            onChange={(v) => updateDesign((d) => d.film.type === 'slots' && (d.film[key] = v))}
+            onChange={(v) => updateDesign((d) => d.film.type === 'elongated' && (d.film[key] = v))}
             hint={hint}
             error={issueAt(at(`film.${key}`))}
           />
         );
       }
-      case 'slot-lattice':
-        if (f.type !== 'slots') return null;
+      case 'elongated-lattice':
+        if (f.type !== 'elongated') return null;
         return (
           <div className="field" key={id}>
-            <label htmlFor="slot-lattice">Lattice</label>
+            <label htmlFor="elongated-lattice">Lattice</label>
             <select
-              id="slot-lattice"
+              id="elongated-lattice"
               value={f.lattice}
-              onChange={(e) => updateDesign((d) => d.film.type === 'slots' && (d.film.lattice = e.target.value as 'offset' | 'rectangular'))}
+              onChange={(e) => updateDesign((d) => d.film.type === 'elongated' && (d.film.lattice = e.target.value as 'offset' | 'rectangular'))}
             >
               <option value="offset">Offset columns</option>
               <option value="rectangular">Rectangular</option>
@@ -389,7 +364,6 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
       case 'clear-center': {
         if (!isHoleFilm(f) || (m.type !== 'square' && m.type !== 'hex')) return null;
         const on = f.clearCenter > 0;
-        const what = f.type === 'slots' ? 'slots' : 'holes';
         return (
           <div className="field clear-center-field" key={id}>
             <label className="toggle">
@@ -399,12 +373,12 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
                 onChange={(e) =>
                   updateDesign((d) => {
                     if (!isHoleFilm(d.film)) return;
-                    // REVIEW: switching on starts at about 2/3 of the window (mask 1 design 2: 35 of 51 µm).
+                    // REVIEW: switching on starts at about 2/3 of the window (our reference masks: 35 of 51 µm).
                     d.film.clearCenter = e.target.checked ? Math.round((2 / 3) * meshWindow(m)) : 0;
                   })
                 }
               />
-              No {what} in window centres
+              No holes in window centres
             </label>
             {on && (
               <NumberField

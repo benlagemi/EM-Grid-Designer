@@ -130,9 +130,9 @@ export function methodsText(spec: DesignSpec, profile: ProcessProfile, result: B
   spec.designs.forEach((d, k) => {
     const r = result.designs[k];
     const who = multi ? `Design ${designLetter(k)} ("${d.name}")` : 'Each grid';
-    const holeWords = { round: 'round holes', square: 'square holes', slots: 'slots' } as const;
+    const holeWords = { round: 'round holes', square: 'square holes', elongated: 'elongated (capsule-shaped) holes' } as const;
     const film =
-      d.film.type === 'round' || d.film.type === 'square' || d.film.type === 'slots'
+      d.film.type === 'round' || d.film.type === 'square' || d.film.type === 'elongated'
         ? `The support film carries ${holeWords[d.film.type]} (${list(filmParams(d.film, d.grid.mesh))}) over a ${um(filmFieldDiameter(d.grid.diameter, profile))} diameter field, which extends ${um(profile.holeFieldMargin)} beyond the gold disc to tolerate layer misalignment.`
         : d.film.type === 'bare'
           ? d.grid.mesh.type === 'slot' || d.grid.mesh.type === 'hole'

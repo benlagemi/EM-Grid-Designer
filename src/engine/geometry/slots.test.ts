@@ -1,8 +1,8 @@
-// Film slots, hole-free window centres, slot and hole grids, and the
+// Elongated film holes, hole-free window centres, slot and hole grids, and the
 // foil-span check.
 import { describe, expect, it } from 'vitest';
 import { buildDesign, CELL } from '../build.ts';
-import { defaultSpec, validateSpec, type DesignSpec, type FilmSpec, type Mesh, type SlotFilm } from '../spec.ts';
+import { defaultSpec, loadSpec, validateSpec, type DesignSpec, type FilmSpec, type Mesh, type ElongatedFilm } from '../spec.ts';
 import { flattenLayer } from '../library.ts';
 import type { ProcessProfile } from '../profile.ts';
 import profileJson from '../../config/process-profile.json';
@@ -10,12 +10,16 @@ import { runChecks } from '../checks/checks.ts';
 import { methodsText } from '../export/bundle.ts';
 import { clearCenterTest, filmLattice, filmRows, holeGap, holePolygon, holeXY, placeFilm, slotPolygon } from './film.ts';
 import { pointInPolygon, signedArea } from './polygon.ts';
+import maskD2 from '../../../reference/validate/specs/mask1-D2.json';
+import maskD3 from '../../../reference/validate/specs/mask1-D3.json';
+import { FILM_TYPES as FILM_CATALOG, GRID_TYPES as GRID_CATALOG } from '../../content/catalog.ts';
+import { CANDIDATES } from '../../content/recommendations.ts';
 
 const profile = profileJson as unknown as ProcessProfile;
 const FIELD = 3050;
 
-const slots = (o: Partial<SlotFilm> = {}): SlotFilm => ({
-  type: 'slots',
+const slots = (o: Partial<ElongatedFilm> = {}): ElongatedFilm => ({
+  type: 'elongated',
   width: 2,
   length: 6,
   pitchX: 5,
@@ -32,7 +36,7 @@ function spec(mesh: Mesh, film: FilmSpec): DesignSpec {
   return s;
 }
 
-describe('film slots (Ruby mask 1 slot cells)', () => {
+describe('elongated film holes (Ruby mask 1 slot cells)', () => {
   it('slot polygon = Ruby slot(w, len, 32): vertical, round ends, 34 points', () => {
     const p = slotPolygon(2, 6);
     expect(p).toHaveLength(34);
@@ -90,7 +94,7 @@ describe('film slots (Ruby mask 1 slot cells)', () => {
     expect(holeGap(slots({ lattice: 'rectangular', pitchX: 4, pitchY: 7.5 }))).toBe(1.5);
   });
 
-  it('validation refuses overlapping or round "slots"', () => {
+  it('validation refuses overlapping or round elongated holes', () => {
     const m: Mesh = { type: 'square', pitch: 125, bar: 40 };
     expect(validateSpec(spec(m, slots()), profile)).toEqual([]);
     expect(validateSpec(spec(m, slots({ length: 2 })), profile).map((i) => i.path)).toContain('designs.0.film.length');
@@ -98,7 +102,7 @@ describe('film slots (Ruby mask 1 slot cells)', () => {
     expect(validateSpec(spec(m, slots({ pitchY: 6 })), profile).map((i) => i.path)).toContain('designs.0.film.pitchY');
   });
 
-  it('builds one slot cell, placed by column arrays; checks test the slot width and gap', () => {
+  it('builds one slot cell, placed by column arrays; checks test the hole width and gap', () => {
     const s = spec({ type: 'square', pitch: 125, bar: 40 }, slots());
     const r = buildDesign(s, profile, { gridOnly: true });
     const hole = r.library.cells.find((c) => c.name === CELL.hole)!;
@@ -107,7 +111,7 @@ describe('film slots (Ruby mask 1 slot cells)', () => {
     expect(film.arrays.length).toBeGreaterThan(500);
     expect(r.stats.holesPerGrid).toBeGreaterThan(150_000);
     const c = runChecks(s, profile, buildDesign(s, profile));
-    expect(c.find((x) => x.id === 'd0.hole')!.label).toBe('Film slot width');
+    expect(c.find((x) => x.id === 'd0.hole')!.label).toBe('Film hole width');
     expect(c.find((x) => x.id === 'd0.holegap')!.detail).toContain('3 µm');
   }, 60_000);
 });
@@ -154,14 +158,14 @@ describe('hole-free window centres (Ruby clear_center)', () => {
     expect(validateSpec(spec(hex, { ...f, clearCenter: 51 }), profile).map((i) => i.path)).toEqual(['designs.0.film.clearCenter']);
   });
 
-  it('the build places fewer slots, and the methods text names the centre', () => {
+  it('the build places fewer elongated holes, and the methods text names the centre', () => {
     const s = spec(hex, f);
     s.designs[0].grid.rimWidth = 260;
     const with_ = buildDesign(s, profile, { gridOnly: true });
     const without = buildDesign(spec(hex, slots()), profile, { gridOnly: true });
     expect(with_.stats.holesPerGrid).toBeLessThan(0.8 * without.stats.holesPerGrid);
     const txt = methodsText(s, profile, buildDesign(s, profile));
-    expect(txt).toContain('slots (slot width 2 µm, slot length');
+    expect(txt).toContain('elongated (capsule-shaped) holes (hole width 2 µm, hole length');
     expect(txt).toContain('hole-free window centre (hexagon across flats) 35 µm');
   }, 60_000);
 });
@@ -238,4 +242,28 @@ describe('foil span check (warning, not failure)', () => {
     expect(span({ type: 'bars', bar: 50, slot: 200 }, round)!.status).toBe('pass');
     expect(span({ type: 'hole', diameter: 600 }, slots())!.status).toBe('warn');
   }, 120_000);
+});
+
+describe('the "slots" film was renamed "elongated" (elongated holes)', () => {
+  it('old spec files with film type "slots" still load and validate', () => {
+    for (const raw of [maskD2, maskD3]) {
+      expect(raw.film.type).toBe('slots'); // the reference specs (version 1) keep the old name
+      const s = loadSpec(JSON.parse(JSON.stringify(raw)));
+      expect(s.designs[0].film.type).toBe('elongated');
+      expect(validateSpec(s, profile)).toEqual([]);
+    }
+    const old = { ...defaultSpec(), designs: [{ ...defaultSpec().designs[0], film: { ...slots(), type: 'slots' } }] };
+    expect(loadSpec(JSON.parse(JSON.stringify(old))).designs[0].film).toEqual(slots());
+  });
+
+  it('the catalog card says elongated, capsule-shaped holes and names no mask or design numbers', () => {
+    const card = FILM_CATALOG.find((c) => c.id === 'elongated')!;
+    expect(card.name).toBe('Elongated holes');
+    expect(card.info.join(' ')).toMatch(/capsule-shaped/);
+    expect(card.info.join(' ')).toMatch(/rounded ends/);
+    expect(card.info.join(' ')).toMatch(/2 × 6 µm holes at a 5 × 9 µm pitch, matches our reference masks/);
+    const texts: string[] = [...FILM_CATALOG, ...GRID_CATALOG].flatMap((c) => [c.name, c.summary, ...c.info]);
+    texts.push(...CANDIDATES.flatMap((c) => [c.name, c.summary, ...c.rules.flatMap((r) => [r.reason ?? '', r.source])]));
+    for (const t of texts) expect(t).not.toMatch(/mask 1|design [23]\b|\bD[23]\b/i);
+  });
 });

@@ -4,7 +4,7 @@ import type { ControlId, FilmType, MeshType, ProcessProfile, Range } from '../en
 import { defaultFilm, defaultMesh, filmControls, meshControls } from '../engine/index.ts';
 
 const MESH_TYPES: MeshType[] = ['square', 'hex', 'bars', 'radial', 'slot', 'hole'];
-const FILM_TYPES: FilmType[] = ['round', 'square', 'slots', 'bare', 'continuous'];
+const FILM_TYPES: FilmType[] = ['round', 'square', 'elongated', 'bare', 'continuous'];
 
 function controlRange(c: ControlId, type: string, p: ProcessProfile): [string, Range] | null {
   const L = p.limits;
@@ -33,11 +33,11 @@ function controlRange(c: ControlId, type: string, p: ProcessProfile): [string, R
       return ['hole side', L.holeSide];
     case 'hole-spacing':
       return ['spacing', L.holeSpacing];
-    case 'film-slot-width':
-      return ['slot width', L.filmSlotWidth];
-    case 'film-slot-length':
+    case 'elongated-width':
+      return ['hole width', L.filmSlotWidth];
+    case 'elongated-length':
       return ['length', L.filmSlotLength];
-    case 'film-slot-pitch-x':
+    case 'elongated-pitch-x':
       return ['pitch x and y', L.filmSlotPitch];
     case 'opening-offset':
       return ['opening offset', L.openingOffset];

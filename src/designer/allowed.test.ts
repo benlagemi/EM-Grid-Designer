@@ -22,7 +22,7 @@ describe('(i) allowed values follow the type (standing rule)', () => {
     expect(allowedLine('film', 'round', p)[0]).toBe('Allowed: Hole diameter 0.5–50 µm, spacing 0.5–50 µm.');
     expect(allowedLine('film', 'square', p)[0]).toBe('Allowed: Hole side 0.5–50 µm, spacing 0.5–50 µm.');
     expect(allowedLine('film', 'bare', p)[0]).toBe('Allowed: Opening offset −20 to 20 µm.');
-    expect(allowedLine('film', 'slots', p)[0]).toBe('Allowed: Slot width 0.5–50 µm, length 1–100 µm, pitch x and y 1–200 µm.');
+    expect(allowedLine('film', 'elongated', p)[0]).toBe('Allowed: Hole width 0.5–50 µm, length 1–100 µm, pitch x and y 1–200 µm.');
     expect(allowedLine('film', 'continuous', p)).toEqual([]);
   });
 });

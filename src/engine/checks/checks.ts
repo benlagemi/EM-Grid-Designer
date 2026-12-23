@@ -160,10 +160,10 @@ export function runChecks(spec: DesignSpec, profile: ProcessProfile, result: Bui
       out.push(minCheck(id('hole'), g, 'Film hole side', f.side, F, 'feature'));
       // Triangular lattice: neighbouring rows can come closer than the spacing.
       out.push(minCheck(id('holegap'), g, 'Foil between holes', holeGap(f), S, 'spacing'));
-    } else if (f.type === 'slots') {
-      out.push(minCheck(id('hole'), g, 'Film slot width', f.width, F, 'feature'));
-      // Offset columns: the shifted slots of the next column can come closer than pitch x - width.
-      out.push(minCheck(id('holegap'), g, 'Foil between slots', holeGap(f), S, 'spacing'));
+    } else if (f.type === 'elongated') {
+      out.push(minCheck(id('hole'), g, 'Film hole width', f.width, F, 'feature'));
+      // Offset columns: the shifted holes of the next column can come closer than pitch x - width.
+      out.push(minCheck(id('holegap'), g, 'Foil between holes', holeGap(f), S, 'spacing'));
     } else if (f.type === 'bare') {
       out.push(minCheck(id('open'), g, 'Window opening (layer 1)', opening + 2 * f.openingOffset, F, 'feature'));
       if (f.openingOffset > 0 && hasBars(m)) out.push(minCheck(id('lip'), g, 'Foil kept under each bar', m.bar - 2 * f.openingOffset, S, 'spacing'));

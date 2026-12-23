@@ -23,7 +23,7 @@ export interface FilmLatticeInfo {
 }
 
 export function filmLattice(film: HoleFilm): FilmLatticeInfo {
-  if (film.type === 'slots') {
+  if (film.type === 'elongated') {
     return { px: film.pitchX, py: film.pitchY, axis: 'y', offsetOdd: film.lattice === 'offset' };
   }
   const pitch = (film.type === 'round' ? film.diameter : film.side) + film.spacing;
@@ -71,7 +71,7 @@ export function holePolygon(film: HoleFilm): Pt[] {
       [-h, h],
     ];
   }
-  if (film.type === 'slots') return slotPolygon(film.width, film.length);
+  if (film.type === 'elongated') return slotPolygon(film.width, film.length);
   const r = film.diameter / 2;
   return circle(0, 0, r, circleVertexCount(r, HOLE_SAG));
 }
@@ -82,7 +82,7 @@ export function holePolygon(film: HoleFilm): Pt[] {
  */
 export function holeReach(film: HoleFilm): number {
   if (film.type === 'square') return (film.side * Math.SQRT2) / 2;
-  if (film.type === 'slots') return Math.max(film.width, film.length) / 2;
+  if (film.type === 'elongated') return Math.max(film.width, film.length) / 2;
   return film.diameter / 2;
 }
 
@@ -96,7 +96,7 @@ export function holeReach(film: HoleFilm): number {
  */
 export function holeGap(film: HoleFilm): number {
   if (film.type === 'round') return film.spacing;
-  if (film.type === 'slots') {
+  if (film.type === 'elongated') {
     const along = film.pitchY - film.length;
     const across = film.pitchX - film.width;
     if (film.lattice === 'rectangular') return Math.min(along, across);

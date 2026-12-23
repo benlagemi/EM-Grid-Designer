@@ -181,15 +181,15 @@ export type SlotLattice = 'offset' | 'rectangular';
  * Elongated holes (Ruby mask 1 "slot"): long axis vertical, semicircular
  * ends, placed in columns.
  */
-export interface SlotFilm {
-  type: 'slots';
-  /** Slot width, µm. */
+export interface ElongatedFilm {
+  type: 'elongated';
+  /** Hole width, µm. */
   width: number;
-  /** Total slot length including the round ends, µm. */
+  /** Total hole length including the rounded ends, µm. */
   length: number;
   /** Column spacing (centre to centre), µm. */
   pitchX: number;
-  /** Spacing of slots along a column (centre to centre), µm. */
+  /** Spacing of holes along a column (centre to centre), µm. */
   pitchY: number;
   lattice: SlotLattice;
   /** Hole-free centre in each mesh window, µm (0 = off). */
@@ -202,10 +202,10 @@ export interface SlotFilm {
 // Only windows kept inside the mesh radius are cleared.
 
 /** Films with a regular hole lattice on layer 1. */
-export type HoleFilm = RoundHoleFilm | SquareHoleFilm | SlotFilm;
+export type HoleFilm = RoundHoleFilm | SquareHoleFilm | ElongatedFilm;
 
 export function isHoleFilm(f: FilmSpec): f is HoleFilm {
-  return f.type === 'round' || f.type === 'square' || f.type === 'slots';
+  return f.type === 'round' || f.type === 'square' || f.type === 'elongated';
 }
 
 /** Hole size across: diameter (round), side (square) or width (slots). */
@@ -232,7 +232,7 @@ export interface ContinuousFilm {
   type: 'continuous';
 }
 
-export type FilmSpec = RoundHoleFilm | SquareHoleFilm | SlotFilm | BareMeshFilm | ContinuousFilm;
+export type FilmSpec = RoundHoleFilm | SquareHoleFilm | ElongatedFilm | BareMeshFilm | ContinuousFilm;
 
 export interface FrameSpec {
   /** Layer-1 ring around the whole design (Ruby frame ring). */
@@ -340,8 +340,11 @@ export function loadSpec(json: unknown): DesignSpec {
   const s = json as DesignSpec | DesignSpecV1;
   // The old "none" film left layer 1 empty, i.e. a continuous foil.
   // Hole films saved before the hole-free centre existed get it switched off.
-  const film = (f: FilmSpec | { type: 'none' }): FilmSpec =>
-    f.type === 'none' ? { type: 'continuous' } : isHoleFilm(f) ? { ...f, clearCenter: f.clearCenter ?? 0 } : f;
+  // The film type "slots" was renamed "elongated" (elongated holes).
+  const film = (raw: FilmSpec | { type: 'none' } | (Omit<ElongatedFilm, 'type'> & { type: 'slots' })): FilmSpec => {
+    const f = (raw.type === 'slots' ? { ...raw, type: 'elongated' } : raw) as FilmSpec | { type: 'none' };
+    return f.type === 'none' ? { type: 'continuous' } : isHoleFilm(f) ? { ...f, clearCenter: f.clearCenter ?? 0 } : f;
+  };
   // Specs saved before the frame options existed get the defaults.
   const wafer = (w: WaferSpec): WaferSpec => ({ ...w, frame: { ...defaultFrame(), ...w.frame } });
   // The rim notches were removed (the institution name shows the side now).
@@ -466,20 +469,20 @@ export function validateSpec(spec: DesignSpec, profile: ProcessProfile): SpecIss
         issues.push({ path: at('film.spacing'), message: 'holes in neighbouring rows overlap: increase the spacing or use the square lattice' });
       }
     }
-    if (f.type === 'slots') {
+    if (f.type === 'elongated') {
       checkRange(issues, at('film.width'), f.width, L.filmSlotWidth);
       checkRange(issues, at('film.length'), f.length, L.filmSlotLength);
       checkRange(issues, at('film.pitchX'), f.pitchX, L.filmSlotPitch);
       checkRange(issues, at('film.pitchY'), f.pitchY, L.filmSlotPitch);
-      if (f.length <= f.width) issues.push({ path: at('film.length'), message: 'a slot must be longer than it is wide (use round holes otherwise)' });
+      if (f.length <= f.width) issues.push({ path: at('film.length'), message: 'an elongated hole must be longer than it is wide (use round holes otherwise)' });
       if (f.lattice !== 'offset' && f.lattice !== 'rectangular') {
         issues.push({ path: at('film.lattice'), message: 'lattice must be "offset" or "rectangular"' });
       } else if (f.pitchX <= f.width) {
-        issues.push({ path: at('film.pitchX'), message: 'neighbouring columns overlap: pitch x must be larger than the slot width' });
+        issues.push({ path: at('film.pitchX'), message: 'neighbouring columns overlap: pitch x must be larger than the hole width' });
       } else if (f.pitchY <= f.length) {
-        issues.push({ path: at('film.pitchY'), message: 'slots in a column overlap: pitch y must be larger than the slot length' });
+        issues.push({ path: at('film.pitchY'), message: 'holes in a column overlap: pitch y must be larger than the hole length' });
       } else if (holeGap(f) <= 0) {
-        issues.push({ path: at('film.pitchX'), message: 'slots in neighbouring columns overlap: increase pitch x or use the rectangular lattice' });
+        issues.push({ path: at('film.pitchX'), message: 'holes in neighbouring columns overlap: increase pitch x or use the rectangular lattice' });
       }
     }
     if (isHoleFilm(f) && f.clearCenter !== 0) {

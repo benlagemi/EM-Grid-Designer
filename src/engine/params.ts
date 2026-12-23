@@ -27,12 +27,11 @@ export type ControlId =
   | 'hole-side'
   | 'hole-spacing'
   | 'lattice'
-  | 'film-slot-preset' // film slots: mask preset dropdown
-  | 'film-slot-width'
-  | 'film-slot-length'
-  | 'film-slot-pitch-x'
-  | 'film-slot-pitch-y'
-  | 'slot-lattice'
+  | 'elongated-width'
+  | 'elongated-length'
+  | 'elongated-pitch-x'
+  | 'elongated-pitch-y'
+  | 'elongated-lattice'
   | 'clear-center' // hole films on square / hex meshes only
   | 'opening-offset';
 
@@ -147,9 +146,9 @@ export function defaultFilm(type: FilmType): FilmSpec {
     case 'square':
       // REVIEW: 2 µm squares at 4 µm pitch on a square lattice.
       return { type: 'square', side: 2, spacing: 2, lattice: 'square', clearCenter: 0 };
-    case 'slots':
-      // Ruby mask 1 design 2: 2 x 6 µm slots at 5 x 9 µm, offset columns (src/content/mesh-presets.ts).
-      return { type: 'slots', width: 2, length: 6, pitchX: 5, pitchY: 9, lattice: 'offset', clearCenter: 0 };
+    case 'elongated':
+      // Our reference masks (Ruby mask 1 design 2): 2 x 6 µm at 5 x 9 µm, offset columns.
+      return { type: 'elongated', width: 2, length: 6, pitchX: 5, pitchY: 9, lattice: 'offset', clearCenter: 0 };
     case 'bare':
       return { type: 'bare', openingOffset: 0 };
     case 'continuous':
@@ -168,8 +167,8 @@ export function filmControls(film: FilmSpec, mesh?: Mesh): ControlId[] {
       return ['hole-diameter', 'hole-spacing', 'lattice', ...clear];
     case 'square':
       return ['hole-side', 'hole-spacing', 'lattice', ...clear];
-    case 'slots':
-      return ['film-slot-preset', 'film-slot-width', 'film-slot-length', 'film-slot-pitch-x', 'film-slot-pitch-y', 'slot-lattice', ...clear];
+    case 'elongated':
+      return ['elongated-width', 'elongated-length', 'elongated-pitch-x', 'elongated-pitch-y', 'elongated-lattice', ...clear];
     case 'bare':
       return ['opening-offset'];
     case 'continuous':
@@ -207,12 +206,12 @@ function filmOwnParams(film: FilmSpec): ParamValue[] {
         { key: 'hole_pitch', label: 'pitch', value: n(film.side + film.spacing), unit: 'µm' },
         { key: 'lattice', label: 'lattice', value: film.lattice, unit: '' },
       ];
-    case 'slots':
+    case 'elongated':
       return [
-        { key: 'slot_width', label: 'slot width', value: n(film.width), unit: 'µm' },
-        { key: 'slot_length', label: 'slot length (long axis vertical, round ends)', value: n(film.length), unit: 'µm' },
-        { key: 'slot_pitch_x', label: 'pitch x', value: n(film.pitchX), unit: 'µm' },
-        { key: 'slot_pitch_y', label: 'pitch y', value: n(film.pitchY), unit: 'µm' },
+        { key: 'hole_width', label: 'hole width', value: n(film.width), unit: 'µm' },
+        { key: 'hole_length', label: 'hole length (long axis vertical, rounded ends)', value: n(film.length), unit: 'µm' },
+        { key: 'hole_pitch_x', label: 'pitch x', value: n(film.pitchX), unit: 'µm' },
+        { key: 'hole_pitch_y', label: 'pitch y', value: n(film.pitchY), unit: 'µm' },
         { key: 'lattice', label: 'lattice', value: film.lattice === 'offset' ? 'offset columns' : 'rectangular', unit: '' },
       ];
     case 'bare':
@@ -225,7 +224,7 @@ function filmOwnParams(film: FilmSpec): ParamValue[] {
 export const FILM_NAMES: Record<FilmType, string> = {
   round: 'round holes',
   square: 'square holes',
-  slots: 'slots (elongated holes)',
+  elongated: 'elongated (capsule-shaped) holes',
   bare: 'bare mesh (no foil)',
   continuous: 'continuous foil (no holes)',
 };

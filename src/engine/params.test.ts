@@ -21,7 +21,7 @@ const profile = profileJson as unknown as ProcessProfile;
 
 // Keep in step with the spec types: every grid and film type the engine knows.
 const MESH_TYPES: MeshType[] = ['square', 'hex', 'bars', 'radial', 'slot', 'hole'];
-const FILM_TYPES: FilmType[] = ['round', 'square', 'slots', 'bare', 'continuous'];
+const FILM_TYPES: FilmType[] = ['round', 'square', 'elongated', 'bare', 'continuous'];
 
 /** The spec field each control edits (null: a preset picker that sets several fields). */
 const FIELD: Record<ControlId, string | null> = {
@@ -41,12 +41,11 @@ const FIELD: Record<ControlId, string | null> = {
   'hole-side': 'side',
   'hole-spacing': 'spacing',
   lattice: 'lattice',
-  'film-slot-preset': null,
-  'film-slot-width': 'width',
-  'film-slot-length': 'length',
-  'film-slot-pitch-x': 'pitchX',
-  'film-slot-pitch-y': 'pitchY',
-  'slot-lattice': 'lattice',
+  'elongated-width': 'width',
+  'elongated-length': 'length',
+  'elongated-pitch-x': 'pitchX',
+  'elongated-pitch-y': 'pitchY',
+  'elongated-lattice': 'lattice',
   'clear-center': 'clearCenter',
   'opening-offset': 'openingOffset',
 };
@@ -102,8 +101,8 @@ describe('standing rule: each type shows only its own parameters', () => {
   it('manifest/methods names describe each film type in its own words', () => {
     expect(filmParams(defaultFilm('round')).map((p) => p.label).join(' ')).toContain('diameter');
     expect(filmParams(defaultFilm('continuous'))).toEqual([]);
-    expect(filmParams(defaultFilm('slots')).map((p) => p.label).join(' ')).toMatch(/slot width.*slot length.*pitch x.*pitch y/);
-    const clear = { ...defaultFilm('slots'), clearCenter: 35 } as const;
+    expect(filmParams(defaultFilm('elongated')).map((p) => p.label).join(' ')).toMatch(/hole width.*hole length.*pitch x.*pitch y/);
+    const clear = { ...defaultFilm('elongated'), clearCenter: 35 } as const;
     expect(filmParams(clear, defaultMesh('hex')).at(-1)?.label).toBe('hole-free window centre (hexagon across flats)');
     expect(filmParams(clear, defaultMesh('square')).at(-1)?.label).toBe('hole-free window centre (square side)');
   });
@@ -174,13 +173,13 @@ describe('slot and hole grid catalog presets', () => {
     expect(validateSpec(s, profile).map((i) => i.path)).toEqual(['designs.0.grid.mesh.length']);
   });
 
-  it('film slot presets are the mask 1 patterns and are valid', async () => {
-    const { FILM_SLOT_PRESETS } = await import('../content/mesh-presets.ts');
-    expect(FILM_SLOT_PRESETS.map((p) => [p.width, p.length, p.pitchX, p.pitchY])).toEqual([[2, 6, 5, 9], [2, 8, 5, 11]]);
-    for (const p of FILM_SLOT_PRESETS) {
-      const s = defaultSpec();
-      s.designs[0].film = { type: 'slots', width: p.width, length: p.length, pitchX: p.pitchX, pitchY: p.pitchY, lattice: 'offset', clearCenter: 0 };
-      expect(validateSpec(s, profile), p.label).toEqual([]);
-    }
+  it('elongated holes start at 2 x 6 µm at 5 x 9 µm, offset columns, and are valid', () => {
+    const f = defaultFilm('elongated');
+    expect(f).toEqual({ type: 'elongated', width: 2, length: 6, pitchX: 5, pitchY: 9, lattice: 'offset', clearCenter: 0 });
+    const s = defaultSpec();
+    s.designs[0].film = f;
+    expect(validateSpec(s, profile)).toEqual([]);
+    // No preset dropdown: the values are freely editable.
+    expect(filmControls(f)).toEqual(['elongated-width', 'elongated-length', 'elongated-pitch-x', 'elongated-pitch-y', 'elongated-lattice']);
   });
 });

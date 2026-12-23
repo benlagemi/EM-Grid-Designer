@@ -153,7 +153,7 @@ Author: Ben Lagemi (master's thesis work on fabricated EM grids).
 - A design has two layers:
   - **Layer 1 — film/foil holes** (perforated support film: regular round holes like
     Quantifoil "R2/1" = 2 µm holes with 1 µm spacing, square holes, elongated
-    slots, a bare mesh with the foil removed in the windows, or continuous foil).
+    holes (capsule-shaped, film type `elongated`; old specs with `slots` still load), a bare mesh with the foil removed in the windows, or continuous foil).
   - **Layer 2 — grid/mesh** (gold support structure: square mesh 75–400 defined as
     pitch/hole/bar in µm, hexagonal, radial, parallel bars, single hole, slot, finder).
 - Standard grid outer diameter: 3.05 mm, with a solid rim.

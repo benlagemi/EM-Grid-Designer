@@ -67,18 +67,3 @@ export const SLOT_GRID_PRESETS: SlotGridPreset[] = [
 
 /** Hole grid from the commercial catalog: one round opening, µm. REVIEW: Veco 600 / 1000 / 1500 / 2000 µm. */
 export const HOLE_GRID_PRESETS: number[] = [600, 1000, 1500, 2000];
-
-/** Film slot pattern from our reference masks. */
-export interface FilmSlotPreset {
-  label: string;
-  width: number;
-  length: number;
-  pitchX: number;
-  pitchY: number;
-}
-
-// Ruby mask 1 ("contact guidance example"), offset columns (lattice :cols).
-export const FILM_SLOT_PRESETS: FilmSlotPreset[] = [
-  { label: 'Mask 1, design 2', width: 2, length: 6, pitchX: 5, pitchY: 9 },
-  { label: 'Mask 1, design 3', width: 2, length: 8, pitchX: 5, pitchY: 11 },
-];

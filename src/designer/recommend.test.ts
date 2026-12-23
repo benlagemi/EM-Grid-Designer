@@ -50,7 +50,7 @@ describe('questionnaire content', () => {
   });
 
   it('every candidate is a valid design for the process profile (names become ASCII plate labels)', () => {
-    expect(specFor(CANDIDATES.find((c) => c.id === 'cells-slots-200')!).name).toBe('200 mesh, 2 x 8 um slots');
+    expect(specFor(CANDIDATES.find((c) => c.id === 'cells-elongated-200')!).name).toBe('200 mesh, 2 x 8 um elongated holes');
     for (const c of CANDIDATES) expect(validateSpec(specFor(c), PROFILE), c.id).toEqual([]);
     expect(new Set(CANDIDATES.map((c) => c.id)).size).toBe(CANDIDATES.length);
   });
@@ -105,7 +105,7 @@ describe('recommend()', () => {
     [{ sample: 'soluble', temperature: 'cryo', method: 'tomo', clem: 'no' }, 'tomo-bars'],
     [{ sample: 'cells', cellsOnGrid: 'yes', fib: 'no', cellControl: 'no', temperature: 'cryo', method: 'tomo', clem: 'no' }, 'cells-100-r22'],
     [{ sample: 'cells', cellsOnGrid: 'yes', fib: 'yes', cellControl: 'no', temperature: 'cryo', method: 'tomo', clem: 'no' }, 'spa-200-r21'],
-    [{ sample: 'cells', cellsOnGrid: 'yes', fib: 'no', cellControl: 'yes', temperature: 'cryo', method: 'tomo', clem: 'no' }, 'cells-slots-hex'],
+    [{ sample: 'cells', cellsOnGrid: 'yes', fib: 'no', cellControl: 'yes', temperature: 'cryo', method: 'tomo', clem: 'no' }, 'cells-elongated-hex'],
     [{ sample: 'soluble', temperature: 'rt', method: 'screen', clem: 'no' }, 'negstain-400-continuous'],
     [{ sample: 'tissue', temperature: 'rt', method: 'screen', clem: 'no' }, 'sections-slot'],
   ])('top pick for %o is %s', (answers, id) => {
@@ -122,11 +122,11 @@ describe('recommend()', () => {
     for (const id of ['sections-slot', 'sections-hole']) expect(CANDIDATES.find((c) => c.id === id)!.film.type).toBe('bare');
   });
 
-  it('controlling where cells settle suggests the patterned foils (slots, hole-free window centres)', () => {
+  it('controlling where cells settle suggests the patterned foils (elongated holes, hole-free window centres)', () => {
     const r = recommend({ sample: 'cells', cellsOnGrid: 'yes', fib: UNSURE, cellControl: 'yes', temperature: 'cryo', method: 'tomo', clem: 'no' }, CANDIDATES);
-    expect(r.slice(0, 2).map((x) => x.candidate.id)).toEqual(['cells-slots-hex', 'cells-slots-200']);
-    const hex = CANDIDATES.find((c) => c.id === 'cells-slots-hex')!;
-    expect(hex.film.type === 'slots' && hex.film.clearCenter).toBe(35);
+    expect(r.slice(0, 2).map((x) => x.candidate.id)).toEqual(['cells-elongated-hex', 'cells-elongated-200']);
+    const hex = CANDIDATES.find((c) => c.id === 'cells-elongated-hex')!;
+    expect(hex.film.type === 'elongated' && hex.film.clearCenter).toBe(35);
   });
 
   it('suggests the CLEM design when CLEM is needed', () => {

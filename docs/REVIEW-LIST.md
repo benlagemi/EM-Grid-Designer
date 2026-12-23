@@ -59,8 +59,8 @@ This file is a snapshot: the markers in the code are the source of truth.
 - [x] **Type D**: removed from the catalog (2026-12-16) with folding grids and random holey films; reasons in catalog.ts.
 - [ ] **Hole grid**: use (serial sections, large flat samples), Veco presets 600 / 1000 / 1500 / 2000 µm, default 1000 µm (params.ts), starts bare.
 - [ ] **Slot grid**: use (serial-section ribbons), presets L2X1 2000 × 1000 µm and 2000 × 600 µm (catalog code of the 2 × 0.6 mm slot unknown, mesh-presets.ts), long axis horizontal, starts bare.
-- [ ] **Slots (film)**: "can guide how cells settle and align"; presets from mask 1 (2 × 6 at 5 × 9, 2 × 8 at 5 × 11 µm).
-- [ ] **Hole-free window centres**: text on round holes and slots; switching on starts at about 2/3 of the window (Designer.tsx).
+- [ ] **Elongated holes (film)**: capsule-shaped (rounded ends); "can guide how cells settle and align"; no presets, starts at 2 × 6 µm at a 5 × 9 µm pitch, offset columns, "matches our reference masks".
+- [ ] **Hole-free window centres**: text on round, square and elongated holes; switching on starts at about 2/3 of the window (Designer.tsx).
 - [ ] **Foil span limit**: 200 µm (process-profile.json maxFoilSpan, Film section (i)). Widest opening a 50 nm Au foil is expected to survive.
 - [ ] **Round holes: R notation**: "R2/1 = 2 µm holes with 1 µm between hole edges (3 µm pitch)". Notation.
 - [ ] **Round holes: lattice**: triangular default "as in our reference masks". Check which lattice commercial holey films use before calling either standard.
@@ -84,7 +84,7 @@ This file is a snapshot: the markers in the code are the source of truth.
 
 ## `src/content/recommendations.ts` (Help me choose suggestions)
 
-- [ ] **The twelve candidate designs**: 200 mesh R1.2/1.3 · 200 mesh R2/1 (also the FIB pick) · R200 bars R2/2 · 100 mesh R2/2 · hex 60/9 + 2 × 6 µm slots, 35 µm clear centres (mask 1 D2) · 200 mesh + 2 × 8 µm slots (mask 1 D3) · 75 mesh R2/2 (CLEM) · slot grid L2X1 bare · hole grid 1000 µm bare · 400 mesh continuous · 200 mesh bare · hexagonal R2/1. Which designs to offer at all.
+- [ ] **The twelve candidate designs**: 200 mesh R1.2/1.3 · 200 mesh R2/1 (also the FIB pick) · R200 bars R2/2 · 100 mesh R2/2 · hex 60/9 + 2 × 6 µm elongated holes, 35 µm clear centres · 200 mesh + 2 × 8 µm elongated holes · 75 mesh R2/2 (CLEM) · slot grid L2X1 bare · hole grid 1000 µm bare · 400 mesh continuous · 200 mesh bare · hexagonal R2/1. Which designs to offer at all.
 - [ ] **Scoring rules, reasons and sources**: points per answer, the reason shown, and a source note for each rule. The whole file is unreviewed.
 
 ## `src/content/experiences-config.ts` (User experiences form)

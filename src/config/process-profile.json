@@ -216,7 +216,7 @@
     }
   ],
   "supportedGridTypes": ["square", "hex", "bars", "radial", "slot", "hole"],
-  "supportedFilmTypes": ["round", "square", "slots", "bare", "continuous"],
+  "supportedFilmTypes": ["round", "square", "elongated", "bare", "continuous"],
   "limits": {
     "gridDiameter": { "min": 2000, "max": 3100 },
     "rimWidth": { "min": 50, "max": 600 },

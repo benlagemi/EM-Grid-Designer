@@ -23,7 +23,7 @@ drawn in a different font (it is compared by block, see "Institution name in
 the rim" below), and the Ruby X2 grid has design-ID dots, which our
 single-design spec doesn't (see "Sectors and design ID dots").
 
-## Mask 1, designs D2 and D3 (film slots, both layers)
+## Mask 1, designs D2 and D3 (elongated film holes, both layers)
 
 D2: hexagonal mesh (60 µm centre spacing, 9 µm bar) with 2 × 6 µm slots at
 5 × 9 µm, offset columns and 35 µm hole-free window centres. D3: 200 mesh
@@ -51,7 +51,7 @@ C:/Klayout/klayout_app.exe -b -r reference/validate/compare_grid.rb -rd ours=d3_
 | Mask 2 X2, layer 1 (holes) | identical, even at 2 nm tolerance | 14 pieces = logo (8 letters) + 6 ID dots |
 | Mask 2 X2, layer 2 (mesh) | identical after the 20 nm filter (4–10 nm slivers from the 1 nm-snapped hex lattice) | the same 14 pieces |
 | Mask 1 D3, layer 2 (mesh) | identical, even at 2 nm (rim edge too) | 8 pieces = logo |
-| Mask 1 D2 and D3, both layers, film slots (2026-12-16) | identical after the 20 nm filter; slot counts equal the Ruby log (D2 126 812 with the hole-free centres, D3 132 145), windows 1495 and 285 | only the rim text block, plus the 6 design-ID dots of the Ruby D2 (our single-design spec has none) |
+| Mask 1 D2 and D3, both layers, elongated film holes (2026-12-16) | identical after the 20 nm filter; slot counts equal the Ruby log (D2 126 812 with the hole-free centres, D3 132 145), windows 1495 and 285 | only the rim text block, plus the 6 design-ID dots of the Ruby D2 (our single-design spec has none) |
 | Wafer sites, mask 1 and 2 | 596 = 596, every id and position identical to the Ruby `_grids.csv` | |
 
 To regenerate the Ruby references without overwriting the files in
