@@ -265,18 +265,22 @@ a {
 }
 
 /* ---------- designer layout ----------
-   Wide (>= 1500 px): design + grid | preview | film, wafer, then summary,
-   downloads and checks.
-   Laptop (900-1499 px): all controls and output panels | preview.
+   Wide (>= 1500 px): design + grid, then checks | preview | film, wafer,
+   then summary and downloads.
+   Laptop (900-1499 px): design + grid, checks, film, wafer, summary,
+   downloads | preview.
    Phone (< 900 px): one column: design and grid, the preview, film and
-   wafer, then summary, downloads and checks.
+   wafer, summary and downloads, then checks.
    Only the page scrolls. On the two wider layouts the preview column holds
    nothing but the preview, sticky and as tall as the window, so it stays in
    view and nothing slides behind it. */
 .designer {
   display: grid;
   grid-template-columns: minmax(340px, 400px) minmax(0, 1fr) minmax(340px, 400px);
-  grid-template-areas: 'left centre right';
+  grid-template-rows: auto 1fr;
+  grid-template-areas:
+    'left centre right'
+    'checks centre right';
   gap: 16px;
   align-items: start;
 }
@@ -291,6 +295,11 @@ a {
 
 .designer-left {
   grid-area: left;
+}
+
+.designer-checks {
+  grid-area: checks;
+  min-width: 0;
 }
 
 .designer-right {
@@ -325,9 +334,10 @@ a {
 @media (max-width: 1499px) {
   .designer {
     grid-template-columns: minmax(340px, 440px) minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
+    grid-template-rows: auto auto 1fr;
     grid-template-areas:
       'left centre'
+      'checks centre'
       'right centre';
   }
 }
@@ -336,7 +346,7 @@ a {
   .designer {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: none;
-    grid-template-areas: 'left' 'centre' 'right';
+    grid-template-areas: 'left' 'centre' 'right' 'checks';
   }
   .designer-centre {
     position: static;

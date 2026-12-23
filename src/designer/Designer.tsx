@@ -567,6 +567,10 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
 
       </section>
 
+      <section className="designer-checks" aria-label="Design checks">
+        {checks && <ChecksPanel checks={checks} />}
+      </section>
+
       <section className="designer-centre" aria-label="Preview">
         {scene ? (
           <Preview
@@ -793,7 +797,6 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
             </li>
           </ul>
         </div>
-        {checks && <ChecksPanel checks={checks} />}
       </section>
     </div>
   );
