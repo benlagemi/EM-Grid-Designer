@@ -41,6 +41,8 @@ import { PresetField } from './PresetField.tsx';
 import { FILM_SLOT_PRESETS, HOLE_GRID_PRESETS, SLOT_GRID_PRESETS } from '../content/mesh-presets.ts';
 import { CheckStatus, ChecksPanel } from './ChecksPanel.tsx';
 import { href } from '../pages/routes.ts';
+import { lypColours, useLayerColours } from './layerColours.ts';
+import { LYP_INFO } from '../content/layer-colours.ts';
 
 /**
  * Per design: the last values of each grid and film type the user had, so
@@ -423,13 +425,14 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
 
   // Files are written in the worker from the current settings.
   const [preparing, setPreparing] = useState<FileKind | null>(null);
+  const [layerColours, setLayerColours] = useLayerColours();
   const [downloadError, setDownloadError] = useState<string | null>(null);
   const download = async (which: FileKind) => {
     if (!canDownload || preparing) return;
     setPreparing(which);
     setDownloadError(null);
     try {
-      const f = await engine.file(spec, which, fileSlug(spec.name));
+      const f = await engine.file(spec, which, fileSlug(spec.name), lypColours(layerColours));
       downloadBytes(f.data, f.name, f.mime);
     } catch (e) {
       setDownloadError(`Download failed: ${e instanceof Error ? e.message : String(e)}`);
@@ -577,6 +580,8 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
             scene={scene}
             holePitch={holePitch}
             busy={engine.busy}
+            colours={layerColours}
+            onColours={setLayerColours}
             slow={engine.slow}
             toolbarEnd={
               <>
@@ -794,6 +799,12 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
                 Methods paragraph (.txt)
               </button>
               , process in the <a href={href('/protocol')}>Fabrication protocol</a>
+            </li>
+            <li>
+              <button type="button" className="link-button" disabled={!canDownload || preparing !== null} onClick={() => download('lyp')}>
+                KLayout layer colours (.lyp)
+              </button>{' '}
+              <InfoPopover title="KLayout layer colours (.lyp)" paragraphs={LYP_INFO} />
             </li>
           </ul>
         </div>

@@ -6,7 +6,7 @@
 // latest settings. The worker is not terminated on a new change: it keeps the
 // wafer-field cache, which makes the next build much faster.
 // Files (downloads) queue behind the current build and reuse its result.
-import type { DesignSpec } from '../../engine/index.ts';
+import type { DesignSpec, LypColours } from '../../engine/index.ts';
 import type { BuiltReply, EngineReply, EngineRequest, FileKind } from './protocol.ts';
 
 export interface WorkerLike {
@@ -48,11 +48,11 @@ export class EngineClient {
     this.onBusy(true);
   }
 
-  file(spec: DesignSpec, which: FileKind, base: string): Promise<EngineFile> {
+  file(spec: DesignSpec, which: FileKind, base: string, colours: LypColours): Promise<EngineFile> {
     const id = this.nextId++;
     return new Promise((resolve, reject) => {
       this.files.set(id, { resolve, reject });
-      this.worker.postMessage({ type: 'file', id, spec, which, base });
+      this.worker.postMessage({ type: 'file', id, spec, which, base, colours });
     });
   }
 

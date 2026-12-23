@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { Check, DesignSpec } from '../../engine/index.ts';
+import type { Check, DesignSpec, LypColours } from '../../engine/index.ts';
 import { toScene, type Scene } from '../preview/scene.ts';
 import { EngineClient, type EngineFile } from './engineClient.ts';
 import type { BuildSummary, FileKind } from './protocol.ts';
@@ -16,7 +16,7 @@ export interface EngineState {
   slow: boolean;
   error: string | null;
   /** Build a download file for these settings in the worker. */
-  file: (spec: DesignSpec, which: FileKind, base: string) => Promise<EngineFile>;
+  file: (spec: DesignSpec, which: FileKind, base: string, colours: LypColours) => Promise<EngineFile>;
 }
 
 /**
@@ -59,9 +59,9 @@ export function useEngine(spec: DesignSpec, valid: boolean): EngineState {
     if (valid) client.current?.build(spec);
   }, [spec, valid]);
 
-  const file = useCallback((s: DesignSpec, which: FileKind, base: string) => {
+  const file = useCallback((s: DesignSpec, which: FileKind, base: string, colours: LypColours) => {
     if (!client.current) return Promise.reject(new Error('Engine not ready'));
-    return client.current.file(s, which, base);
+    return client.current.file(s, which, base, colours);
   }, []);
 
   return { shown, busy, slow, error, file };

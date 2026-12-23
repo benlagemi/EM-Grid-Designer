@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Scene } from './scene.ts';
 import type { Layers, RenderInfo, View } from './render.ts';
 import { render } from './render.ts';
+import { LayerColourPicker } from './LayerColourPicker.tsx';
+import type { LayerColourChoice } from '../layerColours.ts';
 
 interface Props {
   scene: Scene;
@@ -13,11 +15,14 @@ interface Props {
   busy?: boolean;
   /** ... for longer than about 300 ms: show the spinner. */
   slow?: boolean;
+  /** Layer colour choice (preview, legend and the .lyp download). */
+  colours: LayerColourChoice;
+  onColours: (c: LayerColourChoice) => void;
 }
 
 const MAX_ZOOM = 400; // px per µm
 
-export function Preview({ scene, holePitch, toolbarEnd, busy = false, slow = false }: Props) {
+export function Preview({ scene, holePitch, toolbarEnd, busy = false, slow = false, colours, onColours }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const viewRef = useRef<View | null>(null);
@@ -73,9 +78,10 @@ export function Preview({ scene, holePitch, toolbarEnd, busy = false, slow = fal
   // Redraw on new design, layer change, or theme change.
   useEffect(() => {
     draw();
-    // The colours come from CSS variables, which change with data-theme.
+    // The colours come from CSS variables, which change with data-theme and
+    // the layer colour choice (data-layer-colours).
     const mo = new MutationObserver(draw);
-    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-layer-colours'] });
     return () => mo.disconnect();
   }, [draw]);
 
@@ -169,14 +175,20 @@ export function Preview({ scene, holePitch, toolbarEnd, busy = false, slow = fal
           <button type="button" aria-label="Zoom in" onClick={() => zoomAt(w / 2, h / 2, 1.6)}>+</button>
           <button type="button" aria-label="Zoom out" onClick={() => zoomAt(w / 2, h / 2, 1 / 1.6)}>−</button>
         </div>
-        <label className="toggle">
-          <input type="checkbox" checked={layers.mesh} onChange={(e) => setLayers({ ...layers, mesh: e.target.checked })} />
-          <span className="swatch swatch-mesh" /> Layer 2 mesh
-        </label>
-        <label className="toggle">
-          <input type="checkbox" checked={layers.holes} onChange={(e) => setLayers({ ...layers, holes: e.target.checked })} />
-          <span className="swatch swatch-holes" /> Layer 1 holes
-        </label>
+        <span className="layer-toggle">
+          <label className="toggle">
+            <input type="checkbox" checked={layers.mesh} onChange={(e) => setLayers({ ...layers, mesh: e.target.checked })} />
+            Layer 2 mesh
+          </label>
+          <LayerColourPicker layer="mesh" label="Layer 2 mesh" value={colours} onChange={onColours} />
+        </span>
+        <span className="layer-toggle">
+          <label className="toggle">
+            <input type="checkbox" checked={layers.holes} onChange={(e) => setLayers({ ...layers, holes: e.target.checked })} />
+            Layer 1 holes
+          </label>
+          <LayerColourPicker layer="holes" label="Layer 1 holes" value={colours} onChange={onColours} />
+        </span>
         {toolbarEnd && <div className="toolbar-end">{toolbarEnd}</div>}
       </div>
       <div className="preview-canvas" ref={wrapRef}>

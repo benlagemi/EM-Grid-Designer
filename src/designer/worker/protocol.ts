@@ -1,12 +1,12 @@
 // Messages between the Designer and the engine worker (engine.worker.ts).
-import type { BuildResult, BuildStats, Check, DesignSpec } from '../../engine/index.ts';
+import type { BuildResult, BuildStats, Check, DesignSpec, LypColours } from '../../engine/index.ts';
 import type { SceneData } from '../preview/sceneData.ts';
 
-export type FileKind = 'gds' | 'csv' | 'json' | 'txt' | 'zip';
+export type FileKind = 'gds' | 'csv' | 'json' | 'txt' | 'lyp' | 'zip';
 
 export type EngineRequest =
   | { type: 'build'; id: number; spec: DesignSpec }
-  | { type: 'file'; id: number; spec: DesignSpec; which: FileKind; base: string };
+  | { type: 'file'; id: number; spec: DesignSpec; which: FileKind; base: string; colours: LypColours };
 
 /** What the Designer shows from one build (the full result stays in the worker). */
 export interface BuildSummary {

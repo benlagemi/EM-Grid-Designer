@@ -633,6 +633,84 @@ a {
     var(--layer-holes);
 }
 
+/* Layer toggle + colour picker (swatch button with the layer pattern). */
+.layer-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.colour-picker {
+  display: inline-flex;
+}
+
+.colour-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 4px;
+  border: 1px solid var(--control-border);
+  border-radius: 5px;
+  background: var(--surface);
+  color: inherit;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.colour-caret {
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+
+.colour-popover {
+  gap: 10px;
+}
+
+.colour-swatches {
+  display: grid;
+  grid-template-columns: repeat(6, 28px);
+  gap: 6px;
+}
+
+.colour-swatch {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  background-color: var(--c-light);
+  cursor: pointer;
+  box-shadow: inset 0 0 0 2px var(--surface);
+}
+
+[data-theme='dark'] .colour-swatch {
+  background-color: var(--c-dark);
+}
+
+/* The same patterns as the layers: mesh hatched, holes dotted. */
+.colour-swatch-mesh {
+  background-image: repeating-linear-gradient(-45deg, var(--layer-mesh-hatch) 0 1.5px, transparent 1.5px 4.5px);
+}
+
+.colour-swatch-holes {
+  background-image: radial-gradient(circle, var(--layer-holes-dots) 1.2px, transparent 1.6px);
+  background-size: 4.5px 4.5px;
+}
+
+.colour-swatch[aria-checked='true'] {
+  border-color: var(--fg);
+}
+
+.colour-swatch:disabled {
+  cursor: not-allowed;
+  opacity: 0.25;
+}
+
+.colour-reset {
+  align-self: flex-start;
+  margin-top: 0;
+}
+
 .preview-canvas {
   position: relative;
   height: min(62vh, 640px);

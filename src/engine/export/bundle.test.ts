@@ -99,7 +99,7 @@ describe('zip', () => {
       expect(data).toEqual(f.data);
       pos += 30 + nameLen + size;
     }
-    expect(files.map((f) => f.name)).toEqual(['test.gds', 'test_grids.csv', 'test.json', 'test_methods.txt']);
+    expect(files.map((f) => f.name)).toEqual(['test.gds', 'test_grids.csv', 'test.json', 'test_methods.txt', 'test.lyp']);
     // end-of-central-directory record with the entry count
     const eocd = zip.length - 22;
     expect(v.getUint32(eocd, true)).toBe(0x06054b50);

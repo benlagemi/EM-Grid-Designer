@@ -126,3 +126,9 @@ Also check:
 ## `src/content/check-info.ts` (Check (i) texts)
 
 - [ ] **"Every grid connected to the frame by bridges and spokes"**: (i) says bridges join diagonal neighbours and spokes join edge grids to the surrounding film and the frame; the check follows real contact (bridge into both gold discs, spoke into its grid and out onto the film); bridges and spokes hold the grids until release and carry the plating current, so a disconnected grid will not plate. Wording.
+
+## `src/content/layer-colours.ts` (Layer colours and the .lyp)
+
+- [ ] **Colours**: layer 1 red (default), coral, orange, amber, rose, magenta; layer 2 teal (default), blue, green, cyan, indigo, olive; each with a light and a dark value, all at least 3:1 against the wafer and the canvas. Names and values.
+- [ ] **Pair rule**: pairs closer than ΔE 40 (CIELAB, both themes, including the lighter layer-1 field under the mesh) are disabled: amber + olive, magenta + blue, magenta + indigo, orange + olive.
+- [ ] **.lyp (i) text**: GDSII stores only shapes and layer numbers, not colours; the file sets the chosen colours, the patterns (holes dotted, mesh hatched) and the layer names; load it in KLayout with File > Load Layer Properties. The .lyp uses the light-theme colours, stipples I2 (dotted) and I8 (right-hatched), names "1/0 film holes" and "2/0 mesh".

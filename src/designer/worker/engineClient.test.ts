@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_LYP_COLOURS } from '../../engine/export/lyp.ts';
 import { defaultSpec } from '../../engine/index.ts';
 import type { DesignSpec } from '../../engine/index.ts';
 import { EngineClient, type WorkerLike } from './engineClient.ts';
@@ -62,12 +63,13 @@ describe('engine client', () => {
     const w = new FakeWorker();
     const c = new EngineClient(w);
     c.build(spec('a'));
-    const p = c.file(spec('a'), 'gds', 'x');
+    const p = c.file(spec('a'), 'gds', 'x', DEFAULT_LYP_COLOURS);
     const req = w.sent[1];
     expect(req.type).toBe('file');
+    expect(req.type === 'file' && req.colours).toEqual(DEFAULT_LYP_COLOURS);
     w.reply({ type: 'file', id: req.id, name: 'x.gds', mime: 'application/octet-stream', data: new Uint8Array([1, 2]) });
     await expect(p).resolves.toMatchObject({ name: 'x.gds' });
-    const q = c.file(spec('a'), 'zip', 'x');
+    const q = c.file(spec('a'), 'zip', 'x', DEFAULT_LYP_COLOURS);
     w.reply({ type: 'error', id: w.sent[2].id, message: 'boom' });
     await expect(q).rejects.toThrow('boom');
   });

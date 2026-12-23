@@ -215,3 +215,26 @@ because two 10 nm chord sags add up there: a ring vertex sits just outside
 r = 420 µm, and the opening's chord dips just inside it. So an opening and the
 gold overlap by at most about 20 nm, which is intended (the gold is never
 short of its nominal width).
+
+## KLayout layer properties (.lyp)
+
+`check_lyp.rb` loads a GDSII and a `.lyp` in a KLayout layout view, prints
+what KLayout reads back for each layer and saves a PNG:
+```
+node scripts/export-gds.ts reference/validate/specs/mask2-X2.json x2_wafer.gds
+C:/Klayout/klayout_app.exe -b -r reference/validate/check_lyp.rb -rd gds=x2_wafer.gds -rd lyp=untitled-grid.lyp -rd png=lyp.png -rd box=-1720,-200,-1220,300
+```
+
+Result (2026-12-23, KLayout 0.30.5), coral + blue and the default red + teal:
+`load_layer_props` succeeds; layer 1/0@1 "1/0 film holes" fill and frame
+#b8462e (#aa0000), stipple 2 (dotted); layer 2/0@1 "2/0 mesh" #2f6aab
+(#2f8a85), stipple 8 (right-hatched). The image shows the dotted holes and the
+hatched mesh in the chosen colours.
+
+## Grid spacing (bridges, spokes)
+
+Bridges and spokes now start `strutDepth` (149.5 µm) inside each gold disc, so
+bridges span the actual gap at any spacing. At 3440 µm the exported wafers
+(mask2-X2, mask2-sectors) are byte-identical to the previous version apart
+from the GDS timestamps, and `compare_wafer.rb` still matches mask 1 and
+mask 2 (no XOR piece wider than 20 nm; 2026-12-23).

@@ -35,7 +35,7 @@ self.onmessage = (e: MessageEvent<EngineRequest>) => {
       let file: { name: string; data: Uint8Array; mime: string };
       if (m.which === 'gds') file = { name: `${m.base}.gds`, data: writeGds(result.library), mime: 'application/octet-stream' };
       else {
-        const files = bundleFiles(m.spec, PROFILE, result, m.base);
+        const files = bundleFiles(m.spec, PROFILE, result, m.base, m.colours);
         if (m.which === 'zip') file = { name: `${m.base}.zip`, data: bundleZip(files), mime: 'application/zip' };
         else {
           const f = files.find((x) => x.name.endsWith(`.${m.which}`))!;

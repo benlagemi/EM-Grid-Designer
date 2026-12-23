@@ -98,7 +98,12 @@ Author: Ben Lagemi (master's thesis work on fabricated EM grids).
     AA (text 4.5:1, borders and preview layers 3:1). Red and teal have
     similar lightness, so the preview also separates the layers by pattern,
     as in KLayout: layer 2 mesh hatched, layer 1 holes dotted (legend
-    swatches match). The header logo follows the theme; the favicon follows
+    swatches match). Layer colours can be changed with a swatch picker next
+    to each layer toggle (6 colours per layer in `src/content/layer-colours.ts`,
+    each with a light and a dark value, 3:1 against wafer and canvas; pairs
+    closer than ΔE 40 are disabled); saved in localStorage with a reset, and
+    written to the KLayout `.lyp` download (light values; GDSII has no
+    colours). The header logo follows the theme; the favicon follows
     the system only; the GDS never depends on the theme.
 17. **Engine in a Web Worker** (`src/designer/worker/`). Building the design,
     the wafer field, the checks, the preview data (`preview/sceneData.ts`, flat
@@ -186,7 +191,8 @@ Mark placeholder values visibly in the UI ("provisional").
 5. About / Cite — paper, DOI, GitHub, how to cite.
 
 Download bundle: `.gds`, manifest `.csv` (grid positions + parameters), spec `.json`,
-and an auto-generated methods paragraph `.txt`.
+an auto-generated methods paragraph `.txt` and a KLayout layer-properties `.lyp`
+(the chosen layer colours, stipples and names; File > Load Layer Properties).
 
 ## How to add an experience (User experiences page)
 Submissions come in through the external form (link in

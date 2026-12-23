@@ -1,5 +1,6 @@
 // Download bundle next to the GDS: manifest CSV, spec JSON and a methods
 // paragraph, separately or as one ZIP.
+import { DEFAULT_LYP_COLOURS, layerPropertiesXml, type LypColours } from './lyp.ts';
 import type { DesignSpec } from '../spec.ts';
 import { filmFieldDiameter, labelTexts } from '../spec.ts';
 import type { ProcessProfile } from '../profile.ts';
@@ -181,13 +182,14 @@ export interface BundleFile {
   type: string;
 }
 
-export function bundleFiles(spec: DesignSpec, profile: ProcessProfile, result: BuildResult, base: string): BundleFile[] {
+export function bundleFiles(spec: DesignSpec, profile: ProcessProfile, result: BuildResult, base: string, colours: LypColours = DEFAULT_LYP_COLOURS): BundleFile[] {
   const enc = new TextEncoder();
   return [
     { name: `${base}.gds`, data: writeGds(result.library), type: 'application/octet-stream' },
     { name: `${base}_grids.csv`, data: enc.encode(manifestCsv(spec, result)), type: 'text/csv' },
     { name: `${base}.json`, data: enc.encode(specJson(spec)), type: 'application/json' },
     { name: `${base}_methods.txt`, data: enc.encode(methodsText(spec, profile, result)), type: 'text/plain' },
+    { name: `${base}.lyp`, data: enc.encode(layerPropertiesXml(colours)), type: 'application/xml' },
   ];
 }
 
