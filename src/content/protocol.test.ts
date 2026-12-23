@@ -24,7 +24,7 @@ describe('fabrication protocol', () => {
     for (const { id, e } of exposures) {
       expect(e.photomask.rows.length, id).toBeGreaterThan(0);
       expect(e.photomask.notes.join(' '), id).toMatch(/MA6.*calibrate/is);
-      expect(e.mla.notes.join(' '), id).toMatch(/not yet established/i);
+      expect(e.maskless.notes.join(' '), id).toMatch(/not yet established/i);
     }
   });
 

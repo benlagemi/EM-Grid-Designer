@@ -3,7 +3,7 @@
 ## Goal
 A free, static website that lets structural biologists design custom EM grids and
 download a fabrication-ready GDS file for photolithography, by photomask or
-maskless (MLA). It
+maskless (direct write). It
 accompanies a technical paper on lowering the barrier to custom EM grid fabrication.
 Author: Ben Lagemi (master's thesis work on fabricated EM grids).
 
@@ -116,9 +116,9 @@ Author: Ben Lagemi (master's thesis work on fabricated EM grids).
     (about 1,500 points per Path2D, `preview/scene.ts`): one huge Path2D is
     very slow in Chrome. Layers drawn in chunks must be opaque.
 18. **Both fabrication routes; photomask is validated.** The site supports
-    photomask (mask aligner) and maskless (MLA) lithography with the same
-    GDSII. The photomask route is validated: our grids were fabricated with
-    MA6 photomasks. MLA is pending its test exposure. The Fabrication
+    photomask (mask aligner) and maskless (direct-write, e.g. MLA) lithography
+    with the same GDSII. The photomask route is validated: our grids were
+    fabricated with MA6 photomasks. Maskless is pending its test exposure. The Fabrication
     protocol page (`src/content/protocol.ts`, data only) gives per step a
     general description plus "Our recipe"; exposure steps have the two
     route tabs (one shared choice, photomask first). Unknown values are
@@ -126,12 +126,21 @@ Author: Ben Lagemi (master's thesis work on fabricated EM grids).
     checks it). No facility UI steps, recipe or folder names, people's
     names, or HF handling steps (a safety box instead). The methods
     paragraph's process sentence starts with "[Adapt to your process:]".
+19. **Fabrication route choice** (the former planned "fabrication target"):
+    `spec.fabrication` = `photomask` (default) or `maskless`, chosen under
+    "Designs on this wafer" and saved in the spec .json (older specs load as
+    photomask). UI names are generic: "Photomask (mask aligner)" / "Maskless
+    (direct write)"; tool names (MA6, MLA) only in the protocol recipe. It
+    sets: frame ring and plate labels (on for photomask, off for maskless,
+    reset on each switch, still editable); the frame section title ("Mask
+    plate options" / "Frame and labels"); the protocol tab
+    (`#/protocol?route=…`, else the Designer's choice this visit); the
+    methods paragraph and the manifest `fabrication` column. The
+    process-limits warning is route-neutral.
 
 ## Planned features (not built yet, do not drop)
-- **Fabrication target choice: "Maskless (MLA)" or "Photomask".** Photomask
-  is the validated route (decision 18); MLA is pending its test exposure.
-  Photomask adds the mask-shop options (polarity, mirroring, plate size). The frame ring and layer labels are
-  no longer postponed: they are built, on by default, for every target.
+- **Mask-shop options for the photomask route** (decision 19): polarity,
+  mirroring, plate size.
 - Orientation arrow on the wafer (as in the Ruby scripts), later.
 - **Merged export:** if the cleanroom says the MLA converter does not merge
   overlapping shapes, add an export that merges each layer into non-overlapping
@@ -153,7 +162,8 @@ Author: Ben Lagemi (master's thesis work on fabricated EM grids).
   it reads mirrored from the back. No rim notches (removed, Ben's masks have none).
 - Wafer: 2", 4", 6". Grids are tiled on the wafer; the wafer can be split into
   sectors holding different designs so labs can test variants in one run.
-- Alignment marks between the two layers must be large enough to find on the MLA.
+- Alignment marks between the two layers must be large enough to find on the
+  mask aligner or the direct-write tool.
 
 ## Hard engineering rules
 - **GDS must use hierarchy**: define a hole once, place it with arrays (AREF/SREF);
@@ -175,7 +185,7 @@ Author: Ben Lagemi (master's thesis work on fabricated EM grids).
 
 ## Process profile
 Fabrication limits live in `src/config/process-profile.json`, never hardcoded.
-**Current values are placeholders** until Ben supplies the real MLA limits:
+**Current values are placeholders** until Ben supplies the real process limits:
 min feature, min spacing, wafer sizes, which grid types the process supports.
 Mark placeholder values visibly in the UI ("provisional").
 

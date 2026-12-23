@@ -125,7 +125,7 @@ export function runChecks(spec: DesignSpec, profile: ProcessProfile, result: Bui
       group: 'Process',
       label: 'Process limits are placeholders',
       status: 'warn',
-      detail: 'Set your real MLA limits before fabricating.',
+      detail: 'Set your own limits before fabricating.',
     });
   }
 

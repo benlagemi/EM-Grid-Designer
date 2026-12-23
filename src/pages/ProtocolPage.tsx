@@ -1,8 +1,9 @@
 import { useRef, useState, type KeyboardEvent } from 'react';
 import { InfoPopover } from '../components/InfoPopover.tsx';
+import { initialRoute } from '../designer/fabrication.ts';
 import { PROTOCOL as T, STEPS, isExposure, isTbc, type Exposure, type ProtocolStep, type RecipeItem, type RecipeRow, type Route } from '../content/protocol.ts';
 
-const ROUTE_ORDER: Route[] = ['photomask', 'mla'];
+const ROUTE_ORDER: Route[] = ['photomask', 'maskless'];
 
 function Rows({ rows }: { rows: RecipeRow[] }) {
   if (!rows.length) return null;
@@ -106,7 +107,8 @@ function Step({ step, n, route, setRoute }: { step: ProtocolStep; n: number; rou
 
 export function ProtocolPage() {
   // One route choice for the whole page: a user follows one route.
-  const [route, setRoute] = useState<Route>('photomask');
+  // Opens on the tab of the route chosen in the Designer (or ?route=), else photomask.
+  const [route, setRoute] = useState<Route>(() => initialRoute(window.location.hash));
   return (
     <div className="page-narrow page-protocol">
       <h1>

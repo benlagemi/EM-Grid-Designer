@@ -14,7 +14,8 @@ export const ROUTES = [
 export type RoutePath = (typeof ROUTES)[number]['path'];
 
 function current(): RoutePath {
-  const path = window.location.hash.replace(/^#/, '') || '/';
+  // A query (e.g. #/protocol?route=maskless) does not change the page.
+  const path = window.location.hash.replace(/^#/, '').split('?')[0] || '/';
   return (ROUTES.find((r) => r.path === path)?.path ?? '/') as RoutePath;
 }
 

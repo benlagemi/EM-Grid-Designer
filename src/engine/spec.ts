@@ -288,7 +288,22 @@ export interface DesignSpec {
    * "" = none (the grid then has no side indicator).
    */
   institution: string;
+  /**
+   * How the wafer will be exposed. Photomask (mask aligner) is the validated
+   * route; maskless (direct write) is pending its test exposure. Sets the
+   * frame defaults, the protocol tab and the methods text; the GDSII is the
+   * same for both. Specs saved before this field load as photomask.
+   */
+  fabrication: Fabrication;
   wafer: WaferSpec;
+}
+
+export type Fabrication = 'photomask' | 'maskless';
+export const FABRICATIONS: readonly Fabrication[] = ['photomask', 'maskless'];
+
+/** Frame ring and plate labels by route: on for photomask plates, off for direct write. */
+export function frameDefaultsFor(f: Fabrication): Pick<FrameSpec, 'ring' | 'labels'> {
+  return f === 'photomask' ? { ring: true, labels: true } : { ring: false, labels: false };
 }
 
 /** Version 1 (one design at the top level), still accepted by loadSpec. */
@@ -315,6 +330,7 @@ export function defaultSpec(): DesignSpec {
     name: 'Untitled grid',
     designs: [defaultDesign()],
     institution: 'TECHNION',
+    fabrication: 'photomask',
     wafer: { size: '4in', pitch: 3440, frame: defaultFrame() },
   };
 }
@@ -340,6 +356,7 @@ export function loadSpec(json: unknown): DesignSpec {
       name: s.name,
       designs: [{ name: 'Design A', grid: grid(s.grid), film: film(s.film) }],
       institution: 'TECHNION',
+      fabrication: 'photomask',
       wafer: wafer(s.wafer),
     };
   }
@@ -348,6 +365,8 @@ export function loadSpec(json: unknown): DesignSpec {
       ...s,
       designs: s.designs.map((d) => ({ ...d, grid: grid(d.grid), film: film(d.film) })),
       institution: s.institution ?? 'TECHNION',
+      // Specs saved before the route choice were made for photomasks (frame and labels on).
+      fabrication: s.fabrication ?? 'photomask',
       wafer: wafer(s.wafer),
     };
   }
@@ -483,6 +502,9 @@ export function validateSpec(spec: DesignSpec, profile: ProcessProfile): SpecIss
     if (t.issue && !issues.some((i) => i.path === 'institution')) issues.push({ path: 'institution', message: t.issue });
   });
 
+  if (!FABRICATIONS.includes(spec.fabrication)) {
+    issues.push({ path: 'fabrication', message: 'fabrication must be "photomask" or "maskless"' });
+  }
   const w = spec.wafer;
   if (!profile.waferSizes.some((s) => s.id === w.size)) {
     issues.push({ path: 'wafer.size', message: `unknown wafer size "${w.size}"` });

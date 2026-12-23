@@ -50,6 +50,10 @@ describe('manifest CSV', () => {
     expect(b).toBe(2 * r.struts!.bridges);
     expect(s).toBe(r.struts!.spokes);
   });
+  it('names the fabrication route on every row', () => {
+    expect(header[header.length - 1]).toBe('fabrication');
+    expect(new Set(rows.map((x) => x[col('fabrication')]))).toEqual(new Set(['photomask']));
+  });
 });
 
 describe('spec JSON and methods text', () => {
@@ -63,6 +67,21 @@ describe('spec JSON and methods text', () => {
     const t = methodsText(spec, profile, buildDesign(spec, profile));
     for (const s of ['3009 µm', '215 µm', 'pitch 125 µm', 'bar width 40 µm', 'hole diameter 2 µm', 'edge-to-edge spacing 1 µm', '3440 µm', '596 grids', 'TECHNION'])
       expect(t, s).toContain(s);
+  });
+
+  it('the methods paragraph names the chosen route', () => {
+    const spec = defaultSpec();
+    const r = buildDesign(spec, profile);
+    const photo = methodsText(spec, profile, r, 'https://example.org/site/');
+    expect(photo).toContain('photolithography with photomasks on a mask aligner');
+    expect(photo).toContain('#/protocol?route=photomask');
+    expect(photo).toContain('The plates are labelled');
+    const mask = methodsText({ ...spec, fabrication: 'maskless' }, profile, r, 'https://example.org/site/');
+    expect(mask).toContain('maskless (direct-write) UV lithography');
+    expect(mask).toContain('#/protocol?route=maskless');
+    expect(mask).not.toContain('photomask');
+    expect(mask).toContain('The layers are labelled');
+    for (const t of [photo, mask]) expect(t).not.toMatch(/\bMLA\b|MA6/);
   });
 
   it('the process sentence links the protocol and is marked to adapt', () => {

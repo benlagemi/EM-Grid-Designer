@@ -9,20 +9,21 @@
 // - No facility-specific UI instructions, recipe or folder names, or names
 //   of people.
 // - Exposure steps carry one recipe per route: photomask (validated, our MA6
-//   values) and maskless (MLA, not yet established).
+//   values) and maskless (direct write, not yet established).
 // - Do not add HF handling steps; the safety box refers to the institution's
 //   HF procedures.
 
 import { PROFILE } from '../config/profile.ts';
+import type { Fabrication } from '../engine/index.ts';
 
 /** A recipe row: a known value, or a value still to be confirmed. */
 export type RecipeRow = { label: string; value: string } | { label: string; tbc: string };
 
-export type Route = 'photomask' | 'mla';
+export type Route = Fabrication;
 
 export interface Exposure {
   photomask: { rows: RecipeRow[]; notes: string[] };
-  mla: { rows: RecipeRow[]; notes: string[] };
+  maskless: { rows: RecipeRow[]; notes: string[] };
 }
 
 /** Recipe items in process order: rows, and (for exposure steps) the exposure block. */
@@ -50,7 +51,7 @@ const vernierRange = +(vernierStep * am.vernN).toFixed(3);
 
 const PHOTOMASK_NOTE =
   'Exposure times are for our MA6 mask aligner (lamp intensity not measured). Calibrate them on your own tool.';
-const MLA_NOTES = [
+const MASKLESS_NOTES = [
   'Parameters not yet established: the maskless route is pending its test exposure.',
   'Expose the same GDSII layer and establish the dose on your own tool.',
 ];
@@ -70,7 +71,8 @@ export const PROTOCOL = {
     'This is the process used for our grids. Equipment, materials and safety rules differ between cleanrooms: verify every step with your own facility and staff before use.',
   recipeTitle: 'Our recipe',
   tbc: 'to be confirmed',
-  routes: { photomask: 'Photomask (mask aligner)', mla: 'Maskless (MLA)' } as Record<Route, string>,
+  // Generic route names; tool names (MA6) only in the recipe and its notes.
+  routes: { photomask: 'Photomask (mask aligner)', maskless: 'Maskless (direct write)' } as Record<Route, string>,
   validated: 'validated',
   layerTag: (n: 1 | 2) => `Layer ${n}`,
   safetyTitle: 'Safety',
@@ -108,7 +110,7 @@ export const STEPS: ProtocolStep[] = [
             ],
             notes: [PHOTOMASK_NOTE],
           },
-          mla: { rows: [], notes: MLA_NOTES },
+          maskless: { rows: [], notes: MASKLESS_NOTES },
         },
       },
       { label: 'Reversal bake', value: '120 °C, 60 s' },
@@ -175,7 +177,7 @@ export const STEPS: ProtocolStep[] = [
             ],
             notes: [PHOTOMASK_NOTE],
           },
-          mla: { rows: [{ label: 'Alignment', value: 'To the layer-1 alignment marks' }], notes: MLA_NOTES },
+          maskless: { rows: [{ label: 'Alignment', value: 'To the layer-1 alignment marks' }], notes: MASKLESS_NOTES },
         },
       },
       { label: 'Rehydrate', value: 'Overnight (or per the resist datasheet)' },
@@ -241,7 +243,7 @@ export function tbcItems(steps: ProtocolStep[] = STEPS): string[] {
     for (const i of s.recipe) {
       if (isExposure(i)) {
         rows(i.exposure.photomask.rows);
-        rows(i.exposure.mla.rows);
+        rows(i.exposure.maskless.rows);
       } else rows([i]);
     }
   return out;

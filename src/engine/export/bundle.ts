@@ -1,7 +1,7 @@
 // Download bundle next to the GDS: manifest CSV, spec JSON and a methods
 // paragraph, separately or as one ZIP.
 import { DEFAULT_LYP_COLOURS, layerPropertiesXml, type LypColours } from './lyp.ts';
-import type { DesignSpec } from '../spec.ts';
+import type { DesignSpec, Fabrication } from '../spec.ts';
 import { filmFieldDiameter, labelTexts } from '../spec.ts';
 import type { ProcessProfile } from '../profile.ts';
 import type { BuildResult } from '../build.ts';
@@ -60,6 +60,7 @@ export function manifestCsv(spec: DesignSpec, result: BuildResult): string {
     ...meshCols,
     'film_type',
     ...filmCols,
+    'fabrication',
   ];
   const rows = [header.join(',')];
   result.wafer.sites.forEach((s, k) => {
@@ -84,6 +85,7 @@ export function manifestCsv(spec: DesignSpec, result: BuildResult): string {
         ...meshCols.map((c) => mp.get(c) ?? ''),
         d.film.type,
         ...filmCols.map((c) => fp.get(c) ?? ''),
+        spec.fabrication,
       ]
         .map(csvCell)
         .join(','),
@@ -98,6 +100,12 @@ export function specJson(spec: DesignSpec): string {
 
 const um = (v: number) => `${+v.toFixed(3)} µm`;
 const list = (ps: ParamValue[]) => ps.map((p) => `${p.label} ${p.unit === 'µm' ? um(p.value as number) : p.value}`).join(', ');
+
+/** How the methods text names the fabrication route. */
+const ROUTE_WORDS: Record<Fabrication, string> = {
+  photomask: 'two-layer UV photolithography with photomasks on a mask aligner',
+  maskless: 'two-layer maskless (direct-write) UV lithography',
+};
 
 /**
  * Methods paragraph with every dimension. REVIEW: wording, and the process
@@ -164,13 +172,13 @@ export function methodsText(spec: DesignSpec, profile: ProcessProfile, result: B
   );
   if (spec.wafer.frame.labels) {
     const [l1, l2] = labelTexts(spec);
-    parts.push(`The plates are labelled "${l1}" (layer 1) and "${l2}" (layer 2).`);
+    parts.push(`The ${spec.fabrication === 'photomask' ? 'plates' : 'layers'} are labelled "${l1}" (layer 1) and "${l2}" (layer 2).`);
   }
   parts.push(
     // The bracket stays: users who fabricate differently must adapt the sentence.
-    `[Adapt to your process:] Both layers were patterned by two-layer UV photolithography ` +
+    `[Adapt to your process:] Both layers were patterned by ${ROUTE_WORDS[spec.fabrication]} ` +
       `(lift-off of a Ti/Au foil for layer 1, gold electroplating through a thick resist for layer 2) ` +
-      `following the fabrication protocol at ${siteUrl}#/protocol` +
+      `following the fabrication protocol at ${siteUrl}#/protocol?route=${spec.fabrication}` +
       (profile.provisional ? ' (design limits checked against a provisional process profile).' : '.'),
   );
   return parts.join(' ') + '\n';

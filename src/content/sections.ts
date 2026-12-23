@@ -1,8 +1,8 @@
-// (i) texts for the Designer sections (Grid, Film, Wafer, Mask plate options).
+// (i) texts for the Designer sections (Grid, Film, Wafer, Fabrication, Mask plate options / Frame and labels).
 // DRAFT content: Ben edits this file directly. Numbers come from the process
 // profile, so they never drift from the limits in use.
 // Every statement marked // REVIEW has not been checked yet.
-import type { ProcessProfile } from '../engine/index.ts';
+import type { Fabrication, ProcessProfile } from '../engine/index.ts';
 
 const r = (x: { min: number; max: number }, unit = 'µm') => `${x.min}–${x.max} ${unit}`;
 
@@ -36,9 +36,37 @@ export function waferSectionInfo(p: ProcessProfile): string[] {
   ];
 }
 
-export function maskPlateInfo(p: ProcessProfile): string[] {
+/** Fabrication route names in the Designer: generic terms only, no tool names. */
+export const FABRICATION_LABELS: Record<Fabrication, string> = {
+  photomask: 'Photomask (mask aligner)',
+  maskless: 'Maskless (direct write)',
+};
+
+// REVIEW
+export function fabricationInfo(): string[] {
   return [
-    `Frame ring: a ${p.waferField.ring / 1000} mm ring on layer 1 around the wafer field.`,
-    'Layer labels name the plate in its bottom-left corner. Layer 1 draws its label, layer 2 cuts its label out of the gold, and each plate shows only its own line. An empty label uses the wafer design name.',
+    'The GDSII file is the same for both routes: write it to two photomasks for a mask aligner, or expose it directly with a maskless (direct-write) tool.',
+    'Photomask is the route our grids were made with. The maskless route is still waiting for its test exposure.',
+    'The choice sets the frame defaults (frame ring and plate labels on for photomasks, off for direct write), the methods text and the tab the Fabrication protocol opens on.',
   ];
+}
+
+/** Title of the frame section: a mask plate only exists on the photomask route. */
+export const FRAME_SECTION: Record<Fabrication, string> = {
+  photomask: 'Mask plate options',
+  maskless: 'Frame and labels',
+};
+
+export function maskPlateInfo(p: ProcessProfile, f: Fabrication = 'photomask'): string[] {
+  return f === 'photomask'
+    ? [
+        `Frame ring: a ${p.waferField.ring / 1000} mm ring on layer 1 around the wafer field.`,
+        'Layer labels name the plate in its bottom-left corner. Layer 1 draws its label, layer 2 cuts its label out of the gold, and each plate shows only its own line. An empty label uses the wafer design name.',
+        'Both are on by default for photomasks.',
+      ]
+    : [
+        `Frame ring: a ${p.waferField.ring / 1000} mm ring on layer 1 around the wafer field.`,
+        'Layer labels name each layer in the bottom-left corner of the frame. Layer 1 draws its label, layer 2 cuts its label out of the gold. An empty label uses the wafer design name.',
+        'Both are off by default for direct write; switch them on if you want them exposed.',
+      ];
 }

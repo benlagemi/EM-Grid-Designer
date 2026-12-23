@@ -40,7 +40,7 @@ export function experienceIssues(e: Experience, all: readonly Experience[], file
   for (const k of ['name', 'institution'] as const) need(e[k] === undefined || e[k]!.trim().length > 0, `${k}: leave it out instead of empty`);
   need(GRID_TYPES.some((t) => t.id === e.gridType), `gridType: unknown "${e.gridType}"`);
   need(FILM_TYPES.some((t) => t.id === e.filmType), `filmType: unknown "${e.filmType}"`);
-  need(e.route === 'mla' || e.route === 'photomask', 'route: "mla" or "photomask"');
+  need(e.route === 'photomask' || e.route === 'maskless', 'route: "photomask" or "maskless"');
   need(e.consent === true, 'consent: must be true (publication agreed in the form)');
   e.images.forEach((im, k) => {
     for (const f of ['alt', 'credit', 'licence'] as const) need(typeof im[f] === 'string' && im[f].trim().length > 0, `images[${k}].${f}: must not be empty`);

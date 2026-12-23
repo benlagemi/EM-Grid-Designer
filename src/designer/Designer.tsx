@@ -1,7 +1,9 @@
-import { useMemo, useRef, useState } from 'react';
-import type { ControlId, DesignSpec, FilmSpec, FilmType, GridDesign, Mesh, MeshType } from '../engine/index.ts';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { ControlId, DesignSpec, Fabrication, FilmSpec, FilmType, GridDesign, Mesh, MeshType } from '../engine/index.ts';
 import {
   MAX_DESIGNS,
+  FABRICATIONS,
+  frameDefaultsFor,
   defaultFilm,
   defaultMesh,
   defaultFilmTypeFor,
@@ -28,7 +30,8 @@ import { PROFILE } from '../config/profile.ts';
 import { FILM_TYPES, GRID_TYPES } from '../content/catalog.ts';
 import { NumberField } from '../components/NumberField.tsx';
 import { InfoPopover } from '../components/InfoPopover.tsx';
-import { filmSectionInfo, gridSectionInfo, maskPlateInfo, waferSectionInfo } from '../content/sections.ts';
+import { FABRICATION_LABELS, FRAME_SECTION, fabricationInfo, filmSectionInfo, gridSectionInfo, maskPlateInfo, waferSectionInfo } from '../content/sections.ts';
+import { setLastFabrication } from './fabrication.ts';
 import { allowedLine } from './allowed.ts';
 import { Catalog } from './Catalog.tsx';
 import { Preview } from './preview/Preview.tsx';
@@ -98,6 +101,17 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
     });
   /** Edit the active design. */
   const updateDesign = (fn: (d: GridDesign) => void) => update((s) => fn(s.designs[a]));
+
+  // The route sets the frame defaults (ring and plate labels on for photomask,
+  // off for direct write); the user can still change them afterwards.
+  const setFabrication = (f: Fabrication) =>
+    update((s) => {
+      if (s.fabrication === f) return;
+      s.fabrication = f;
+      Object.assign(s.wafer.frame, frameDefaultsFor(f));
+    });
+  // The protocol page opens on the tab of the route chosen here.
+  useEffect(() => setLastFabrication(spec.fabrication), [spec.fabrication]);
 
   const setDesignCount = (count: number) => {
     update((s) => {
@@ -496,6 +510,25 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
               ))}
             </div>
           </div>
+          <div className="field sector-field">
+            <span className="field-label" id="fabrication-label">
+              Fabrication <InfoPopover title="Fabrication" paragraphs={fabricationInfo()} />
+            </span>
+            <div className="segmented" role="radiogroup" aria-labelledby="fabrication-label">
+              {FABRICATIONS.map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  role="radio"
+                  aria-checked={spec.fabrication === f}
+                  className={spec.fabrication === f ? 'on' : ''}
+                  onClick={() => setFabrication(f)}
+                >
+                  {FABRICATION_LABELS[f]}
+                </button>
+              ))}
+            </div>
+          </div>
           {n > 1 && (
             <div className="design-tabs" role="tablist" aria-label="Design to edit">
               {spec.designs.map((d, k) => (
@@ -655,9 +688,9 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
           </div>
           <details className="plate-options">
             <summary>
-              Mask plate options
+              {FRAME_SECTION[spec.fabrication]}
               <span className="summary-info" onClick={(e) => e.preventDefault()}>
-                <InfoPopover title="Mask plate options" paragraphs={maskPlateInfo(PROFILE)} />
+                <InfoPopover title={FRAME_SECTION[spec.fabrication]} paragraphs={maskPlateInfo(PROFILE, spec.fabrication)} />
               </span>
             </summary>
           <div className="checks-row">
@@ -798,7 +831,7 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
               <button type="button" className="link-button" disabled={!canDownload || preparing !== null} onClick={() => download('txt')}>
                 Methods paragraph (.txt)
               </button>
-              , process in the <a href={href('/protocol')}>Fabrication protocol</a>
+              , process in the <a href={`${href('/protocol')}?route=${spec.fabrication}`}>Fabrication protocol</a>
             </li>
             <li>
               <button type="button" className="link-button" disabled={!canDownload || preparing !== null} onClick={() => download('lyp')}>

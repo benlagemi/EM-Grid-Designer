@@ -1,8 +1,8 @@
 {
-  "id": "placeholder-mla",
-  "name": "Placeholder MLA process",
+  "id": "placeholder",
+  "name": "Placeholder process",
   "provisional": true,
-  "_note": "PLACEHOLDER values. Every number here must be replaced with the real MLA / cleanroom limits before anyone fabricates from this site. Lengths in micrometres.",
+  "_note": "PLACEHOLDER values. Every number here must be replaced with the real cleanroom limits (photomask or maskless route) before anyone fabricates from this site. Lengths in micrometres.",
   "minFeature": 1,
   "minSpacing": 1,
   "edgeExclusion": 5000,

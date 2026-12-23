@@ -6,7 +6,7 @@ This file is a snapshot: the markers in the code are the source of truth.
 
 ## `src/config/process-profile.json` (Fabrication limits)
 
-- [ ] **Process limits (whole profile)**: min feature 1 µm, min spacing 1 µm, ranges for every parameter; "provisional": true. Placeholders until the real MLA limits are in. Every check and range in the Designer depends on them.
+- [ ] **Process limits (whole profile)**: min feature 1 µm, min spacing 1 µm, ranges for every parameter; "provisional": true. Placeholders until the real process limits are in (photomask or maskless route). Every check and range in the Designer depends on them.
 - [ ] **Institution name in the rim**: 70 µm letters, 10 µm stroke, 20 µm clearance to rim edges and ID dots. Height matches the Ruby logo; the clearance is a first proposal.
 
 ## `src/engine/params.ts` (Defaults per type)
@@ -89,15 +89,15 @@ This file is a snapshot: the markers in the code are the source of truth.
 
 ## `src/content/experiences-config.ts` (User experiences form)
 
-- [ ] **Form link**: placeholder `https://forms.example.org/em-grid-designer-experiences`. While it is the placeholder, the "Share your experience" button is disabled and reads "Form coming soon". Replace it with your form's link; the button then opens the form in a new tab. Suggested form fields (match `src/content/experiences.ts`): title, date, name and institution (optional, with "may we show it?"), grid type, film type, MLA or photomask, what worked, what did not, imaging results, image uploads with credit and licence, design spec (.json), consent to publication.
+- [ ] **Form link**: placeholder `https://forms.example.org/em-grid-designer-experiences`. While it is the placeholder, the "Share your experience" button is disabled and reads "Form coming soon". Replace it with your form's link; the button then opens the form in a new tab. Suggested form fields (match `src/content/experiences.ts`): title, date, name and institution (optional, with "may we show it?"), grid type, film type, photomask or maskless (direct write), what worked, what did not, imaging results, image uploads with credit and licence, design spec (.json), consent to publication.
 
 ## `src/content/pages.ts` (User experiences page texts)
 
 - [ ] **Title and intro**: "User experiences" · "How custom grids from this designer worked in other labs."
 - [ ] **Moderation line**: "Submissions are reviewed before they appear here."
-- [ ] **(i) text**: what to share (grid, film, MLA or photomask, what worked, what did not, imaging, the design .json); images only with the author's licence, shown with credit; the form runs outside the site, the site stores nothing; every submission is read before publication; name and institution only with consent.
+- [ ] **(i) text**: what to share (grid, film, photomask or maskless (direct write), what worked, what did not, imaging, the design .json); images only with the author's licence, shown with credit; the form runs outside the site, the site stores nothing; every submission is read before publication; name and institution only with consent.
 - [ ] **Empty state**: "No experiences yet" · "Made grids with this designer? Tell others how they worked, so the next lab can start from your results."
-- [ ] **Labels**: "Share your experience" / "Form coming soon", filters "Grid type" and "Fabrication" (All, Maskless (MLA), Photomask), sections "What worked", "What didn’t", "Imaging", buttons "Open this design" and "Design spec (.json)", "The attached design could not be loaded.", "No experiences match these filters."
+- [ ] **Labels**: "Share your experience" / "Form coming soon", filters "Grid type" and "Fabrication" (All, Photomask (mask aligner), Maskless (direct write)), sections "What worked", "What didn’t", "Imaging", buttons "Open this design" and "Design spec (.json)", "The attached design could not be loaded.", "No experiences match these filters."
 
 ## `src/content/protocol.ts` (Fabrication protocol)
 
@@ -132,3 +132,11 @@ Also check:
 - [ ] **Colours**: layer 1 red (default), coral, orange, amber, rose, magenta; layer 2 teal (default), blue, green, cyan, indigo, olive; each with a light and a dark value, all at least 3:1 against the wafer and the canvas. Names and values.
 - [ ] **Pair rule**: pairs closer than ΔE 40 (CIELAB, both themes, including the lighter layer-1 field under the mesh) are disabled: amber + olive, magenta + blue, magenta + indigo, orange + olive.
 - [ ] **.lyp (i) text**: GDSII stores only shapes and layer numbers, not colours; the file sets the chosen colours, the patterns (holes dotted, mesh hatched) and the layer names; load it in KLayout with File > Load Layer Properties. The .lyp uses the light-theme colours, stipples I2 (dotted) and I8 (right-hatched), names "1/0 film holes" and "2/0 mesh".
+
+## `src/content/sections.ts` (Fabrication route)
+
+- [ ] **Route names**: "Photomask (mask aligner)" / "Maskless (direct write)"; default photomask.
+- [ ] **Fabrication (i)**: the same GDSII for both routes; photomask is the route our grids were made with, maskless is waiting for its test exposure; the choice sets the frame defaults, the methods text and the protocol tab.
+- [ ] **Frame section**: titled "Mask plate options" (photomask) or "Frame and labels" (maskless); ring and labels on by default for photomask, off for maskless; (i) text per route.
+- [ ] **Methods sentence**: "two-layer UV photolithography with photomasks on a mask aligner" / "two-layer maskless (direct-write) UV lithography"; "The plates are labelled" / "The layers are labelled".
+- [ ] **Process warning**: "Process limits are placeholders. Set your own limits before fabricating."

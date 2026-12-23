@@ -4,7 +4,7 @@
 // images, and that an attached design spec loads in the Designer).
 import type { FilmType, MeshType } from '../engine/index.ts';
 
-export type FabricationRoute = 'mla' | 'photomask';
+export type FabricationRoute = 'photomask' | 'maskless';
 
 export interface ExperienceImage {
   /** A file in public/experiences/ (e.g. "experiences/lab-x-tomo.jpg") or an https link. */
@@ -49,7 +49,7 @@ export interface Experience {
 //     institution: 'Lab X, Some University',
 //     gridType: 'bars',
 //     filmType: 'continuous',
-//     route: 'mla',
+//     route: 'maskless',
 //     worked: '...',
 //     didNotWork: '...',
 //     imaging: '...',

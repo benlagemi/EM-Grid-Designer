@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defaultDesign, defaultSpec, loadSpec, validateSpec, type DesignSpec } from './spec.ts';
+import { defaultDesign, defaultSpec, frameDefaultsFor, loadSpec, validateSpec, type DesignSpec } from './spec.ts';
 import { buildDesign, CELL } from './build.ts';
 import { countInstances, flattenLayer } from './library.ts';
 import type { ProcessProfile } from './profile.ts';
@@ -99,6 +99,18 @@ describe('spec version 2', () => {
     expect(v2.version).toBe(2);
     expect(v2.designs).toHaveLength(1);
     expect(validateSpec(v2, profile)).toEqual([]);
+  });
+
+  it('fabrication route: old specs load as photomask, the choice round-trips, bad values fail', () => {
+    const old = { ...defaultSpec() } as Partial<DesignSpec>;
+    delete old.fabrication;
+    expect(loadSpec(JSON.parse(JSON.stringify(old))).fabrication).toBe('photomask');
+    const m = { ...defaultSpec(), fabrication: 'maskless' as const };
+    expect(loadSpec(JSON.parse(JSON.stringify(m))).fabrication).toBe('maskless');
+    expect(validateSpec(m, profile)).toEqual([]);
+    expect(validateSpec({ ...m, fabrication: 'mla' as never }, profile).map((i) => i.path)).toContain('fabrication');
+    expect(frameDefaultsFor('photomask')).toEqual({ ring: true, labels: true });
+    expect(frameDefaultsFor('maskless')).toEqual({ ring: false, labels: false });
   });
 
   it('requires 1-3 designs sharing one grid diameter', () => {
