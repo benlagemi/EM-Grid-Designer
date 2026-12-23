@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Designer } from './designer/Designer.tsx';
-import { AboutPage, HomePage, ProtocolPage } from './pages/Pages.tsx';
+import { AboutPage, HomePage } from './pages/Pages.tsx';
+import { ProtocolPage } from './pages/ProtocolPage.tsx';
 import { HelpPage } from './pages/HelpPage.tsx';
 import { ExperiencesPage } from './pages/ExperiencesPage.tsx';
 import { ROUTES, href, useRoute } from './pages/routes.ts';

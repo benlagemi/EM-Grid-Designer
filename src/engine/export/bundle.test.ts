@@ -64,6 +64,14 @@ describe('spec JSON and methods text', () => {
     for (const s of ['3009 µm', '215 µm', 'pitch 125 µm', 'bar width 40 µm', 'hole diameter 2 µm', 'edge-to-edge spacing 1 µm', '3440 µm', '596 grids', 'TECHNION'])
       expect(t, s).toContain(s);
   });
+
+  it('the process sentence links the protocol and is marked to adapt', () => {
+    const spec = defaultSpec();
+    const t = methodsText(spec, profile, buildDesign(spec, profile), 'https://example.org/site/');
+    expect(t).toContain('[Adapt to your process:] Both layers were patterned');
+    expect(t).toContain('https://example.org/site/#/protocol');
+    expect(t).not.toContain('to be added');
+  });
 });
 
 describe('zip', () => {

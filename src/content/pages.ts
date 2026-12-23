@@ -1,4 +1,5 @@
-// Texts for the Home, Help me choose, Protocol and About pages.
+// Texts for the Home, Help me choose, About and User experiences pages.
+// The fabrication protocol is in protocol.ts.
 // DRAFT content: Ben edits this file directly. Statements marked // REVIEW
 // have not been checked yet. Placeholders are shown in [brackets].
 
@@ -6,7 +7,7 @@ export const HOME = {
   title: 'Design your own EM grids',
   // REVIEW
   intro:
-    'Design a custom electron-microscopy grid in your browser and download a fabrication-ready GDSII (.gds) file for maskless photolithography. Everything runs locally: no account, no upload.',
+    'Design a custom electron-microscopy grid in your browser and download a fabrication-ready GDSII (.gds) file for photolithography (photomask or maskless). Everything runs locally: no account, no upload.',
   designer: {
     title: 'I know what I want',
     text: 'Go straight to the designer: pick a grid and a film, set the parameters, check the preview and download the GDSII (.gds) file.',
@@ -26,18 +27,6 @@ export const HELP = {
   status: 'Draft rules, not yet reviewed by an expert. Check the suggestions before you fabricate.',
   resultsTitle: 'Suggested designs',
   openButton: 'Open in designer',
-};
-
-export const PROTOCOL = {
-  title: 'Fabrication protocol',
-  status: 'Placeholder. The steps below are an outline until the real process is added.',
-  // REVIEW: outline only, to be replaced by the actual cleanroom protocol.
-  steps: [
-    { title: 'Layer 1: film holes', text: '[Resist, exposure of layer 1 on the maskless aligner, development, film patterning.]' },
-    { title: 'Alignment', text: 'Find the alignment marks left and right of the grid array, then use the box-in-box and the verniers (0.5 µm per step, ±5 µm range) to align layer 2 to layer 1.' },
-    { title: 'Layer 2: mesh', text: '[Resist, exposure of layer 2, development, gold plating of the mesh.]' },
-    { title: 'Release', text: '[Strip, release of the grids from the wafer.]' },
-  ],
 };
 
 export const ABOUT = {

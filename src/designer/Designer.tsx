@@ -40,6 +40,7 @@ import { BarPresetField } from './BarPresetField.tsx';
 import { PresetField } from './PresetField.tsx';
 import { FILM_SLOT_PRESETS, HOLE_GRID_PRESETS, SLOT_GRID_PRESETS } from '../content/mesh-presets.ts';
 import { CheckStatus, ChecksPanel } from './ChecksPanel.tsx';
+import { href } from '../pages/routes.ts';
 
 /**
  * Per design: the last values of each grid and film type the user had, so
@@ -788,6 +789,7 @@ export function Designer({ initial }: { initial?: DesignSpec }) {
               <button type="button" className="link-button" disabled={!canDownload || preparing !== null} onClick={() => download('txt')}>
                 Methods paragraph (.txt)
               </button>
+              , process in the <a href={href('/protocol')}>Fabrication protocol</a>
             </li>
           </ul>
         </div>

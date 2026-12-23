@@ -99,8 +99,8 @@ const um = (v: number) => `${+v.toFixed(3)} µm`;
 const list = (ps: ParamValue[]) => ps.map((p) => `${p.label} ${p.unit === 'µm' ? um(p.value as number) : p.value}`).join(', ');
 
 /**
- * Methods paragraph with every dimension. REVIEW: wording and the process
- * sentence (the fabrication steps are still placeholders).
+ * Methods paragraph with every dimension. REVIEW: wording, and the process
+ * sentence that points to the fabrication protocol page.
  */
 export function methodsText(spec: DesignSpec, profile: ProcessProfile, result: BuildResult, siteUrl = 'https://benlagemi.github.io/EM-Grid-Designer/'): string {
   const w = result.wafer;
@@ -166,7 +166,10 @@ export function methodsText(spec: DesignSpec, profile: ProcessProfile, result: B
     parts.push(`The plates are labelled "${l1}" (layer 1) and "${l2}" (layer 2).`);
   }
   parts.push(
-    `Both layers were exposed by maskless photolithography [process details to be added]` +
+    // The bracket stays: users who fabricate differently must adapt the sentence.
+    `[Adapt to your process:] Both layers were patterned by two-layer UV photolithography ` +
+      `(lift-off of a Ti/Au foil for layer 1, gold electroplating through a thick resist for layer 2) ` +
+      `following the fabrication protocol at ${siteUrl}#/protocol` +
       (profile.provisional ? ' (design limits checked against a provisional process profile).' : '.'),
   );
   return parts.join(' ') + '\n';

@@ -1,4 +1,4 @@
-import { ABOUT, HOME, PROTOCOL } from '../content/pages.ts';
+import { ABOUT, HOME } from '../content/pages.ts';
 import { href } from './routes.ts';
 
 export function HomePage() {
@@ -18,22 +18,6 @@ export function HomePage() {
           <span className="entry-button">{HOME.help.button} →</span>
         </a>
       </div>
-    </div>
-  );
-}
-
-export function ProtocolPage() {
-  return (
-    <div className="page-narrow">
-      <h1>{PROTOCOL.title}</h1>
-      <p className="placeholder-note">{PROTOCOL.status}</p>
-      <ol className="steps">
-        {PROTOCOL.steps.map((s) => (
-          <li key={s.title}>
-            <strong>{s.title}.</strong> {s.text}
-          </li>
-        ))}
-      </ol>
     </div>
   );
 }

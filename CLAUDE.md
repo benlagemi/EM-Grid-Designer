@@ -2,7 +2,8 @@
 
 ## Goal
 A free, static website that lets structural biologists design custom EM grids and
-download a fabrication-ready GDS file for maskless photolithography (MLA). It
+download a fabrication-ready GDS file for photolithography, by photomask or
+maskless (MLA). It
 accompanies a technical paper on lowering the barrier to custom EM grid fabrication.
 Author: Ben Lagemi (master's thesis work on fabricated EM grids).
 
@@ -105,11 +106,22 @@ Author: Ben Lagemi (master's thesis work on fabricated EM grids).
     "Updating…") over the previous preview. Preview paths are chunked
     (about 1,500 points per Path2D, `preview/scene.ts`): one huge Path2D is
     very slow in Chrome. Layers drawn in chunks must be opaque.
+18. **Both fabrication routes; photomask is validated.** The site supports
+    photomask (mask aligner) and maskless (MLA) lithography with the same
+    GDSII. The photomask route is validated: our grids were fabricated with
+    MA6 photomasks. MLA is pending its test exposure. The Fabrication
+    protocol page (`src/content/protocol.ts`, data only) gives per step a
+    general description plus "Our recipe"; exposure steps have the two
+    route tabs (one shared choice, photomask first). Unknown values are
+    "to be confirmed" rows, each listed in `docs/REVIEW-LIST.md` (a test
+    checks it). No facility UI steps, recipe or folder names, people's
+    names, or HF handling steps (a safety box instead). The methods
+    paragraph's process sentence starts with "[Adapt to your process:]".
 
 ## Planned features (not built yet, do not drop)
-- **Fabrication target choice: "Maskless (MLA)" or "Photomask".** MLA stays the
-  default and is the first route we validate. Photomask adds the mask-shop
-  options (polarity, mirroring, plate size). The frame ring and layer labels are
+- **Fabrication target choice: "Maskless (MLA)" or "Photomask".** Photomask
+  is the validated route (decision 18); MLA is pending its test exposure.
+  Photomask adds the mask-shop options (polarity, mirroring, plate size). The frame ring and layer labels are
   no longer postponed: they are built, on by default, for every target.
 - Orientation arrow on the wafer (as in the Ruby scripts), later.
 - **Merged export:** if the cleanroom says the MLA converter does not merge

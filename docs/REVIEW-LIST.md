@@ -41,7 +41,7 @@ This file is a snapshot: the markers in the code are the source of truth.
 
 ## `src/engine/export/bundle.ts` (Methods paragraph)
 
-- [ ] **Methods text wording**: generated paragraph; ends with "[process details to be added]". Wording, and the process sentence once the protocol exists.
+- [ ] **Methods text wording**: generated paragraph. The last sentence reads "[Adapt to your process:] Both layers were patterned by two-layer UV photolithography (lift-off of a Ti/Au foil for layer 1, gold electroplating through a thick resist for layer 2) following the fabrication protocol at …/#/protocol". The bracket stays so users who fabricate differently adapt it. Wording.
 
 ## `src/content/mesh-presets.ts` (Catalog presets)
 
@@ -73,9 +73,8 @@ This file is a snapshot: the markers in the code are the source of truth.
 
 ## `src/content/pages.ts` (Page texts)
 
-- [ ] **Home intro**: "Design a custom electron-microscopy grid in your browser … no account, no upload.". Wording.
+- [ ] **Home intro**: "Design a custom electron-microscopy grid in your browser and download a fabrication-ready GDSII (.gds) file for photolithography (photomask or maskless). Everything runs locally: no account, no upload." Wording.
 - [ ] **Help me choose intro**: "Answer what you know; the suggestions update as you go." Wording.
-- [ ] **Fabrication protocol**: 4 outline steps with [placeholders]; verniers "0.5 µm per step, ±5 µm range". To be replaced by the cleanroom protocol. The vernier numbers agree with the profile (10 / 10.5 µm pitch, 10 steps).
 - [ ] **About / Cite**: short text; paper, DOI and citation are [placeholders]. Fill in when the paper is out.
 
 ## `src/content/questionnaire.ts` (Help me choose questions)
@@ -99,3 +98,27 @@ This file is a snapshot: the markers in the code are the source of truth.
 - [ ] **(i) text**: what to share (grid, film, MLA or photomask, what worked, what did not, imaging, the design .json); images only with the author's licence, shown with credit; the form runs outside the site, the site stores nothing; every submission is read before publication; name and institution only with consent.
 - [ ] **Empty state**: "No experiences yet" · "Made grids with this designer? Tell others how they worked, so the next lab can start from your results."
 - [ ] **Labels**: "Share your experience" / "Form coming soon", filters "Grid type" and "Fabrication" (All, Maskless (MLA), Photomask), sections "What worked", "What didn’t", "Imaging", buttons "Open this design" and "Design spec (.json)", "The attached design could not be loaded.", "No experiences match these filters."
+
+## `src/content/protocol.ts` (Fabrication protocol)
+
+The whole file is a draft: the general descriptions, the (i) texts (image reversal, alignment, exposure cycles, current density, the 1.23 V limit, pre-warming) and the layer mapping. Values marked "to be confirmed" show a tag on the page; `src/content/protocol.test.ts` checks that each one is listed here by name.
+
+To be confirmed:
+
+- [ ] **Layer 1 developer (for AZ5214E)**: step 1, develop 60 s.
+- [ ] **Plasma de-scum settings before evaporation**: step 2.
+- [ ] **Gold evaporation rate**: step 2, Au 50 nm.
+- [ ] **AZ4562 resist thickness**: step 4, spin 1250 rpm, 60 s. Also sets the maximum plated thickness (step 5).
+- [ ] **Layer 2 developer (for AZ4562)**: step 4, develop 9 min.
+- [ ] **Plasma de-scum settings before plating**: step 4.
+- [ ] **Gold plating solution name**: step 5.
+- [ ] **Plating current density**: step 5. Our 0.158 A is for our plated area; the density lets other designs scale the current.
+- [ ] **Second resist stripper name**: step 6, after NMP.
+- [ ] **Maskless (MLA) exposure parameters**: steps 1 and 4, "Parameters not yet established", pending the MLA test exposure.
+
+Also check:
+
+- [ ] **Exposure times**: 1.2–1.4 s (layer 1) and 8 × 7 s with 80 s pauses (layer 2) are for our MA6, lamp intensity not measured; the page says to calibrate.
+- [ ] **Layer 2 baseline**: values suit aged resist (shown as a note).
+- [ ] **Plating example**: "e.g. 5 µm ≈ 20 min" at about 0.25 µm/min.
+- [ ] **Notes**: the short note at the top and the closing note at the end; the HF safety box text.
