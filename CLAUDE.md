@@ -54,6 +54,9 @@ Author: Ben Lagemi (master's thesis work on fabricated EM grids).
     grids is "red" (removed). Each grid connects to its 4 diagonal neighbours by
     white bridges (no layer), width from the Ruby scripts; edge grids get spokes
     to the surrounding material. Built with our own strip (slab) decomposition.
+    Bridges and spokes start `strutDepth` (149.5 µm) inside each gold disc, so
+    bridges span the actual gap at any grid spacing (3100-6000 µm) and grid
+    diameter; at 3440 µm this is exactly the Ruby midpoint ± 365 µm.
 11. **Wafer sectors:** 1, 2 or 3 designs per wafer. Design ID dots in the rim
     only when the wafer has more than one design; none for a single design.
 12. **Grid text = the institution name only** (Hershey font, like the Ruby logo);

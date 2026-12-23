@@ -494,9 +494,14 @@ export function validateSpec(spec: DesignSpec, profile: ProcessProfile): SpecIss
       if (!isDrawable(t)) issues.push({ path, message: 'labels can only use printable ASCII characters' });
     }
   }
-  const foot = gridFootprintDiameter(spec, profile);
-  if (w.pitch < foot) {
-    issues.push({ path: 'wafer.pitch', message: `grids overlap: pitch must be at least ${foot} µm` });
+  // Neighbouring hole fields must stay apart by at least the minimum spacing,
+  // so the removed layer-1 strip between them survives (and grids don't overlap).
+  const minPitch = minWaferPitch(spec, profile);
+  if (w.pitch < minPitch - 1e-9) {
+    issues.push({
+      path: 'wafer.pitch',
+      message: `hole fields of neighbouring grids touch: spacing must be at least ${+minPitch.toFixed(3)} µm for this grid diameter`,
+    });
   }
   return issues;
 }
@@ -515,6 +520,11 @@ export function filmFieldDiameter(gridDiameter: number, profile: ProcessProfile)
  * + margin), for every film type, so the wafer layout does not depend on the
  * film (decision with Ben, matches the Ruby hole_field_r).
  */
+/** Smallest grid spacing that leaves the minimum spacing between neighbouring hole fields. */
+export function minWaferPitch(spec: DesignSpec, profile: ProcessProfile): number {
+  return gridFootprintDiameter(spec, profile) + profile.minSpacing;
+}
+
 export function gridFootprintDiameter(spec: DesignSpec, profile: ProcessProfile): number {
   return Math.max(...spec.designs.map((d) => Math.max(d.grid.diameter, filmFieldDiameter(d.grid.diameter, profile))));
 }

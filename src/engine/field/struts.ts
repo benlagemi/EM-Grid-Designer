@@ -3,10 +3,12 @@
 // Between the grids layer 1 is removed ("red"). Each grid is held by white
 // struts (no layer) that are subtracted from the red field:
 //   * bridges between a grid and its occupied DIAGONAL neighbours (never the
-//     horizontal ones), BRIDGE width wide, halfLength either side of the
-//     midpoint between the two grids;
+//     horizontal ones), BRIDGE width wide, from strutDepth inside one gold
+//     disc to strutDepth inside the other, so they span the actual gap at any
+//     grid spacing and grid diameter (Ruby: midpoint ± 365 µm at 3440 µm,
+//     i.e. from r = 1355 µm = 1504.5 - 149.5 in each grid);
 //   * spokes towards every empty neighbour position of an edge grid: from
-//     spokeStart (inside the rim) out until the spoke has fully left the red
+//     strutDepth inside the disc (Ruby spoke_start 1355 µm) out until the spoke has fully left the red
 //     area (field minus alignment windows). Spokes that would pass a foreign
 //     grid or get longer than spokeMax are skipped (Ruby reach / clear_at).
 import type { Pt } from '../types.ts';
@@ -77,12 +79,20 @@ function rayHits(x: number, y: number, ux: number, uy: number, t0: number, edges
   return ts.sort((a, b) => a - b);
 }
 
-export function buildStruts(wafer: WaferLayout, profile: ProcessProfile): StrutResult {
+/** Where a strut starts, measured from the grid centre: strutDepth inside the gold disc of radius discR. */
+export function strutStart(discR: number, profile: ProcessProfile): number {
+  return Math.max(0, discR - profile.waferField.strutDepth);
+}
+
+/**
+ * @param discR gold disc radius per design (index = site.design).
+ */
+export function buildStruts(wafer: WaferLayout, profile: ProcessProfile, discR: readonly number[]): StrutResult {
   const B = profile.waferField;
   const P = wafer.pitch;
   const PY = wafer.rowPitch;
   const hbw = B.bridgeWidth / 2;
-  const t0 = B.spokeStart;
+  const startOf = (k: number) => strutStart(discR[wafer.sites[k].design] ?? discR[0], profile);
   const fieldR = wafer.gridFootprintR;
   const gridGap = profile.alignmentMarks.gridGap;
 
@@ -134,7 +144,7 @@ export function buildStruts(wafer: WaferLayout, profile: ProcessProfile): StrutR
   };
 
   /** First t > t0 where the ray leaves or enters the red target (a real boundary crossing). */
-  const rayExit = (x: number, y: number, ux: number, uy: number): number | null => {
+  const rayExit = (x: number, y: number, ux: number, uy: number, t0: number): number | null => {
     for (const t of rayHits(x, y, ux, uy, t0, local)) {
       const d = 1e-6;
       if (inRed(x + (t - d) * ux, y + (t - d) * uy) !== inRed(x + (t + d) * ux, y + (t + d) * uy)) return t;
@@ -161,7 +171,7 @@ export function buildStruts(wafer: WaferLayout, profile: ProcessProfile): StrutR
     return true;
   };
 
-  const reach = (x: number, y: number, ux: number, uy: number): number | null => {
+  const reach = (x: number, y: number, ux: number, uy: number, t0: number): number | null => {
     corridor(x, y, ux, uy);
     const px = -uy;
     const py = ux;
@@ -169,7 +179,7 @@ export function buildStruts(wafer: WaferLayout, profile: ProcessProfile): StrutR
     let t = -Infinity;
     for (let m = 0; m < k; m++) {
       const o = hbw * ((2 * m) / (k - 1) - 1);
-      const e = rayExit(x + o * px, y + o * py, ux, uy);
+      const e = rayExit(x + o * px, y + o * py, ux, uy, t0);
       if (e === null) return null;
       t = Math.max(t, e);
     }
@@ -179,6 +189,7 @@ export function buildStruts(wafer: WaferLayout, profile: ProcessProfile): StrutR
 
   const out: StrutResult = { struts: [], bridges: 0, spokes: 0, skipped: 0, strayWarnings: 0 };
   wafer.sites.forEach((p, pk) => {
+    const t0 = startOf(pk);
     neighbours(p.i, p.j).forEach(([ni, nj], k) => {
       const [nx, ny] = siteXY(ni, nj);
       const ux = (nx - p.x) / P;
@@ -187,13 +198,12 @@ export function buildStruts(wafer: WaferLayout, profile: ProcessProfile): StrutR
       if (q !== undefined) {
         if (k < 2) return; // diagonal bridges only
         if (p.i > ni || (p.i === ni && p.j > nj)) return; // each pair once
-        const mx = (p.x + nx) / 2;
-        const my = (p.y + ny) / 2;
-        out.struts.push({ kind: 'bridge', sites: [pk, q], pts: strut(mx, my, ux, uy, -B.bridgeHalfLength, B.bridgeHalfLength, hbw) });
+        // From t0 inside this grid to startOf(q) inside the neighbour (P apart).
+        out.struts.push({ kind: 'bridge', sites: [pk, q], pts: strut(p.x, p.y, ux, uy, t0, P - startOf(q), hbw) });
         out.bridges++;
         return;
       }
-      const t = reach(p.x, p.y, ux, uy);
+      const t = reach(p.x, p.y, ux, uy, t0);
       const crosses =
         t !== null &&
         wafer.sites.some(

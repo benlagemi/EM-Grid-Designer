@@ -122,11 +122,10 @@ export interface ProcessProfile {
     ring: number;
     /** Layer-1 field opening size s: sized(-s).sized(s) removes slivers narrower than 2 s (Ruby FIELD anti_sliver). */
     antiSliver: number;
-    /** White bridges to the 4 diagonal neighbours (Ruby BRIDGE width / half_length). */
+    /** White bridges to the 4 diagonal neighbours (Ruby BRIDGE width). Their length follows the grid spacing (struts.ts). */
     bridgeWidth: number;
-    bridgeHalfLength: number;
-    /** Perimeter spokes: start inside the rim, give up beyond spokeMax (Ruby spoke_start / spoke_max). */
-    spokeStart: number;
+    /** Bridges and spokes start this far inside each gold disc (Ruby spoke_start 1355 = 1504.5 - 149.5). Spokes give up beyond spokeMax from the grid centre (Ruby spoke_max). */
+    strutDepth: number;
     spokeMax: number;
     /** Rays across the spoke width used to find where it leaves the red field, and the refinement step. */
     spokeProbeLines: number;

@@ -261,12 +261,14 @@ export function buildDesign(spec: DesignSpec, profile: ProcessProfile, opt: Buil
       wafer.marks.map((m) => m.window),
       profile.alignmentMarks,
       profile.waferField,
+      spec.designs.map((d) => d.grid.diameter),
+      wafer.sites.map((s) => s.design).join(''),
       profile.plateLabels,
       spec.wafer.frame.labels ? labelTexts(spec) : null,
     ]);
     let field = fieldCache?.key === fieldKey ? fieldCache.value : null;
     if (!field) {
-      const struts = buildStruts(wafer, profile);
+      const struts = buildStruts(wafer, profile, spec.designs.map((d) => d.grid.diameter / 2));
       field = {
         ...buildFieldLayers({
           wafer,
