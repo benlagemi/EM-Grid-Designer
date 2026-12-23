@@ -43,7 +43,7 @@ Home (with the two entry buttons), Help me choose, Fabrication protocol and Abou
 
 ## Step 4: GitHub Actions deploy, commit
 - The workflow builds, runs the tests, then deploys with `actions/deploy-pages`.
-- Vite is configured for the `/EM-Grid-Designer/` address.
+- Vite is configured for the site root (`/`), https://em-grid-designer.github.io.
 - You'll need to set **Settings → Pages → Source → GitHub Actions** yourself.
 
 ## Housekeeping

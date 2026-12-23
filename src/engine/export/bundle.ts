@@ -111,7 +111,7 @@ const ROUTE_WORDS: Record<Fabrication, string> = {
  * Methods paragraph with every dimension. REVIEW: wording, and the process
  * sentence that points to the fabrication protocol page.
  */
-export function methodsText(spec: DesignSpec, profile: ProcessProfile, result: BuildResult, siteUrl = 'https://benlagemi.github.io/EM-Grid-Designer/'): string {
+export function methodsText(spec: DesignSpec, profile: ProcessProfile, result: BuildResult, siteUrl = 'https://em-grid-designer.github.io/'): string {
   const w = result.wafer;
   const size = profile.waferSizes.find((s) => s.id === spec.wafer.size)!;
   const multi = spec.designs.length > 1;

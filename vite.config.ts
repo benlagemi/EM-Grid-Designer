@@ -2,10 +2,11 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-// GitHub Pages serves the site at https://<user>.github.io/EM-Grid-Designer/,
-// so the base path must match the repository name exactly.
+// GitHub Pages serves the site at https://em-grid-designer.github.io/ (an
+// organisation site, repository em-grid-designer.github.io), so it lives at
+// the root and the base path is /.
 export default defineConfig({
-  base: '/EM-Grid-Designer/',
+  base: '/',
   plugins: [react()],
   test: {
     include: ['src/**/*.test.ts'],

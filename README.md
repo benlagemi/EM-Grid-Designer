@@ -1,4 +1,4 @@
-# EM-Grid-Designer
+# EM Grid Designer
 Design custom EM grids and download fabrication-ready GDS files
 
 ## Development
@@ -15,5 +15,5 @@ node scripts/export-gds.ts <spec.json> <out.gds> [--grid-only]
 ## Deployment
 
 Every push to `main` runs `.github/workflows/deploy.yml`: typecheck, unit tests,
-build, and deploy to GitHub Pages at https://benlagemi.github.io/EM-Grid-Designer/.
+build, and deploy to GitHub Pages at https://em-grid-designer.github.io/.
 One-time setup in the repository: **Settings → Pages → Source → GitHub Actions**.

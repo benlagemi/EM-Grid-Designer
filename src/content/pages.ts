@@ -35,7 +35,7 @@ export const ABOUT = {
   text: 'EM Grid Designer accompanies a technical paper on lowering the barrier to custom EM grid fabrication. It grew out of master’s thesis work on fabricated EM grids.',
   paper: '[Paper title, authors, journal, year]',
   doi: '[DOI]',
-  github: 'https://github.com/benlagemi/EM-Grid-Designer',
+  github: 'https://github.com/em-grid-designer/em-grid-designer.github.io',
   citeAs: '[How to cite: full reference once the paper is published]',
 };
 
